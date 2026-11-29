@@ -36,6 +36,7 @@ private val destinations = listOf(
     Destination("Account", Icons.Rounded.Person)
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     selectedTab: Int,
