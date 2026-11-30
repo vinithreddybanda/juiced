@@ -58,11 +58,15 @@ fun MainScreen(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     palette: AccentPalette,
-    onPaletteSelected: (AccentPalette) -> Unit,
-    darkMode: Boolean,
-    onDarkModeChanged: (Boolean) -> Unit
+    themeMode: ThemeMode,
+    onThemeModeChanged: (ThemeMode) -> Unit
 ) {
     var showAppearance by remember { mutableStateOf(false) }
+    val activePalette = when (themeMode) {
+        ThemeMode.Light -> AccentPalette.MonochromeLight
+        ThemeMode.Dark -> AccentPalette.MonochromeDark
+        ThemeMode.Song -> palette
+    }
     val colors = LocalJuicedColors.current
     val backdrop = rememberJuicedBackdrop()
     val backdropModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -70,7 +74,7 @@ fun MainScreen(
     } else Modifier
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
-        Atmosphere(palette, darkMode)
+        Atmosphere(activePalette, themeMode == ThemeMode.Song)
 
         // The captured source deliberately excludes glass controls. This prevents
         // recursive sampling and lets the dock sample the scrolling page beneath it.
@@ -113,11 +117,11 @@ fun MainScreen(
                 modifier = Modifier.weight(1f)
             ) { tab ->
                 when (tab) {
-                    0 -> HomePage(palette)
-                    1 -> LibraryPage(palette)
-                    2 -> SearchPage(palette)
-                    3 -> ChartsPage(palette)
-                    else -> AccountPage(palette, darkMode, onDarkModeChanged, onPaletteSelected)
+                    0 -> HomePage(activePalette)
+                    1 -> LibraryPage(activePalette)
+                    2 -> SearchPage(activePalette)
+                    3 -> ChartsPage(activePalette)
+                    else -> AccountPage(activePalette, themeMode, onThemeModeChanged)
                 }
             }
             Spacer(Modifier.height(78.dp))
@@ -146,7 +150,7 @@ fun MainScreen(
                 GlassDock(
                     selectedTab = selectedTab,
                     onTabSelected = onTabSelected,
-                    palette = palette,
+                    palette = activePalette,
                     colors = colors
                 )
                 Spacer(Modifier.height(8.dp))
@@ -154,10 +158,8 @@ fun MainScreen(
 
             if (showAppearance) {
                 AppearanceSheet(
-                    palette = palette,
-                    onPaletteSelected = onPaletteSelected,
-                    darkMode = darkMode,
-                    onDarkModeChanged = onDarkModeChanged,
+                    themeMode = themeMode,
+                    onThemeModeChanged = onThemeModeChanged,
                     onDismiss = { showAppearance = false }
                 )
             }
@@ -386,9 +388,8 @@ private fun SearchPage(palette: AccentPalette) {
 @Composable
 private fun AccountPage(
     palette: AccentPalette,
-    darkMode: Boolean,
-    onDarkModeChanged: (Boolean) -> Unit,
-    onPaletteSelected: (AccentPalette) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChanged: (ThemeMode) -> Unit
 ) {
     val colors = LocalJuicedColors.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 24.dp)) {
@@ -400,29 +401,29 @@ private fun AccountPage(
             Column {
                 BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
                 Spacer(Modifier.height(18.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText("Dark appearance", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
-                    IosToggle(checked = darkMode, accent = palette.accent, onCheckedChange = onDarkModeChanged)
-                }
-                Spacer(Modifier.height(20.dp))
-                BasicText("Colour", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.1.sp))
-                Spacer(Modifier.height(13.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    AccentPalette.entries.forEach { option ->
-                        Row(
-                            Modifier.clip(CircleShape).clickable { onPaletteSelected(option) }.padding(vertical = 4.dp, horizontal = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                Modifier.size(25.dp).clip(CircleShape)
-                                    .background(option.accent)
-                                    .then(if (palette == option) Modifier.border(2.dp, colors.text.copy(alpha = .55f), CircleShape) else Modifier)
-                            )
-                            BasicText(option.label, style = TextStyle(color = if (palette == option) colors.text else colors.secondaryText, fontSize = 13.sp))
+                ThemeMode.entries.forEachIndexed { index, mode ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .clickable { onThemeModeChanged(mode) }
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
+                        if (themeMode == mode) {
+                            Box(Modifier.size(20.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
+                                BasicText("✓", style = TextStyle(color = if (mode == ThemeMode.Light) Color.White else Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                            }
+                        } else {
+                            Box(Modifier.size(20.dp).border(1.dp, colors.secondaryText.copy(alpha = .5f), CircleShape))
                         }
                     }
+                    if (index != ThemeMode.entries.lastIndex) Spacer(Modifier.height(2.dp))
                 }
+                Spacer(Modifier.height(8.dp))
+                BasicText(
+                    "Song Dynamic picks its accent from the active track artwork when playback is connected.",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
+                )
             }
         }
         Spacer(Modifier.height(22.dp))
@@ -434,19 +435,26 @@ private fun AccountPage(
 private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean) -> Unit) {
     val position by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(dampingRatio = .78f, stiffness = 500f),
+        animationSpec = spring(dampingRatio = .82f, stiffness = 620f),
         label = "toggle-position"
     )
+    val trackColor = if (checked) accent else LocalJuicedColors.current.secondaryText.copy(alpha = .32f)
     Box(
-        Modifier.width(52.dp).height(32.dp).clip(CircleShape)
-            .background(if (checked) accent else LocalJuicedColors.current.secondaryText.copy(alpha = .28f))
-            .clickable { onCheckedChange(!checked) }.padding(3.dp),
+        Modifier.width(51.dp).height(31.dp).clip(CircleShape)
+            .background(trackColor)
+            .clickable { onCheckedChange(!checked) }
+            .padding(2.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
-            Modifier.offset(x = (20.dp * position)).size(26.dp).clip(CircleShape)
+            Modifier.offset(x = 20.dp * position)
+                .size(27.dp).clip(CircleShape)
                 .background(Color.White)
-                .graphicsLayer { shadowElevation = 2.dp.toPx() }
+                .graphicsLayer {
+                    shadowElevation = 2.5.dp.toPx()
+                    shape = CircleShape
+                    clip = true
+                }
         )
     }
 }
@@ -459,48 +467,55 @@ private fun GlassDock(
     colors: JuicedColors
 ) {
     val haptics = LocalHapticFeedback.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(70.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(72.dp)) {
         val tabWidth = maxWidth / 5
         val indicatorOffset by animateDpAsState(
-            targetValue = tabWidth * selectedTab,
-            animationSpec = spring(dampingRatio = .76f, stiffness = 430f),
+            targetValue = tabWidth * selectedTab + (tabWidth - 48.dp) / 2,
+            animationSpec = spring(dampingRatio = .78f, stiffness = 460f),
             label = "dock-indicator"
         )
         GlassSurface(
             colors = colors,
             modifier = Modifier.fillMaxSize(),
-            radius = 28.dp,
-            tint = palette.accent.copy(alpha = .035f)
+            radius = 30.dp,
+            tint = palette.accent.copy(alpha = if (colors.isDark) .025f else .015f)
         ) {}
         Box(
-            Modifier.offset(x = indicatorOffset + 5.dp, y = 5.dp)
-                .width(tabWidth - 10.dp).height(60.dp)
+            Modifier.offset(x = indicatorOffset)
+                .align(Alignment.CenterStart)
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(palette.accent.copy(alpha = if (colors.isDark) .15f else .13f))
+                .background(palette.accent.copy(alpha = if (colors.isDark) .17f else .10f))
                 .border(1.dp, palette.accent.copy(alpha = .18f), CircleShape)
         )
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             repeat(5) { index ->
                 Box(
-                    Modifier.weight(1f).fillMaxHeight()
-                        .clip(CircleShape)
-                        .clickable {
+                    Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).clickable {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onTabSelected(index)
                         },
-                    contentAlignment = Alignment.Center
-                ) {
-                    IconGlyph(
-                        kind = when (index) {
-                            0 -> IconKind.Home
-                            1 -> IconKind.Library
-                            2 -> IconKind.Search
-                            3 -> IconKind.Chart
-                            else -> IconKind.Account
-                        },
-                        color = if (selectedTab == index) palette.accent else colors.secondaryText,
-                        modifier = Modifier.size(23.dp)
-                    )
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconGlyph(
+                            kind = when (index) {
+                                0 -> IconKind.Home
+                                1 -> IconKind.Library
+                                2 -> IconKind.Search
+                                3 -> IconKind.Chart
+                                else -> IconKind.Account
+                            },
+                            color = if (selectedTab == index) palette.accent else colors.secondaryText,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
         }
@@ -567,10 +582,8 @@ private fun GlassSurface(
 
 @Composable
 private fun AppearanceSheet(
-    palette: AccentPalette,
-    onPaletteSelected: (AccentPalette) -> Unit,
-    darkMode: Boolean,
-    onDarkModeChanged: (Boolean) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChanged: (ThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = LocalJuicedColors.current
@@ -603,24 +616,25 @@ private fun AppearanceSheet(
                     Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp).clip(CircleShape).background(colors.secondaryText.copy(alpha = .35f)))
                     Spacer(Modifier.height(22.dp))
                     BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp))
-                    Spacer(Modifier.height(22.dp))
-                    BasicText("Colour", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.2.sp))
                     Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        AccentPalette.entries.forEach { option ->
-                            Box(
-                                Modifier.size(38.dp).clip(CircleShape)
-                                    .background(option.accent)
-                                    .then(if (palette == option) Modifier.border(3.dp, colors.text.copy(alpha = .72f), CircleShape) else Modifier)
-                                    .clickable { onPaletteSelected(option) }
-                            )
+                    ThemeMode.entries.forEach { mode ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .clickable { onThemeModeChanged(mode) }
+                                .padding(vertical = 13.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
+                            if (themeMode == mode) {
+                                BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+                            }
                         }
                     }
-                    Spacer(Modifier.height(24.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText("Dark appearance", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
-                        IosToggle(darkMode, palette.accent, onDarkModeChanged)
-                    }
+                    Spacer(Modifier.height(8.dp))
+                    BasicText(
+                        "Song Dynamic uses colour drawn from the current track artwork.",
+                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
+                    )
                 }
             }
         }
