@@ -33,6 +33,7 @@ fun Modifier.juicedGlass(
     tint: Color = Color.Transparent,
     blurRadius: Float = 22f,
     lensAmount: Float = 0.62f,
+    chromaticAberration: Boolean = false,
 ): Modifier {
     val base = if (dark) Color(0xB91A211E) else Color(0xBFFFFFFF)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -52,6 +53,8 @@ fun Modifier.juicedGlass(
                     refractionHeight = 15.dp.toPx(),
                     refractionAmount = lensAmount * 15.dp.toPx(),
                     depthEffect = true,
+                    chromaticAberration = chromaticAberration,
+                    chromaticAberrationAmount = if (chromaticAberration) 0.55f else 0f,
                 )
             }
         },
