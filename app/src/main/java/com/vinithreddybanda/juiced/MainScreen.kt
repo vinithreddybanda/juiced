@@ -502,6 +502,11 @@ private fun GlassDock(
             verticalAlignment = Alignment.CenterVertically
         ) {
             repeat(5) { index ->
+                val iconScale by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (selectedTab == index) 1.12f else 1f,
+                    animationSpec = spring(dampingRatio = .72f, stiffness = 520f),
+                    label = "dock-icon-scale-$index"
+                )
                 Box(
                     Modifier.weight(1f).fillMaxHeight(),
                     contentAlignment = Alignment.Center
@@ -523,10 +528,8 @@ private fun GlassDock(
                             },
                             color = if (selectedTab == index) palette.accent else colors.secondaryText.copy(alpha = .82f),
                             modifier = Modifier.graphicsLayer {
-                                val selected = selectedTab == index
-                                val target = if (selected) 1.12f else 1f
-                                scaleX = target
-                                scaleY = target
+                                scaleX = iconScale
+                                scaleY = iconScale
                             }.size(21.dp)
                         )
                     }
