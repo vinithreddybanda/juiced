@@ -36,15 +36,15 @@ class MainActivity : ComponentActivity() {
 private fun JuicedApp() {
     var showSplash by remember { mutableStateOf(true) }
     var selectedTab by remember { mutableIntStateOf(0) }
-    var palette by remember { mutableStateOf(AccentPalette.Mint) }
-    var darkMode by remember { mutableStateOf(true) }
+    var palette by remember { mutableStateOf(AccentPalette.Dynamic) }
+    var themeMode by remember { mutableStateOf(ThemeMode.Song) }
 
     LaunchedEffect(Unit) {
         delay(1650)
         showSplash = false
     }
 
-    JuicedTheme(palette = palette, darkTheme = darkMode) {
+    JuicedTheme(palette = palette, mode = themeMode) {
         AnimatedVisibility(
             visible = showSplash,
             enter = fadeIn(tween(180)),
@@ -57,9 +57,8 @@ private fun JuicedApp() {
                 selectedTab = selectedTab,
                 onTabSelected = { selectedTab = it },
                 palette = palette,
-                onPaletteSelected = { palette = it },
-                darkMode = darkMode,
-                onDarkModeChanged = { darkMode = it }
+                themeMode = themeMode,
+                onThemeModeChanged = { themeMode = it }
             )
         }
     }
