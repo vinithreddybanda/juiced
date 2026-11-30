@@ -18,6 +18,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -570,7 +571,7 @@ private fun GlassDock(
         Box(
             Modifier.fillMaxSize()
                 .pointerInput(selectedTab) {
-                    androidx.compose.foundation.gestures.awaitEachGesture {
+                    awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val start = (down.position.x / size.width.toFloat() * 5f - .5f)
                             .coerceIn(0f, 4f)
@@ -588,14 +589,10 @@ private fun GlassDock(
                                 onTabSelected(target)
                             }
                         } else {
-                            var pointer = drag
-                            while (pointer.pressed) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            horizontalDrag(drag.id) { change ->
                                 dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
                                     .coerceIn(0f, 4f)
                                 change.consume()
-                                pointer = change
                             }
                             val target = dragPosition.roundToInt().coerceIn(0, 4)
                             isDragging = false
