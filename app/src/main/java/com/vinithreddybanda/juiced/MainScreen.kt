@@ -493,26 +493,48 @@ private fun GlassDock(
             tint = palette.accent.copy(alpha = if (colors.isDark) .045f else .025f)
         ) {}
 
+        val dockBackdrop = LocalJuicedBackdrop.current
+        val bubbleScale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (isDragging) 1.06f else 1f,
+            animationSpec = spring(dampingRatio = .58f, stiffness = 520f),
+            label = "dock-liquid-press"
+        )
         Box(
-            Modifier.offset(x = indicatorOffset)
+            Modifier.offset(x = tabWidth * visualPosition + 4.dp)
                 .align(Alignment.CenterStart)
-                .size(40.dp)
+                .width(tabWidth - 8.dp)
+                .height(50.dp)
                 .graphicsLayer {
-                    shadowElevation = 8.dp.toPx()
-                    shape = CircleShape
+                    scaleX = bubbleScale
+                    scaleY = bubbleScale
+                    shadowElevation = if (isDragging) 10.dp.toPx() else 3.dp.toPx()
+                    shape = RoundedCornerShape(22.dp)
                     clip = true
                 }
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            palette.accent.copy(alpha = if (colors.isDark) .34f else .20f),
-                            palette.accent.copy(alpha = if (colors.isDark) .15f else .09f)
+                .then(
+                    if (dockBackdrop != null) {
+                        Modifier.juicedGlass(
+                            backdrop = dockBackdrop,
+                            dark = colors.isDark,
+                            shape = RoundedCornerShape(22.dp),
+                            tint = palette.accent.copy(alpha = if (colors.isDark) .14f else .10f),
+                            blurRadius = 13f,
+                            lensAmount = if (isDragging) .96f else .72f
                         )
-                    ),
-                    CircleShape
+                    } else {
+                        Modifier.background(
+                            Brush.linearGradient(
+                                listOf(
+                                    palette.accent.copy(alpha = if (colors.isDark) .30f else .18f),
+                                    palette.accent.copy(alpha = if (colors.isDark) .13f else .08f)
+                                )
+                            ),
+                            RoundedCornerShape(22.dp)
+                        )
+                    }
                 )
-                .border(1.dp, palette.accent.copy(alpha = .36f), CircleShape)
-        )
+                .border(1.dp, Color.White.copy(alpha = if (colors.isDark) .26f else .62f), RoundedCornerShape(22.dp))
+        ) {}
 
         repeat(5) { index ->
             val iconScale by androidx.compose.animation.core.animateFloatAsState(
