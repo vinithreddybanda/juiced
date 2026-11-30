@@ -21,7 +21,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -423,7 +422,7 @@ private fun AccountPage(
                                 BasicText("✓", style = TextStyle(color = if (mode == ThemeMode.Light) Color.White else Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold))
                             }
                         } else {
-                            Box(Modifier.size(20.dp).border(1.dp, colors.secondaryText.copy(alpha = .5f), CircleShape))
+                            Box(Modifier.size(20.dp).clip(CircleShape).background(colors.secondaryText.copy(alpha = .12f)))
                         }
                     }
                     if (index != ThemeMode.entries.lastIndex) Spacer(Modifier.height(2.dp))
@@ -531,8 +530,8 @@ private fun GlassDock(
                             shape = RoundedCornerShape(22.dp),
                             tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
                             blurRadius = 15f,
-                            lensAmount = if (isDragging) 1.55f else .30f,
-                            chromaticAberration = isDragging
+                            lensAmount = if (isDragging) 1.35f else .78f,
+                            chromaticAberration = false
                         )
                     } else {
                         Modifier.background(
@@ -546,7 +545,6 @@ private fun GlassDock(
                         )
                     }
                 )
-                .border(1.dp, Color.White.copy(alpha = if (colors.isDark) .34f else .72f), RoundedCornerShape(22.dp))
         ) {}
 
         repeat(5) { index ->
@@ -670,7 +668,7 @@ private fun GlassSurface(
             shape = shape,
             tint = tint,
             blurRadius = 20f,
-            lensAmount = 0.62f
+            lensAmount = 0.78f
         )
     } else {
         Modifier.background(
@@ -686,7 +684,6 @@ private fun GlassSurface(
 
     Box(
         modifier.then(glassModifier)
-            .border(1.dp, if (colors.isDark) Color.White.copy(alpha = .18f) else Color.White.copy(alpha = .76f), shape)
             .padding(contentPadding),
         content = content
     )
