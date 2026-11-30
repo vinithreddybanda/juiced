@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-ui-${{ github.ref }}
@@ -26,6 +26,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Restore persistent debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: juiced-debug-signing-v1
+
+      - name: Create debug signing key when missing
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -storetype JKS \
+              -keystore ~/.android/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -34,10 +53,20 @@ jobs:
       - name: Build
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload APK (3-day retention)
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: juiced-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 3
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: debug-latest
+          name: Juiced latest debug APK
+          prerelease: true
+          make_latest: false
+          files: app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
