@@ -34,7 +34,7 @@ fun Modifier.juicedGlass(
     dark: Boolean,
     shape: CornerBasedShape = RoundedCornerShape(26.dp),
     tint: Color = Color.Transparent,
-    blurRadius: Float = 24f,
+    blurRadius: Float = 6f,
     lensAmount: Float = 0.78f,
     chromaticAberration: Boolean = true,
     chromaticAberrationAmount: Float = 0.18f,
@@ -52,7 +52,7 @@ fun Modifier.juicedGlass(
         effects = {
             // Backdrop's documented material pipeline: color filter -> blur -> lens.
             vibrancy()
-            blur(6.dp.toPx())
+            blur(blurRadius.dp.toPx())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lens(
                     refractionHeight = 12.dp.toPx(),
