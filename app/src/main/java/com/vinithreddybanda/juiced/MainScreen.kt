@@ -1,5 +1,6 @@
 package com.vinithreddybanda.juiced
 
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +27,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
+import com.vinithreddybanda.juiced.backdrop.backdrops.layerBackdrop
 
 private enum class JuicedTab { Home, Library, Search, Charts, Account }
 
@@ -61,10 +64,16 @@ fun MainScreen(
 ) {
     var showAppearance by remember { mutableStateOf(false) }
     val colors = LocalJuicedColors.current
+    val backdrop = rememberJuicedBackdrop()
+    val backdropModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.layerBackdrop(backdrop)
+    } else Modifier
     Box(
         Modifier.fillMaxSize()
             .background(colors.background)
+            .then(backdropModifier)
     ) {
+        CompositionLocalProvider(LocalJuicedBackdrop provides backdrop) {
         Atmosphere(palette, darkMode)
 
         Column(
@@ -137,6 +146,7 @@ fun MainScreen(
                 onDarkModeChanged = onDarkModeChanged,
                 onDismiss = { showAppearance = false }
             )
+        }
         }
     }
 }
@@ -511,21 +521,31 @@ private fun GlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(radius)
-    val glassModifier = Modifier.background(
-        Brush.verticalGradient(
-            listOf(
-                (if (colors.isDark) Color(0xE82A332F) else Color(0xF5FFFFFF)),
-                (if (colors.isDark) Color(0xD9161D1A) else Color(0xEDEEF3EF))
-            )
-        ),
-        shape
-    ).then(
-        if (tint.alpha > 0f) Modifier.background(tint, shape) else Modifier
-    )
+    val backdrop = LocalJuicedBackdrop.current
+    val glassModifier = if (backdrop != null) {
+        Modifier.juicedGlass(
+            backdrop = backdrop,
+            dark = colors.isDark,
+            shape = shape,
+            tint = tint,
+            blurRadius = 20f,
+            lensAmount = 0.62f
+        )
+    } else {
+        Modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    (if (colors.isDark) Color(0xE82A332F) else Color(0xF5FFFFFF)),
+                    (if (colors.isDark) Color(0xD9161D1A) else Color(0xEDEEF3EF))
+                )
+            ),
+            shape
+        ).then(if (tint.alpha > 0f) Modifier.background(tint, shape) else Modifier)
+    }
 
     Box(
         modifier.then(glassModifier)
-            .border(1.dp, if (colors.isDark) Color.White.copy(alpha = .13f) else Color.White.copy(alpha = .82f), shape)
+            .border(1.dp, if (colors.isDark) Color.White.copy(alpha = .18f) else Color.White.copy(alpha = .76f), shape)
             .padding(contentPadding),
         content = content
     )
