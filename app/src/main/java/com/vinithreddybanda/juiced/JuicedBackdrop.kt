@@ -34,7 +34,7 @@ fun Modifier.juicedGlass(
     dark: Boolean,
     shape: CornerBasedShape = RoundedCornerShape(26.dp),
     tint: Color = Color.Transparent,
-    blurRadius: Float = 6f,
+    blurRadius: Float = 4f,
     lensAmount: Float = 0.78f,
     chromaticAberration: Boolean = true,
     chromaticAberrationAmount: Float = 0.18f,
@@ -55,8 +55,8 @@ fun Modifier.juicedGlass(
             blur(blurRadius.dp.toPx())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lens(
-                    refractionHeight = 12.dp.toPx(),
-                    refractionAmount = lensAmount * 18.dp.toPx(),
+                    refractionHeight = 16.dp.toPx(),
+                    refractionAmount = lensAmount * 32.dp.toPx(),
                     depthEffect = true,
                     chromaticAberration = chromaticAberration,
                     chromaticAberrationAmount =
@@ -68,9 +68,9 @@ fun Modifier.juicedGlass(
         // Real Backdrop rim lighting. Never replace this with a zero-width stroke.
         highlight = {
             Highlight.Default.copy(
-                width = 1.15.dp,
-                blurRadius = 2.2.dp,
-                alpha = 0.82f,
+                width = 0.7.dp,
+                blurRadius = 1.8.dp,
+                alpha = 0.58f,
             )
         },
         shadow = {
