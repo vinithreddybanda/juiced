@@ -5,13 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.unit.dp
-import com.vinithreddybanda.juiced.backdrop.BackdropEffectScope
 import com.vinithreddybanda.juiced.backdrop.backdrops.LayerBackdrop
 import com.vinithreddybanda.juiced.backdrop.backdrops.rememberLayerBackdrop
 import com.vinithreddybanda.juiced.backdrop.drawBackdrop
@@ -21,6 +20,8 @@ import com.vinithreddybanda.juiced.backdrop.effects.lens
 import com.vinithreddybanda.juiced.backdrop.highlight.Highlight
 import com.vinithreddybanda.juiced.backdrop.highlight.HighlightStyle
 import com.vinithreddybanda.juiced.backdrop.shadow.Shadow
+
+val LocalJuicedBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
 fun rememberJuicedBackdrop(): LayerBackdrop = rememberLayerBackdrop()
@@ -67,12 +68,10 @@ fun Modifier.juicedGlass(
         },
         shadow = { Shadow.Default },
         onDrawSurface = {
-            drawRoundRect(color = base, cornerRadius = androidx.compose.ui.geometry.CornerRadius(26.dp.toPx()))
+            val outline = shape.createOutline(size, layoutDirection, this)
+            drawOutline(outline, base)
             if (tint.alpha > 0f) {
-                drawRoundRect(
-                    color = tint.copy(alpha = tint.alpha.coerceIn(0f, 0.22f)),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(26.dp.toPx()),
-                )
+                drawOutline(outline, tint.copy(alpha = tint.alpha.coerceIn(0f, 0.22f)))
             }
         },
         backdropScale = 0.72f,
