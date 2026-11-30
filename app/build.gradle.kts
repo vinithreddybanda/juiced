@@ -4,11 +4,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val persistentDebugKeystore = layout.buildDirectory.file("signing/juiced-debug.keystore").get().asFile
-val encodedDebugKeystore = file("debug.keystore.base64").readText().trim()
-persistentDebugKeystore.parentFile.mkdirs()
-persistentDebugKeystore.writeBytes(java.util.Base64.getDecoder().decode(encodedDebugKeystore))
-
 android {
     namespace = "com.vinithreddybanda.juiced"
     compileSdk = 35
@@ -19,21 +14,6 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2.1"
-    }
-
-    signingConfigs {
-        getByName("debug") {
-            storeFile = persistentDebugKeystore
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
-    buildTypes {
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("debug")
-        }
     }
 
     buildFeatures { compose = true }
