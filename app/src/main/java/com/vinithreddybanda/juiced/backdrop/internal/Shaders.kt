@@ -195,12 +195,18 @@ half4 main(float2 coord) {
         grad = gradBase;
     }
     float2 refractedCoord = coord + d * grad;
-    float dispersionIntensity = chromaticAberration * ((centeredCoord.x * centeredCoord.y) / (halfSize.x * halfSize.y));
-    float2 dispersedCoord = d * grad * dispersionIntensity;
-    
+
+    // Prism dispersion lives at the curved boundary, then fades smoothly
+    // into the clear centre of the bubble. Each colour channel samples a
+    // slightly different position through the same refracting surface.
+    float edgeDepth = clamp(1.0 - (-sd / refractionHeight), 0.0, 1.0);
+    float edgePrism = pow(edgeDepth, 1.65);
+    float dispersion = chromaticAberration * edgePrism;
+    float2 spectralOffset = grad * (refractionHeight * 0.30 * dispersion);
+
     half4 refr = content.eval(refractedCoord);
-    half4 refrRed = content.eval(refractedCoord + dispersedCoord);
-    half4 refrBlue = content.eval(refractedCoord - dispersedCoord);
+    half4 refrRed = content.eval(refractedCoord + spectralOffset);
+    half4 refrBlue = content.eval(refractedCoord - spectralOffset);
     return half4(refrRed.r, refr.g, refrBlue.b, refr.a);
 }"""
 
