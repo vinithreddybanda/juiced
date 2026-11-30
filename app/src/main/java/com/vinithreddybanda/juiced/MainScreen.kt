@@ -1,42 +1,63 @@
 package com.vinithreddybanda.juiced
 
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.sin
 
-private data class Destination(val label: String, val icon: ImageVector)
-private val destinations = listOf(
-    Destination("Home", Icons.Rounded.Home),
-    Destination("Library", Icons.Rounded.LibraryMusic),
-    Destination("Search", Icons.Rounded.Search),
-    Destination("Charts", Icons.Rounded.BarChart),
-    Destination("Account", Icons.Rounded.Person)
-)
+private enum class JuicedTab { Home, Library, Search, Charts, Account }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     selectedTab: Int,
@@ -47,270 +68,630 @@ fun MainScreen(
     onDarkModeChanged: (Boolean) -> Unit
 ) {
     var showAppearance by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
+    val colors = LocalJuicedColors.current
+    val backdrop = rememberLayerBackdrop()
 
-    Box(Modifier.fillMaxSize().background(colors.background)) {
-        BackgroundGlow(palette)
+    Box(
+        Modifier.fillMaxSize()
+            .background(colors.background)
+            .layerBackdrop(backdrop)
+    ) {
+        Atmosphere(palette, darkMode)
+
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                .padding(horizontal = 22.dp)
+            Modifier.fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 22.dp),
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    Text("juiced", fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-1.4).sp)
-                    Text("LISTEN WITHOUT LIMITS", fontSize = 9.sp, letterSpacing = 2.2.sp, color = colors.onSurfaceVariant)
-                }
-                Surface(
-                    onClick = { showAppearance = true },
-                    shape = CircleShape,
-                    color = colors.surface.copy(alpha = if (darkMode) .62f else .82f),
-                    border = BorderStroke(1.dp, colors.outline.copy(alpha = .45f))
-                ) {
-                    Icon(Icons.Rounded.Tune, "Appearance", Modifier.padding(12.dp), tint = colors.onSurface)
-                }
+                BasicText(
+                    "juiced",
+                    style = TextStyle(
+                        color = colors.text,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-1.5).sp
+                    )
+                )
+                GlassIconButton(
+                    kind = IconKind.Tune,
+                    description = "Appearance",
+                    backdrop = backdrop,
+                    colors = colors,
+                    onClick = { showAppearance = true }
+                )
             }
 
             AnimatedContent(
                 targetState = selectedTab,
                 transitionSpec = {
-                    (fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) +
-                        androidx.compose.animation.slideInHorizontally(
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            initialOffsetX = { it / 18 }
-                        )).togetherWith(
-                        fadeOut() + androidx.compose.animation.slideOutHorizontally(
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            targetOffsetX = { -it / 24 }
+                    (fadeIn(tween(260)) + slideInHorizontally(
+                        animationSpec = spring(dampingRatio = 0.9f, stiffness = 360f),
+                        initialOffsetX = { it / 14 }
+                    )).togetherWith(
+                        fadeOut(tween(150)) + slideOutHorizontally(
+                            animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+                            targetOffsetX = { -it / 22 }
                         )
                     )
                 },
-                label = "destination"
+                label = "ios-root-navigation",
+                modifier = Modifier.weight(1f)
             ) { tab ->
                 when (tab) {
-                    0 -> HomePage(palette)
-                    1 -> EmptyPage("Your library", "Your saved music will live here.", Icons.Rounded.LibraryMusic)
-                    2 -> SearchPage()
-                    3 -> EmptyPage("Your listening story", "Your charts will take shape as you listen.", Icons.Rounded.Insights)
-                    else -> AccountPage(darkMode, onDarkModeChanged, palette, onPaletteSelected)
+                    0 -> HomePage(palette, backdrop)
+                    1 -> LibraryPage(palette)
+                    2 -> SearchPage(palette, backdrop)
+                    3 -> ChartsPage(palette)
+                    else -> AccountPage(palette, darkMode, onDarkModeChanged, onPaletteSelected, backdrop)
                 }
             }
 
-            Spacer(Modifier.weight(1f))
-            GlassDock(selectedTab, onTabSelected, palette)
-            Spacer(Modifier.height(12.dp))
+            GlassDock(
+                selectedTab = selectedTab,
+                onTabSelected = onTabSelected,
+                palette = palette,
+                backdrop = backdrop,
+                colors = colors
+            )
+            Spacer(Modifier.height(8.dp))
         }
-    }
 
-    if (showAppearance) {
-        ModalBottomSheet(
-            onDismissRequest = { showAppearance = false },
-            containerColor = colors.surface.copy(alpha = .96f),
-            tonalElevation = 0.dp
-        ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-                Text("Appearance", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(20.dp))
-                Text("COLOUR", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = 1.8.sp)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AccentPalette.entries.forEach { option ->
-                        Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-                                .border(1.dp, if (palette == option) option.accent else colors.outline, RoundedCornerShape(18.dp))
-                                .clickable { onPaletteSelected(option) }.padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(Modifier.size(30.dp).clip(CircleShape).background(option.accent))
-                            Spacer(Modifier.height(8.dp))
-                            Text(option.label, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-                Text("MODE", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = 1.8.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(selected = darkMode, onClick = { onDarkModeChanged(true) }, label = { Text("Dark") }, leadingIcon = { Icon(Icons.Rounded.DarkMode, null) })
-                    FilterChip(selected = !darkMode, onClick = { onDarkModeChanged(false) }, label = { Text("Light") }, leadingIcon = { Icon(Icons.Rounded.LightMode, null) })
-                }
-            }
+        if (showAppearance) {
+            AppearanceSheet(
+                palette = palette,
+                onPaletteSelected = onPaletteSelected,
+                darkMode = darkMode,
+                onDarkModeChanged = onDarkModeChanged,
+                backdrop = backdrop,
+                onDismiss = { showAppearance = false }
+            )
         }
     }
 }
 
 @Composable
-private fun BackgroundGlow(palette: AccentPalette) {
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.align(Alignment.TopEnd).offset(x = 100.dp, y = (-80).dp).size(280.dp)
-                .background(Brush.radialGradient(listOf(palette.accent.copy(alpha = .13f), Color.Transparent)), CircleShape)
+private fun Atmosphere(palette: AccentPalette, darkMode: Boolean) {
+    val motion = rememberInfiniteTransition(label = "ambient-motion")
+    val drift by motion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(11000)),
+        label = "ambient-drift"
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        val tint = palette.accent
+        val radius = size.minDimension * .76f
+        drawCircle(
+            Brush.radialGradient(
+                listOf(tint.copy(alpha = if (darkMode) .13f else .10f), Color.Transparent),
+                center = Offset(size.width * (.82f - drift * .12f), size.height * .20f),
+                radius = radius
+            ),
+            radius = radius,
+            center = Offset(size.width * (.82f - drift * .12f), size.height * .20f)
         )
-        Box(
-            Modifier.align(Alignment.BottomStart).offset(x = (-130).dp, y = 120.dp).size(300.dp)
-                .background(Brush.radialGradient(listOf(palette.soft.copy(alpha = .12f), Color.Transparent)), CircleShape)
+        drawCircle(
+            Brush.radialGradient(
+                listOf(palette.soft.copy(alpha = if (darkMode) .11f else .07f), Color.Transparent),
+                center = Offset(size.width * (.08f + drift * .10f), size.height * .82f),
+                radius = radius * .82f
+            ),
+            radius = radius * .82f,
+            center = Offset(size.width * (.08f + drift * .10f), size.height * .82f)
         )
     }
 }
 
 @Composable
-private fun HomePage(palette: AccentPalette) {
-    Column(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.height(24.dp))
-        Text("A little more", fontSize = 37.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.8).sp)
-        Text("you in every note.", fontSize = 37.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, color = palette.accent, letterSpacing = (-1.8).sp)
-        Spacer(Modifier.height(16.dp))
-        Text("Your music. Your mood. Your own frequency.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(38.dp))
-        Box(
-            Modifier.fillMaxWidth().height(210.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(palette.soft.copy(alpha = .72f), palette.accent.copy(alpha = .26f), MaterialTheme.colorScheme.surface.copy(alpha = .7f))
-                    )
-                )
-                .border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(30.dp))
+private fun HomePage(palette: AccentPalette, backdrop: Backdrop) {
+    val colors = LocalJuicedColors.current
+    val scroll = rememberScrollState()
+    Column(
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 30.dp, bottom = 26.dp)
+    ) {
+        BasicText(
+            "A little more",
+            style = TextStyle(color = colors.text, fontSize = 39.sp, lineHeight = 43.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-2.1).sp)
+        )
+        BasicText(
+            "you in every note.",
+            style = TextStyle(color = palette.accent, fontSize = 39.sp, lineHeight = 43.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-2.1).sp)
+        )
+        Spacer(Modifier.height(13.dp))
+        BasicText(
+            "Your music. Your mood. Your own frequency.",
+            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 21.sp)
+        )
+        Spacer(Modifier.height(32.dp))
+
+        GlassSurface(
+            backdrop = backdrop,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth().height(248.dp),
+            radius = 34.dp,
+            tint = palette.accent.copy(alpha = if (colors.isDark) .055f else .10f)
         ) {
-            Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.GraphicEq, null, Modifier.size(34.dp), tint = palette.accent)
-                Spacer(Modifier.height(12.dp))
-                Text("Your next favourite starts here.", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Text("Connect a music source when you're ready.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
+            SoundArtwork(palette, colors.isDark, Modifier.fillMaxSize())
         }
-        Spacer(Modifier.height(26.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Made for the moments", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.weight(1f))
-            Text("JUICED", color = palette.accent, letterSpacing = 1.5.sp, style = MaterialTheme.typography.labelSmall)
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("No feed to catch up on. No noise to scroll through. Just a space for your sound.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp)
+
+        Spacer(Modifier.height(30.dp))
+        BasicText(
+            "Your sound, your space.",
+            style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp)
+        )
+        Spacer(Modifier.height(8.dp))
+        BasicText(
+            "A quieter place for louder feelings. Your music will find its way here when a source is connected.",
+            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 22.sp)
+        )
     }
 }
 
 @Composable
-private fun EmptyPage(title: String, subtitle: String, icon: ImageVector) {
-    Column(Modifier.fillMaxWidth().padding(top = 58.dp), horizontalAlignment = Alignment.Start) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, letterSpacing = (-1.2).sp)
-        Spacer(Modifier.height(12.dp))
-        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(52.dp))
+private fun SoundArtwork(palette: AccentPalette, darkMode: Boolean, modifier: Modifier = Modifier) {
+    val motion = rememberInfiniteTransition(label = "sound-art")
+    val phase by motion.animateFloat(0f, (2f * PI).toFloat(), infiniteRepeatable(tween(7200)), label = "wave-phase")
+    Canvas(modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val base = minOf(size.width, size.height) * .28f
+        for (i in 0..3) {
+            val r = base + i * 19.dp.toPx()
+            drawCircle(
+                color = palette.accent.copy(alpha = .11f - i * .018f),
+                radius = r,
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+        drawCircle(
+            Brush.radialGradient(
+                listOf(palette.accent.copy(alpha = if (darkMode) .38f else .28f), palette.soft.copy(alpha = .10f), Color.Transparent),
+                center,
+                base * 1.9f
+            ),
+            radius = base * 1.9f,
+            center = center
+        )
+        val wave = Path()
+        val amplitude = 15.dp.toPx()
+        val width = size.width * .64f
+        val left = center.x - width / 2f
+        for (step in 0..100) {
+            val x = left + width * step / 100f
+            val normalized = step / 100f
+            val envelope = sin(normalized * PI).toFloat()
+            val y = center.y + sin(normalized * 5.2 * PI + phase).toFloat() * amplitude * envelope
+            if (step == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
+        }
+        drawPath(wave, palette.accent.copy(alpha = .88f), style = Stroke(width = 2.dp.toPx()))
+    }
+}
+
+@Composable
+private fun LibraryPage(palette: AccentPalette) {
+    EmptyExperience(
+        title = "Your library",
+        subtitle = "The music you keep close, all in one place.",
+        message = "Nothing saved yet",
+        symbol = IconKind.Library,
+        palette = palette
+    )
+}
+
+@Composable
+private fun ChartsPage(palette: AccentPalette) {
+    EmptyExperience(
+        title = "Your listening story",
+        subtitle = "Your moments, patterns and favourites will take shape here.",
+        message = "Your story starts with a song",
+        symbol = IconKind.Chart,
+        palette = palette
+    )
+}
+
+@Composable
+private fun EmptyExperience(
+    title: String,
+    subtitle: String,
+    message: String,
+    symbol: IconKind,
+    palette: AccentPalette
+) {
+    val colors = LocalJuicedColors.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp)) {
+        BasicText(title, style = TextStyle(color = colors.text, fontSize = 35.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.6).sp))
+        Spacer(Modifier.height(10.dp))
+        BasicText(subtitle, style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 21.sp))
+        Spacer(Modifier.height(46.dp))
         Box(
-            Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = .58f))
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .35f), RoundedCornerShape(28.dp)),
+            Modifier.fillMaxWidth().height(250.dp),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(icon, null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(12.dp))
-                Text("Nothing here yet", fontWeight = FontWeight.SemiBold)
-                Text("It'll appear when you add your music.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            Canvas(Modifier.size(180.dp)) {
+                drawCircle(palette.accent.copy(alpha = .07f), radius = size.minDimension * .48f)
+                drawCircle(palette.accent.copy(alpha = .12f), radius = size.minDimension * .36f, style = Stroke(width = 1.dp.toPx()))
+                drawCircle(palette.accent.copy(alpha = .22f), radius = size.minDimension * .24f, style = Stroke(width = 1.dp.toPx()))
             }
+            IconGlyph(symbol, palette.accent.copy(alpha = .88f), Modifier.size(34.dp))
         }
+        Spacer(Modifier.height(20.dp))
+        BasicText(message, modifier = Modifier.fillMaxWidth(), style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+        Spacer(Modifier.height(8.dp))
+        BasicText("This space is intentionally empty until you add music.", modifier = Modifier.fillMaxWidth(), style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, textAlign = TextAlign.Center))
     }
 }
 
 @Composable
-private fun SearchPage() {
+private fun SearchPage(palette: AccentPalette, backdrop: Backdrop) {
+    val colors = LocalJuicedColors.current
     var query by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxWidth().padding(top = 28.dp)) {
-        Text("Find your", fontSize = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.5).sp)
-        Text("frequency.", fontSize = 36.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, letterSpacing = (-1.5).sp)
+    Column(Modifier.fillMaxSize().padding(top = 38.dp)) {
+        BasicText("Find your", style = TextStyle(color = colors.text, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.8).sp))
+        BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.8).sp))
+        Spacer(Modifier.height(26.dp))
+        GlassSurface(
+            backdrop = backdrop,
+            colors = colors,
+            modifier = Modifier.fillMaxWidth().height(58.dp),
+            radius = 22.dp
+        ) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconGlyph(IconKind.Search, colors.secondaryText, Modifier.size(19.dp))
+                Spacer(Modifier.width(12.dp))
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    cursorBrush = SolidColor(palette.accent),
+                    textStyle = TextStyle(color = colors.text, fontSize = 15.sp),
+                    decorationBox = { inner ->
+                        if (query.isEmpty()) {
+                            BasicText("Tracks, artists, albums...", style = TextStyle(color = colors.secondaryText, fontSize = 15.sp))
+                        }
+                        inner()
+                    }
+                )
+                if (query.isNotEmpty()) {
+                    BasicText(
+                        "×",
+                        modifier = Modifier.clip(CircleShape).clickable { query = "" }.padding(horizontal = 7.dp, vertical = 2.dp),
+                        style = TextStyle(color = colors.secondaryText, fontSize = 22.sp)
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(24.dp))
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Tracks, artists, albums...") },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear") } },
-            shape = RoundedCornerShape(20.dp),
-            singleLine = true
+        BasicText(
+            if (query.isBlank()) "Search is waiting for a music source." else "No music source is connected yet.",
+            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp)
         )
-        Spacer(Modifier.height(24.dp))
-        Text(if (query.isBlank()) "Search is ready when you are." else "No sources connected yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun AccountPage(
+    palette: AccentPalette,
     darkMode: Boolean,
     onDarkModeChanged: (Boolean) -> Unit,
-    palette: AccentPalette,
-    onPaletteSelected: (AccentPalette) -> Unit
+    onPaletteSelected: (AccentPalette) -> Unit,
+    backdrop: Backdrop
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 28.dp)) {
-        Text("Your space", fontSize = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.5).sp)
-        Text("Make it feel like yours.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(28.dp))
-        Text("APPEARANCE", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.8.sp)
-        Spacer(Modifier.height(12.dp))
-        Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .7f), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .35f))) {
-            Column(Modifier.padding(16.dp)) {
+    val colors = LocalJuicedColors.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 24.dp)) {
+        BasicText("Your space", style = TextStyle(color = colors.text, fontSize = 37.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.7).sp))
+        Spacer(Modifier.height(8.dp))
+        BasicText("Make it feel like yours.", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+        Spacer(Modifier.height(32.dp))
+        GlassSurface(backdrop, colors, Modifier.fillMaxWidth(), radius = 26.dp, contentPadding = 18.dp) {
+            Column {
+                BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+                Spacer(Modifier.height(18.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.DarkMode, null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Text("Dark appearance", Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                    Switch(checked = darkMode, onCheckedChange = onDarkModeChanged)
+                    BasicText("Dark appearance", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
+                    IosToggle(checked = darkMode, accent = palette.accent, onCheckedChange = onDarkModeChanged)
                 }
-                Spacer(Modifier.height(16.dp))
-                Text("COLOUR THEME", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Spacer(Modifier.height(20.dp))
+                BasicText("Colour", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.1.sp))
+                Spacer(Modifier.height(13.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     AccentPalette.entries.forEach { option ->
-                        Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                                .border(1.dp, if (palette == option) option.accent else MaterialTheme.colorScheme.outline.copy(alpha = .4f), RoundedCornerShape(16.dp))
-                                .clickable { onPaletteSelected(option) }.padding(vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Row(
+                            Modifier.clip(CircleShape).clickable { onPaletteSelected(option) }.padding(vertical = 4.dp, horizontal = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(Modifier.size(25.dp).clip(CircleShape).background(option.accent))
-                            Spacer(Modifier.height(6.dp))
-                            Text(option.label, style = MaterialTheme.typography.labelSmall)
+                            Box(
+                                Modifier.size(25.dp).clip(CircleShape)
+                                    .background(option.accent)
+                                    .then(if (palette == option) Modifier.border(2.dp, colors.text.copy(alpha = .55f), CircleShape) else Modifier)
+                            )
+                            BasicText(option.label, style = TextStyle(color = if (palette == option) colors.text else colors.secondaryText, fontSize = 13.sp))
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
-        Text("JUICED", color = palette.accent, letterSpacing = 2.sp, style = MaterialTheme.typography.labelSmall)
-        Text("A quieter place for louder feelings.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(22.dp))
+        BasicText("A quieter place for louder feelings.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
     }
 }
 
 @Composable
-private fun GlassDock(selectedTab: Int, onTabSelected: (Int) -> Unit, palette: AccentPalette) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(colors.surface.copy(alpha = .92f), colors.surfaceVariant.copy(alpha = .76f))
-                )
-            )
-            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .25f), colors.outline.copy(alpha = .32f))), RoundedCornerShape(28.dp))
-            .padding(horizontal = 5.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean) -> Unit) {
+    val position by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = spring(dampingRatio = .78f, stiffness = 500f),
+        label = "toggle-position"
+    )
+    Box(
+        Modifier.width(52.dp).height(32.dp).clip(CircleShape)
+            .background(if (checked) accent else LocalJuicedColors.current.secondaryText.copy(alpha = .28f))
+            .clickable { onCheckedChange(!checked) }.padding(3.dp),
+        contentAlignment = Alignment.CenterStart
     ) {
-        destinations.forEachIndexed { index, destination ->
-            val selected = selectedTab == index
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { onTabSelected(index) }
-                    .background(if (selected) palette.accent.copy(alpha = .16f) else Color.Transparent)
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+        Box(
+            Modifier.offset(x = (20.dp * position)).size(26.dp).clip(CircleShape)
+                .background(Color.White)
+                .graphicsLayer { shadowElevation = 2.dp.toPx() }
+        )
+    }
+}
+
+@Composable
+private fun GlassDock(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit,
+    palette: AccentPalette,
+    backdrop: Backdrop,
+    colors: JuicedColors
+) {
+    val haptics = LocalHapticFeedback.current
+    BoxWithConstraints(Modifier.fillMaxWidth().height(70.dp)) {
+        val tabWidth = maxWidth / 5
+        val indicatorOffset by animateDpAsState(
+            targetValue = tabWidth * selectedTab,
+            animationSpec = spring(dampingRatio = .76f, stiffness = 430f),
+            label = "dock-indicator"
+        )
+        GlassSurface(
+            backdrop = backdrop,
+            colors = colors,
+            modifier = Modifier.fillMaxSize(),
+            radius = 28.dp,
+            tint = palette.accent.copy(alpha = .035f)
+        ) {}
+        Box(
+            Modifier.offset(x = indicatorOffset + 5.dp, y = 5.dp)
+                .width(tabWidth - 10.dp).height(60.dp)
+                .clip(CircleShape)
+                .background(palette.accent.copy(alpha = if (colors.isDark) .15f else .13f))
+                .border(1.dp, palette.accent.copy(alpha = .18f), CircleShape)
+        )
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            repeat(5) { index ->
+                Box(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(CircleShape)
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTabSelected(index)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconGlyph(
+                        kind = when (index) {
+                            0 -> IconKind.Home
+                            1 -> IconKind.Library
+                            2 -> IconKind.Search
+                            3 -> IconKind.Chart
+                            else -> IconKind.Account
+                        },
+                        color = if (selectedTab == index) palette.accent else colors.secondaryText,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlassIconButton(
+    kind: IconKind,
+    description: String,
+    backdrop: Backdrop,
+    colors: JuicedColors,
+    onClick: () -> Unit
+) {
+    GlassSurface(
+        backdrop = backdrop,
+        colors = colors,
+        modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick),
+        radius = 24.dp
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            IconGlyph(kind, colors.text, Modifier.size(19.dp))
+        }
+    }
+}
+
+@Composable
+private fun GlassSurface(
+    backdrop: Backdrop,
+    colors: JuicedColors,
+    modifier: Modifier = Modifier,
+    radius: androidx.compose.ui.unit.Dp = 24.dp,
+    tint: Color = Color.Transparent,
+    contentPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(radius)
+    val glassModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                vibrancy()
+                blur(14.dp.toPx())
+                if (Build.VERSION.SDK_INT >= 33) {
+                    lens(13.dp.toPx(), 20.dp.toPx(), depthEffect = true)
+                }
+            },
+            onDrawSurface = {
+                drawRect(if (colors.isDark) Color(0xD91B211F) else Color(0xDDFBFCFA))
+                if (tint.alpha > 0f) drawRect(tint)
+            }
+        )
+    } else {
+        Modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    (if (colors.isDark) Color(0xE8222926) else Color(0xF2FFFFFF)),
+                    (if (colors.isDark) Color(0xD9141A18) else Color(0xEDEEF3EF))
+                )
+            ),
+            shape
+        )
+    }
+
+    Box(
+        modifier.then(glassModifier)
+            .border(1.dp, if (colors.isDark) Color.White.copy(alpha = .13f) else Color.White.copy(alpha = .82f), shape)
+            .padding(contentPadding),
+        content = content
+    )
+}
+
+@Composable
+private fun AppearanceSheet(
+    palette: AccentPalette,
+    onPaletteSelected: (AccentPalette) -> Unit,
+    darkMode: Boolean,
+    onDarkModeChanged: (Boolean) -> Unit,
+    backdrop: Backdrop,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalJuicedColors.current
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .34f))
+                .clickable(onClick = onDismiss)
+        )
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = shown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.slideInVertically(
+                animationSpec = spring(dampingRatio = .86f, stiffness = 360f),
+                initialOffsetY = { it }
+            ) + fadeIn(tween(180)),
+            exit = androidx.compose.animation.slideOutVertically(
+                animationSpec = tween(210),
+                targetOffsetY = { it }
+            ) + fadeOut(tween(160))
+        ) {
+            GlassSurface(
+                backdrop = backdrop,
+                colors = colors,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                radius = 32.dp,
+                contentPadding = 24.dp
             ) {
-                Icon(destination.icon, contentDescription = destination.label, tint = if (selected) palette.accent else colors.onSurfaceVariant, modifier = Modifier.size(21.dp))
-                Spacer(Modifier.height(3.dp))
-                Text(destination.label, fontSize = 9.sp, color = if (selected) palette.accent else colors.onSurfaceVariant, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp).clip(CircleShape).background(colors.secondaryText.copy(alpha = .35f)))
+                    Spacer(Modifier.height(22.dp))
+                    BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp))
+                    Spacer(Modifier.height(22.dp))
+                    BasicText("Colour", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.2.sp))
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        AccentPalette.entries.forEach { option ->
+                            Box(
+                                Modifier.size(38.dp).clip(CircleShape)
+                                    .background(option.accent)
+                                    .then(if (palette == option) Modifier.border(3.dp, colors.text.copy(alpha = .72f), CircleShape) else Modifier)
+                                    .clickable { onPaletteSelected(option) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText("Dark appearance", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
+                        IosToggle(darkMode, palette.accent, onDarkModeChanged)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private enum class IconKind { Home, Library, Search, Chart, Account, Tune }
+
+@Composable
+private fun IconGlyph(kind: IconKind, color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val s = size.minDimension
+        val stroke = Stroke(width = s * .085f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+            drawLine(color, Offset(x1, y1), Offset(x2, y2), stroke.width, cap = stroke.cap)
+        }
+        when (kind) {
+            IconKind.Home -> {
+                val p = Path().apply {
+                    moveTo(cx - s * .39f, cy - s * .02f)
+                    lineTo(cx, cy - s * .36f)
+                    lineTo(cx + s * .39f, cy - s * .02f)
+                    moveTo(cx - s * .28f, cy - s * .11f)
+                    lineTo(cx - s * .28f, cy + s * .34f)
+                    lineTo(cx + s * .28f, cy + s * .34f)
+                    lineTo(cx + s * .28f, cy - s * .11f)
+                    moveTo(cx - s * .07f, cy + s * .34f)
+                    lineTo(cx - s * .07f, cy + s * .08f)
+                    lineTo(cx + s * .07f, cy + s * .08f)
+                    lineTo(cx + s * .07f, cy + s * .34f)
+                }
+                drawPath(p, color, style = stroke)
+            }
+            IconKind.Library -> {
+                drawRoundRect(color, Offset(cx - s * .36f, cy - s * .34f), androidx.compose.ui.geometry.Size(s * .72f, s * .68f), androidx.compose.ui.geometry.CornerRadius(s * .10f), style = stroke)
+                line(cx - s * .12f, cy - s * .32f, cx - s * .12f, cy + s * .31f)
+                line(cx + s * .10f, cy - s * .32f, cx + s * .10f, cy + s * .31f)
+            }
+            IconKind.Search -> {
+                drawCircle(color, s * .27f, Offset(cx - s * .07f, cy - s * .08f), style = stroke)
+                line(cx + s * .13f, cy + s * .13f, cx + s * .37f, cy + s * .37f)
+            }
+            IconKind.Chart -> {
+                line(cx - s * .36f, cy + s * .35f, cx + s * .36f, cy + s * .35f)
+                line(cx - s * .25f, cy + s * .22f, cx - s * .25f, cy - s * .03f)
+                line(cx, cy + s * .22f, cx, cy - s * .25f)
+                line(cx + s * .25f, cy + s * .22f, cx + s * .25f, cy - s * .39f)
+            }
+            IconKind.Account -> {
+                drawCircle(color, s * .15f, Offset(cx, cy - s * .19f), style = stroke)
+                val p = Path().apply {
+                    moveTo(cx - s * .35f, cy + s * .34f)
+                    cubicTo(cx - s * .32f, cy + s * .03f, cx + s * .32f, cy + s * .03f, cx + s * .35f, cy + s * .34f)
+                }
+                drawPath(p, color, style = stroke)
+            }
+            IconKind.Tune -> {
+                line(cx - s * .34f, cy - s * .25f, cx + s * .34f, cy - s * .25f)
+                line(cx - s * .34f, cy, cx + s * .34f, cy)
+                line(cx - s * .34f, cy + s * .25f, cx + s * .34f, cy + s * .25f)
+                drawCircle(color, s * .10f, Offset(cx - s * .10f, cy - s * .25f))
+                drawCircle(color, s * .10f, Offset(cx + s * .18f, cy))
+                drawCircle(color, s * .10f, Offset(cx - s * .20f, cy + s * .25f))
             }
         }
     }
