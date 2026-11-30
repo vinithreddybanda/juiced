@@ -68,24 +68,22 @@ fun MainScreen(
     val backdropModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.layerBackdrop(backdrop)
     } else Modifier
-    Box(
-        Modifier.fillMaxSize()
-            .background(colors.background)
-            .then(backdropModifier)
-    ) {
-        CompositionLocalProvider(LocalJuicedBackdrop provides backdrop) {
+
+    Box(Modifier.fillMaxSize().background(colors.background)) {
         Atmosphere(palette, darkMode)
 
+        // The captured source deliberately excludes glass controls. This prevents
+        // recursive sampling and lets the dock sample the scrolling page beneath it.
         Column(
             Modifier.fillMaxSize()
+                .then(backdropModifier)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Box(
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
+                contentAlignment = Alignment.CenterStart
             ) {
                 BasicText(
                     "juiced",
@@ -95,12 +93,6 @@ fun MainScreen(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-1.5).sp
                     )
-                )
-                GlassIconButton(
-                    kind = IconKind.Tune,
-                    description = "Appearance",
-                    colors = colors,
-                    onClick = { showAppearance = true }
                 )
             }
 
@@ -128,25 +120,47 @@ fun MainScreen(
                     else -> AccountPage(palette, darkMode, onDarkModeChanged, onPaletteSelected)
                 }
             }
-
-            GlassDock(
-                selectedTab = selectedTab,
-                onTabSelected = onTabSelected,
-                palette = palette,
-                colors = colors
-            )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(78.dp))
         }
 
-        if (showAppearance) {
-            AppearanceSheet(
-                palette = palette,
-                onPaletteSelected = onPaletteSelected,
-                darkMode = darkMode,
-                onDarkModeChanged = onDarkModeChanged,
-                onDismiss = { showAppearance = false }
-            )
-        }
+        CompositionLocalProvider(LocalJuicedBackdrop provides backdrop) {
+            Column(
+                Modifier.fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    GlassIconButton(
+                        kind = IconKind.Tune,
+                        description = "Appearance",
+                        colors = colors,
+                        onClick = { showAppearance = true }
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                GlassDock(
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected,
+                    palette = palette,
+                    colors = colors
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+
+            if (showAppearance) {
+                AppearanceSheet(
+                    palette = palette,
+                    onPaletteSelected = onPaletteSelected,
+                    darkMode = darkMode,
+                    onDarkModeChanged = onDarkModeChanged,
+                    onDismiss = { showAppearance = false }
+                )
+            }
         }
     }
 }
