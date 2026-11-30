@@ -169,6 +169,7 @@ fun MainScreen(
 
 @Composable
 private fun Atmosphere(palette: AccentPalette, darkMode: Boolean) {
+    if (!darkMode) return
     val motion = rememberInfiniteTransition(label = "ambient-motion")
     val drift by motion.animateFloat(
         initialValue = 0f,
@@ -564,8 +565,8 @@ private fun GlassSurface(
         Modifier.background(
             Brush.verticalGradient(
                 listOf(
-                    (if (colors.isDark) Color(0xE82A332F) else Color(0xF5FFFFFF)),
-                    (if (colors.isDark) Color(0xD9161D1A) else Color(0xEDEEF3EF))
+                    (if (colors.isDark) Color(0xE82A2A2C) else Color(0xF5FFFFFF)),
+                    (if (colors.isDark) Color(0xD9161618) else Color(0xEDEEEF2))
                 )
             ),
             shape
