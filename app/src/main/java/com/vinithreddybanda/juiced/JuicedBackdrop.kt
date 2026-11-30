@@ -31,9 +31,10 @@ fun Modifier.juicedGlass(
     dark: Boolean,
     shape: CornerBasedShape = RoundedCornerShape(26.dp),
     tint: Color = Color.Transparent,
-    blurRadius: Float = 22f,
-    lensAmount: Float = 0.62f,
-    chromaticAberration: Boolean = false,
+    blurRadius: Float = 24f,
+    lensAmount: Float = 0.78f,
+    chromaticAberration: Boolean = true,
+    chromaticAberrationAmount: Float = 0.18f,
 ): Modifier {
     val base = if (dark) Color(0xB91A211E) else Color(0xBFFFFFFF)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -54,7 +55,7 @@ fun Modifier.juicedGlass(
                     refractionAmount = lensAmount * 15.dp.toPx(),
                     depthEffect = true,
                     chromaticAberration = chromaticAberration,
-                    chromaticAberrationAmount = if (chromaticAberration) 0.55f else 0f,
+                    chromaticAberrationAmount = if (chromaticAberration) chromaticAberrationAmount.coerceIn(0f, 1f) else 0f,
                 )
             }
         },
@@ -77,6 +78,6 @@ fun Modifier.juicedGlass(
                 drawOutline(outline, tint.copy(alpha = tint.alpha.coerceIn(0f, 0.22f)))
             }
         },
-        backdropScale = 0.72f,
+        backdropScale = 0.82f,
     )
 }
