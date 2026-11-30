@@ -530,8 +530,9 @@ private fun GlassDock(
                             shape = RoundedCornerShape(22.dp),
                             tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
                             blurRadius = 15f,
-                            lensAmount = if (isDragging) 1.35f else .78f,
-                            chromaticAberration = false
+                            lensAmount = if (isDragging) 1.45f else .82f,
+                            chromaticAberration = true,
+                            chromaticAberrationAmount = if (isDragging) .34f else .22f
                         )
                     } else {
                         Modifier.background(
@@ -668,7 +669,7 @@ private fun GlassSurface(
             shape = shape,
             tint = tint,
             blurRadius = 20f,
-            lensAmount = 0.78f
+            lensAmount = 0.82f
         )
     } else {
         Modifier.background(
