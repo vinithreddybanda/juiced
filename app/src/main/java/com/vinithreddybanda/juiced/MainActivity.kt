@@ -73,7 +73,7 @@ private fun SplashScreen() {
     }
     Box(
         Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF07110F), Color(0xFF101B19), Color(0xFF080B0D)))
+            Brush.linearGradient(listOf(Color(0xFF000000), Color(0xFF111113), Color(0xFF000000)))
         ),
         contentAlignment = Alignment.Center
     ) {
@@ -98,7 +98,7 @@ private fun SplashScreen() {
                 BasicText(
                     "YOUR SOUND. YOUR SPACE.",
                     style = TextStyle(
-                        color = Color(0xFF9EB7AA),
+                        color = Color(0xFF8E8E93),
                         fontSize = 10.sp,
                         letterSpacing = 3.2.sp,
                         fontWeight = FontWeight.Medium
