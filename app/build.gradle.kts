@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val ciDebugKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
+
 android {
     namespace = "com.vinithreddybanda.juiced"
     compileSdk = 35
@@ -12,8 +14,25 @@ android {
         applicationId = "com.vinithreddybanda.juiced"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.1"
+        versionCode = 3
+        versionName = "0.2.2"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            if (ciDebugKeystore.exists()) {
+                storeFile = ciDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     buildFeatures { compose = true }
