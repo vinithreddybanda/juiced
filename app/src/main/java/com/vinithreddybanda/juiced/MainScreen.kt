@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.roundToInt
@@ -477,6 +478,7 @@ private fun GlassDock(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var isDragging by remember { mutableStateOf(false) }
+    var dragPosition by remember { mutableFloatStateOf(selectedTab.toFloat()) }
     val indicatorPosition = remember { Animatable(selectedTab.toFloat()) }
 
     // Programmatic tab changes settle with the same physical spring as a finger release.
@@ -491,7 +493,7 @@ private fun GlassDock(
 
     BoxWithConstraints(Modifier.fillMaxWidth().height(58.dp)) {
         val tabWidth = maxWidth / 5
-        val visualPosition = indicatorPosition.value
+        val visualPosition = if (isDragging) dragPosition else indicatorPosition.value
         val dockBackdrop = LocalJuicedBackdrop.current
         val bubbleScale by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (isDragging) 1.20f else 1f,
@@ -589,37 +591,38 @@ private fun GlassDock(
 
                         if (drag == null) {
                             val target = startPosition.roundToInt().coerceIn(0, 4)
-                            isDragging = false
-                            indicatorPosition.animateTo(
-                                target.toFloat(),
-                                spring(dampingRatio = .62f, stiffness = 300f)
-                            )
+                            scope.launch {
+                                indicatorPosition.animateTo(
+                                    target.toFloat(),
+                                    spring(dampingRatio = .62f, stiffness = 300f)
+                                )
+                            }
                             if (target != selectedTab) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onTabSelected(target)
                             }
                         } else {
                             isDragging = true
-                            // Start from the pointer's actual post-slop coordinate,
-                            // not the original down coordinate. That removes the
-                            // visible snap-back at the exact moment dragging begins.
-                            indicatorPosition.snapTo(
-                                (drag.position.x / size.width.toFloat() * 5f - .5f)
-                                    .coerceIn(0f, 4f)
-                            )
+                            // Keep the pointer as the single source of truth throughout
+                            // the gesture. No Animatable coroutine is queued per frame.
+                            dragPosition = (drag.position.x / size.width.toFloat() * 5f - .5f)
+                                .coerceIn(0f, 4f)
                             horizontalDrag(drag.id) { change ->
-                                indicatorPosition.snapTo(
-                                    (change.position.x / size.width.toFloat() * 5f - .5f)
-                                        .coerceIn(0f, 4f)
-                                )
+                                dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
+                                    .coerceIn(0f, 4f)
                                 change.consume()
                             }
-                            val target = indicatorPosition.value.roundToInt().coerceIn(0, 4)
-                            isDragging = false
-                            indicatorPosition.animateTo(
-                                target.toFloat(),
-                                spring(dampingRatio = .62f, stiffness = 300f)
-                            )
+                            val target = dragPosition.roundToInt().coerceIn(0, 4)
+                            scope.launch {
+                                // Transfer from the exact finger position into the
+                                // spring before revealing the animated position.
+                                indicatorPosition.snapTo(dragPosition)
+                                isDragging = false
+                                indicatorPosition.animateTo(
+                                    target.toFloat(),
+                                    spring(dampingRatio = .62f, stiffness = 300f)
+                                )
+                            }
                             if (target != selectedTab) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onTabSelected(target)
