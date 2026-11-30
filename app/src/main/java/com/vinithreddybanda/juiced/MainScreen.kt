@@ -75,23 +75,22 @@ fun MainScreen(
         ThemeMode.Song -> palette
     }
     val colors = LocalJuicedColors.current
-    val backdrop = rememberJuicedBackdrop()
+    val backdrop = rememberJuicedBackdrop(colors.background)
     val backdropModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.layerBackdrop(backdrop)
     } else Modifier
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
-        Atmosphere(activePalette, themeMode == ThemeMode.Song)
-
-        // The captured source deliberately excludes glass controls. This prevents
-        // recursive sampling and lets the dock sample the scrolling page beneath it.
-        Column(
-            Modifier.fillMaxSize()
-                .then(backdropModifier)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 15.dp)
-        ) {
+        // Capture the actual scene, including its ambient artwork and page content.
+        // Glass controls are composed afterwards so they never sample themselves.
+        Box(Modifier.fillMaxSize().then(backdropModifier)) {
+            Atmosphere(activePalette, themeMode == ThemeMode.Song)
+            Column(
+                Modifier.fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 15.dp)
+            ) {
             Box(
                 Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
                 contentAlignment = Alignment.CenterStart
@@ -132,6 +131,7 @@ fun MainScreen(
                 }
             }
             Spacer(Modifier.height(68.dp))
+            }
         }
 
         CompositionLocalProvider(LocalJuicedBackdrop provides backdrop) {
