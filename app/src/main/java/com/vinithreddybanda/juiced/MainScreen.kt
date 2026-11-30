@@ -71,10 +71,16 @@ fun MainScreen(
     val colors = LocalJuicedColors.current
     val backdrop = rememberLayerBackdrop()
 
+    val backdropLayer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.layerBackdrop(backdrop)
+    } else {
+        Modifier
+    }
+
     Box(
         Modifier.fillMaxSize()
             .background(colors.background)
-            .layerBackdrop(backdrop)
+            .then(backdropLayer)
     ) {
         Atmosphere(palette, darkMode)
 
