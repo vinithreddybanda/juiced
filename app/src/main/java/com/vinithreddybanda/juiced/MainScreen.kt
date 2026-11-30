@@ -491,7 +491,6 @@ private fun GlassIconButton(
     onClick: () -> Unit
 ) {
     GlassSurface(
-        backdrop = backdrop,
         colors = colors,
         modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick),
         radius = 24.dp
@@ -512,32 +511,17 @@ private fun GlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(radius)
-    val glassModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.drawBackdrop(
-            shape = { shape },
-            effects = {
-                vibrancy()
-                blur(14.dp.toPx())
-                if (Build.VERSION.SDK_INT >= 33) {
-                    lens(13.dp.toPx(), 20.dp.toPx(), depthEffect = true)
-                }
-            },
-            onDrawSurface = {
-                drawRect(if (colors.isDark) Color(0xD91B211F) else Color(0xDDFBFCFA))
-                if (tint.alpha > 0f) drawRect(tint)
-            }
-        )
-    } else {
-        Modifier.background(
-            Brush.verticalGradient(
-                listOf(
-                    (if (colors.isDark) Color(0xE8222926) else Color(0xF2FFFFFF)),
-                    (if (colors.isDark) Color(0xD9141A18) else Color(0xEDEEF3EF))
-                )
-            ),
-            shape
-        )
-    }
+    val glassModifier = Modifier.background(
+        Brush.verticalGradient(
+            listOf(
+                (if (colors.isDark) Color(0xE82A332F) else Color(0xF5FFFFFF)),
+                (if (colors.isDark) Color(0xD9161D1A) else Color(0xEDEEF3EF))
+            )
+        ),
+        shape
+    ).then(
+        if (tint.alpha > 0f) Modifier.background(tint, shape) else Modifier
+    )
 
     Box(
         modifier.then(glassModifier)
