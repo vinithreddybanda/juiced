@@ -633,7 +633,7 @@ private fun AppearanceSheet(
                     }
                     Spacer(Modifier.height(8.dp))
                     BasicText(
-                        "Song Dynamic uses colour drawn from the current track artwork.",
+                        "Song Dynamic uses the current track artwork when a music source is connected.",
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
                     )
                 }
