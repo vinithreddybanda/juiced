@@ -590,14 +590,14 @@ private fun GlassDock(
                         if (drag == null) {
                             val target = startPosition.roundToInt().coerceIn(0, 4)
                             isDragging = false
-                            if (target != selectedTab) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onTabSelected(target)
-                            }
                             indicatorPosition.animateTo(
                                 target.toFloat(),
                                 spring(dampingRatio = .62f, stiffness = 300f)
                             )
+                            if (target != selectedTab) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTabSelected(target)
+                            }
                         } else {
                             isDragging = true
                             // Start from the pointer's actual post-slop coordinate,
@@ -616,14 +616,14 @@ private fun GlassDock(
                             }
                             val target = indicatorPosition.value.roundToInt().coerceIn(0, 4)
                             isDragging = false
-                            if (target != selectedTab) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onTabSelected(target)
-                            }
                             indicatorPosition.animateTo(
                                 target.toFloat(),
                                 spring(dampingRatio = .62f, stiffness = 300f)
                             )
+                            if (target != selectedTab) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTabSelected(target)
+                            }
                         }
                     }
                 }
