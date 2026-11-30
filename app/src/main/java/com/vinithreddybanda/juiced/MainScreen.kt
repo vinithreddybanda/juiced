@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.math.roundToInt
 import com.vinithreddybanda.juiced.backdrop.backdrops.layerBackdrop
 
 private enum class JuicedTab { Home, Library, Search, Charts, Account }
@@ -83,7 +85,7 @@ fun MainScreen(
                 .then(backdropModifier)
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 15.dp)
         ) {
             Box(
                 Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
@@ -93,7 +95,7 @@ fun MainScreen(
                     "juiced",
                     style = TextStyle(
                         color = colors.text,
-                        fontSize = 27.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-1.5).sp
                     )
@@ -206,20 +208,20 @@ private fun HomePage(palette: AccentPalette) {
     val colors = LocalJuicedColors.current
     val scroll = rememberScrollState()
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 20.dp, bottom = 20.dp)
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 16.dp, bottom = 16.dp)
     ) {
         BasicText(
             "A little more",
-            style = TextStyle(color = colors.text, fontSize = 39.sp, lineHeight = 43.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-2.1).sp)
+            style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2.1).sp)
         )
         BasicText(
             "you in every note.",
-            style = TextStyle(color = palette.accent, fontSize = 39.sp, lineHeight = 43.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-2.1).sp)
+            style = TextStyle(color = palette.accent, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2.1).sp)
         )
         Spacer(Modifier.height(13.dp))
         BasicText(
             "Your music. Your mood. Your own frequency.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 21.sp)
+            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp)
         )
         Spacer(Modifier.height(24.dp))
 
@@ -235,12 +237,12 @@ private fun HomePage(palette: AccentPalette) {
         Spacer(Modifier.height(22.dp))
         BasicText(
             "Your sound, your space.",
-            style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp)
+            style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
         )
         Spacer(Modifier.height(8.dp))
         BasicText(
             "A quieter place for louder feelings. Your music will find its way here when a source is connected.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 22.sp)
+            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp)
         )
     }
 }
@@ -317,9 +319,9 @@ private fun EmptyExperience(
 ) {
     val colors = LocalJuicedColors.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp)) {
-        BasicText(title, style = TextStyle(color = colors.text, fontSize = 35.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.6).sp))
+        BasicText(title, style = TextStyle(color = colors.text, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp))
         Spacer(Modifier.height(10.dp))
-        BasicText(subtitle, style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 21.sp))
+        BasicText(subtitle, style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp))
         Spacer(Modifier.height(30.dp))
         Box(
             Modifier.fillMaxWidth().height(250.dp),
@@ -333,7 +335,7 @@ private fun EmptyExperience(
             IconGlyph(symbol, palette.accent.copy(alpha = .88f), Modifier.size(34.dp))
         }
         Spacer(Modifier.height(20.dp))
-        BasicText(message, modifier = Modifier.fillMaxWidth(), style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+        BasicText(message, modifier = Modifier.fillMaxWidth(), style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
         Spacer(Modifier.height(8.dp))
         BasicText("This space is intentionally empty until you add music.", modifier = Modifier.fillMaxWidth(), style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, textAlign = TextAlign.Center))
     }
@@ -344,8 +346,8 @@ private fun SearchPage(palette: AccentPalette) {
     val colors = LocalJuicedColors.current
     var query by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(top = 38.dp)) {
-        BasicText("Find your", style = TextStyle(color = colors.text, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.8).sp))
-        BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.8).sp))
+        BasicText("Find your", style = TextStyle(color = colors.text, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
+        BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
         Spacer(Modifier.height(26.dp))
         GlassSurface(
             colors = colors,
@@ -394,13 +396,13 @@ private fun AccountPage(
 ) {
     val colors = LocalJuicedColors.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp, bottom = 18.dp)) {
-        BasicText("Your space", style = TextStyle(color = colors.text, fontSize = 37.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.7).sp))
+        BasicText("Your space", style = TextStyle(color = colors.text, fontSize = 33.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.7).sp))
         Spacer(Modifier.height(8.dp))
-        BasicText("Make it feel like yours.", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+        BasicText("Make it feel like yours.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
         Spacer(Modifier.height(32.dp))
         GlassSurface(colors, Modifier.fillMaxWidth(), radius = 26.dp, contentPadding = 18.dp) {
             Column {
-                BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+                BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
                 Spacer(Modifier.height(18.dp))
                 ThemeMode.entries.forEachIndexed { index, mode ->
                     Row(
@@ -468,74 +470,127 @@ private fun GlassDock(
     colors: JuicedColors
 ) {
     val haptics = LocalHapticFeedback.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp)) {
+    var isDragging by remember { mutableStateOf(false) }
+    var dragPosition by remember { mutableFloatStateOf(selectedTab.toFloat()) }
+    val settledPosition by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = selectedTab.toFloat(),
+        animationSpec = spring(dampingRatio = .82f, stiffness = 390f),
+        label = "dock-settled-position"
+    )
+
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(58.dp)
+    ) {
         val tabWidth = maxWidth / 5
-        val indicatorOffset by animateDpAsState(
-            targetValue = tabWidth * selectedTab + (tabWidth - 42.dp) / 2,
-            animationSpec = spring(dampingRatio = .78f, stiffness = 460f),
-            label = "dock-indicator"
-        )
+        val visualPosition = if (isDragging) dragPosition else settledPosition
+        val indicatorOffset = tabWidth * visualPosition + (tabWidth - 40.dp) / 2
+
         GlassSurface(
             colors = colors,
             modifier = Modifier.fillMaxSize(),
-            radius = 25.dp,
-            tint = palette.accent.copy(alpha = if (colors.isDark) .035f else .02f)
+            radius = 23.dp,
+            tint = palette.accent.copy(alpha = if (colors.isDark) .045f else .025f)
         ) {}
+
         Box(
             Modifier.offset(x = indicatorOffset)
                 .align(Alignment.CenterStart)
-                .size(42.dp)
-                .graphicsLayer { shadowElevation = 7.dp.toPx() }
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            palette.accent.copy(alpha = if (colors.isDark) .25f else .15f),
-                            palette.accent.copy(alpha = if (colors.isDark) .10f else .055f)
-                        )
-                    )
-                )
-                .border(1.dp, palette.accent.copy(alpha = .24f), CircleShape)
-        )
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 3.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            repeat(5) { index ->
-                val iconScale by androidx.compose.animation.core.animateFloatAsState(
-                    targetValue = if (selectedTab == index) 1.12f else 1f,
-                    animationSpec = spring(dampingRatio = .72f, stiffness = 520f),
-                    label = "dock-icon-scale-$index"
-                )
-                Box(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape).clickable {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onTabSelected(index)
-                        },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconGlyph(
-                            kind = when (index) {
-                                0 -> IconKind.Home
-                                1 -> IconKind.Library
-                                2 -> IconKind.Search
-                                3 -> IconKind.Chart
-                                else -> IconKind.Account
-                            },
-                            color = if (selectedTab == index) palette.accent else colors.secondaryText.copy(alpha = .82f),
-                            modifier = Modifier.graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
-                            }.size(21.dp)
-                        )
-                    }
+                .size(40.dp)
+                .graphicsLayer {
+                    shadowElevation = 8.dp.toPx()
+                    shape = CircleShape
+                    clip = true
                 }
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            palette.accent.copy(alpha = if (colors.isDark) .34f else .20f),
+                            palette.accent.copy(alpha = if (colors.isDark) .15f else .09f)
+                        )
+                    ),
+                    CircleShape
+                )
+                .border(1.dp, palette.accent.copy(alpha = .36f), CircleShape)
+        )
+
+        repeat(5) { index ->
+            val iconScale by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (selectedTab == index) 1.08f else .96f,
+                animationSpec = spring(dampingRatio = .72f, stiffness = 500f),
+                label = "dock-icon-scale-$index"
+            )
+            Box(
+                Modifier.offset(x = tabWidth * index + (tabWidth - 44.dp) / 2)
+                    .align(Alignment.CenterStart)
+                    .size(44.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                IconGlyph(
+                    kind = when (index) {
+                        0 -> IconKind.Home
+                        1 -> IconKind.Library
+                        2 -> IconKind.Search
+                        3 -> IconKind.Chart
+                        else -> IconKind.Account
+                    },
+                    color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .78f),
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = iconScale
+                        scaleY = iconScale
+                    }.size(22.dp)
+                )
             }
         }
+
+        // One continuous gesture surface: the lens tracks the finger, not just
+        // the nearest tab. The icon centres and lens share the same five-slot grid.
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures { point ->
+                        val position = (point.x / size.width.toFloat() * 5f - .5f)
+                            .coerceIn(0f, 4f)
+                        val target = position.toInt().let { lower ->
+                            if (position - lower >= .5f) (lower + 1).coerceAtMost(4) else lower
+                        }
+                        isDragging = false
+                        dragPosition = target.toFloat()
+                        if (target != selectedTab) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTabSelected(target)
+                        }
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { point ->
+                            isDragging = true
+                            dragPosition = (point.x / size.width.toFloat() * 5f - .5f)
+                                .coerceIn(0f, 4f)
+                        },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
+                                .coerceIn(0f, 4f)
+                        },
+                        onDragEnd = {
+                            val target = dragPosition.roundToInt().coerceIn(0, 4)
+                            isDragging = false
+                            dragPosition = target.toFloat()
+                            if (target != selectedTab) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTabSelected(target)
+                            }
+                        },
+                        onDragCancel = {
+                            val target = dragPosition.roundToInt().coerceIn(0, 4)
+                            isDragging = false
+                            dragPosition = target.toFloat()
+                            if (target != selectedTab) onTabSelected(target)
+                        }
+                    )
+                }
+        )
     }
 }
 
@@ -632,7 +687,7 @@ private fun AppearanceSheet(
                 Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
                     Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp).clip(CircleShape).background(colors.secondaryText.copy(alpha = .35f)))
                     Spacer(Modifier.height(22.dp))
-                    BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp))
+                    BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp))
                     Spacer(Modifier.height(14.dp))
                     ThemeMode.entries.forEach { mode ->
                         Row(
@@ -643,7 +698,7 @@ private fun AppearanceSheet(
                         ) {
                             BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
                             if (themeMode == mode) {
-                                BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+                                BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
                             }
                         }
                     }
@@ -664,51 +719,79 @@ private enum class IconKind { Home, Library, Search, Chart, Account, Tune }
 private fun IconGlyph(kind: IconKind, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val s = size.minDimension
-        val stroke = Stroke(width = s * .085f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
         val cx = size.width / 2f
         val cy = size.height / 2f
+        val stroke = Stroke(
+            width = s * .095f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
         fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
             drawLine(color, Offset(x1, y1), Offset(x2, y2), stroke.width, cap = stroke.cap)
         }
         when (kind) {
             IconKind.Home -> {
-                val p = Path().apply {
-                    moveTo(cx - s * .39f, cy - s * .02f)
-                    lineTo(cx, cy - s * .36f)
-                    lineTo(cx + s * .39f, cy - s * .02f)
-                    moveTo(cx - s * .28f, cy - s * .11f)
-                    lineTo(cx - s * .28f, cy + s * .34f)
-                    lineTo(cx + s * .28f, cy + s * .34f)
-                    lineTo(cx + s * .28f, cy - s * .11f)
-                    moveTo(cx - s * .07f, cy + s * .34f)
-                    lineTo(cx - s * .07f, cy + s * .08f)
-                    lineTo(cx + s * .07f, cy + s * .08f)
-                    lineTo(cx + s * .07f, cy + s * .34f)
+                val house = Path().apply {
+                    moveTo(cx, cy - s * .43f)
+                    lineTo(cx + s * .42f, cy - s * .06f)
+                    lineTo(cx + s * .34f, cy + s * .02f)
+                    lineTo(cx + s * .30f, cy - s * .02f)
+                    lineTo(cx + s * .30f, cy + s * .37f)
+                    quadraticTo(cx + s * .30f, cy + s * .43f, cx + s * .24f, cy + s * .43f)
+                    lineTo(cx + s * .08f, cy + s * .43f)
+                    lineTo(cx + s * .08f, cy + s * .14f)
+                    quadraticTo(cx, cy + s * .08f, cx - s * .08f, cy + s * .14f)
+                    lineTo(cx - s * .08f, cy + s * .43f)
+                    lineTo(cx - s * .24f, cy + s * .43f)
+                    quadraticTo(cx - s * .30f, cy + s * .43f, cx - s * .30f, cy + s * .37f)
+                    lineTo(cx - s * .30f, cy - s * .02f)
+                    lineTo(cx - s * .34f, cy + s * .02f)
+                    lineTo(cx - s * .42f, cy - s * .06f)
+                    close()
                 }
-                drawPath(p, color, style = stroke)
+                drawPath(house, color)
             }
             IconKind.Library -> {
-                drawRoundRect(color, Offset(cx - s * .36f, cy - s * .34f), androidx.compose.ui.geometry.Size(s * .72f, s * .68f), androidx.compose.ui.geometry.CornerRadius(s * .10f), style = stroke)
-                line(cx - s * .12f, cy - s * .32f, cx - s * .12f, cy + s * .31f)
-                line(cx + s * .10f, cy - s * .32f, cx + s * .10f, cy + s * .31f)
+                val book = Path().apply {
+                    moveTo(cx - s * .38f, cy - s * .32f)
+                    quadraticTo(cx - s * .38f, cy - s * .40f, cx - s * .29f, cy - s * .39f)
+                    lineTo(cx - s * .04f, cy - s * .32f)
+                    lineTo(cx - s * .04f, cy + s * .34f)
+                    lineTo(cx - s * .30f, cy + s * .40f)
+                    quadraticTo(cx - s * .38f, cy + s * .40f, cx - s * .38f, cy + s * .31f)
+                    close()
+                    moveTo(cx + s * .38f, cy - s * .32f)
+                    quadraticTo(cx + s * .38f, cy - s * .40f, cx + s * .29f, cy - s * .39f)
+                    lineTo(cx + s * .04f, cy - s * .32f)
+                    lineTo(cx + s * .04f, cy + s * .34f)
+                    lineTo(cx + s * .30f, cy + s * .40f)
+                    quadraticTo(cx + s * .38f, cy + s * .40f, cx + s * .38f, cy + s * .31f)
+                    close()
+                }
+                drawPath(book, color)
+                drawLine(Color.White.copy(alpha = .42f), Offset(cx, cy - s * .28f), Offset(cx, cy + s * .31f), s * .045f)
             }
             IconKind.Search -> {
-                drawCircle(color, s * .27f, Offset(cx - s * .07f, cy - s * .08f), style = stroke)
-                line(cx + s * .13f, cy + s * .13f, cx + s * .37f, cy + s * .37f)
+                drawCircle(color, s * .265f, Offset(cx - s * .075f, cy - s * .075f), style = stroke)
+                line(cx + s * .13f, cy + s * .13f, cx + s * .39f, cy + s * .39f)
             }
             IconKind.Chart -> {
-                line(cx - s * .36f, cy + s * .35f, cx + s * .36f, cy + s * .35f)
-                line(cx - s * .25f, cy + s * .22f, cx - s * .25f, cy - s * .03f)
-                line(cx, cy + s * .22f, cx, cy - s * .25f)
-                line(cx + s * .25f, cy + s * .22f, cx + s * .25f, cy - s * .39f)
+                drawRoundRect(color, Offset(cx - s * .36f, cy + s * .02f), androidx.compose.ui.geometry.Size(s * .19f, s * .34f), androidx.compose.ui.geometry.CornerRadius(s * .07f))
+                drawRoundRect(color, Offset(cx - s * .095f, cy - s * .20f), androidx.compose.ui.geometry.Size(s * .19f, s * .56f), androidx.compose.ui.geometry.CornerRadius(s * .07f))
+                drawRoundRect(color, Offset(cx + s * .17f, cy - s * .40f), androidx.compose.ui.geometry.Size(s * .19f, s * .76f), androidx.compose.ui.geometry.CornerRadius(s * .07f))
             }
             IconKind.Account -> {
-                drawCircle(color, s * .15f, Offset(cx, cy - s * .19f), style = stroke)
-                val p = Path().apply {
-                    moveTo(cx - s * .35f, cy + s * .34f)
-                    cubicTo(cx - s * .32f, cy + s * .03f, cx + s * .32f, cy + s * .03f, cx + s * .35f, cy + s * .34f)
+                drawCircle(color, s * .17f, Offset(cx, cy - s * .20f))
+                val shoulders = Path().apply {
+                    moveTo(cx - s * .39f, cy + s * .35f)
+                    cubicTo(cx - s * .36f, cy + s * .04f, cx - s * .18f, cy - s * .01f, cx, cy - s * .01f)
+                    cubicTo(cx + s * .18f, cy - s * .01f, cx + s * .36f, cy + s * .04f, cx + s * .39f, cy + s * .35f)
+                    quadraticTo(cx + s * .39f, cy + s * .42f, cx + s * .31f, cy + s * .42f)
+                    lineTo(cx - s * .31f, cy + s * .42f)
+                    quadraticTo(cx - s * .39f, cy + s * .42f, cx - s * .39f, cy + s * .35f)
+                    close()
                 }
-                drawPath(p, color, style = stroke)
+                drawPath(shoulders, color)
             }
             IconKind.Tune -> {
                 line(cx - s * .34f, cy - s * .25f, cx + s * .34f, cy - s * .25f)
