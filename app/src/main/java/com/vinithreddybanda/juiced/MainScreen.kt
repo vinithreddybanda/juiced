@@ -83,7 +83,7 @@ fun MainScreen(
                 .then(backdropModifier)
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Box(
                 Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
@@ -124,7 +124,7 @@ fun MainScreen(
                     else -> AccountPage(activePalette, themeMode, onThemeModeChanged)
                 }
             }
-            Spacer(Modifier.height(78.dp))
+            Spacer(Modifier.height(68.dp))
         }
 
         CompositionLocalProvider(LocalJuicedBackdrop provides backdrop) {
@@ -153,7 +153,7 @@ fun MainScreen(
                     palette = activePalette,
                     colors = colors
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
             }
 
             if (showAppearance) {
@@ -206,7 +206,7 @@ private fun HomePage(palette: AccentPalette) {
     val colors = LocalJuicedColors.current
     val scroll = rememberScrollState()
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 30.dp, bottom = 26.dp)
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 20.dp, bottom = 20.dp)
     ) {
         BasicText(
             "A little more",
@@ -221,18 +221,18 @@ private fun HomePage(palette: AccentPalette) {
             "Your music. Your mood. Your own frequency.",
             style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 21.sp)
         )
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
 
         GlassSurface(
             colors = colors,
-            modifier = Modifier.fillMaxWidth().height(248.dp),
-            radius = 34.dp,
+            modifier = Modifier.fillMaxWidth().height(212.dp),
+            radius = 28.dp,
             tint = palette.accent.copy(alpha = if (colors.isDark) .055f else .10f)
         ) {
             SoundArtwork(palette, colors.isDark, Modifier.fillMaxSize())
         }
 
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(22.dp))
         BasicText(
             "Your sound, your space.",
             style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp)
@@ -316,11 +316,11 @@ private fun EmptyExperience(
     palette: AccentPalette
 ) {
     val colors = LocalJuicedColors.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp)) {
         BasicText(title, style = TextStyle(color = colors.text, fontSize = 35.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.6).sp))
         Spacer(Modifier.height(10.dp))
         BasicText(subtitle, style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 21.sp))
-        Spacer(Modifier.height(46.dp))
+        Spacer(Modifier.height(30.dp))
         Box(
             Modifier.fillMaxWidth().height(250.dp),
             contentAlignment = Alignment.Center
@@ -393,7 +393,7 @@ private fun AccountPage(
     onThemeModeChanged: (ThemeMode) -> Unit
 ) {
     val colors = LocalJuicedColors.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp, bottom = 18.dp)) {
         BasicText("Your space", style = TextStyle(color = colors.text, fontSize = 37.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.7).sp))
         Spacer(Modifier.height(8.dp))
         BasicText("Make it feel like yours.", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
@@ -468,26 +468,34 @@ private fun GlassDock(
     colors: JuicedColors
 ) {
     val haptics = LocalHapticFeedback.current
-    BoxWithConstraints(Modifier.fillMaxWidth().height(72.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp)) {
         val tabWidth = maxWidth / 5
         val indicatorOffset by animateDpAsState(
-            targetValue = tabWidth * selectedTab + (tabWidth - 48.dp) / 2,
+            targetValue = tabWidth * selectedTab + (tabWidth - 42.dp) / 2,
             animationSpec = spring(dampingRatio = .78f, stiffness = 460f),
             label = "dock-indicator"
         )
         GlassSurface(
             colors = colors,
             modifier = Modifier.fillMaxSize(),
-            radius = 30.dp,
-            tint = palette.accent.copy(alpha = if (colors.isDark) .025f else .015f)
+            radius = 25.dp,
+            tint = palette.accent.copy(alpha = if (colors.isDark) .035f else .02f)
         ) {}
         Box(
             Modifier.offset(x = indicatorOffset)
                 .align(Alignment.CenterStart)
-                .size(48.dp)
+                .size(42.dp)
+                .graphicsLayer { shadowElevation = 7.dp.toPx() }
                 .clip(CircleShape)
-                .background(palette.accent.copy(alpha = if (colors.isDark) .17f else .10f))
-                .border(1.dp, palette.accent.copy(alpha = .18f), CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            palette.accent.copy(alpha = if (colors.isDark) .25f else .15f),
+                            palette.accent.copy(alpha = if (colors.isDark) .10f else .055f)
+                        )
+                    )
+                )
+                .border(1.dp, palette.accent.copy(alpha = .24f), CircleShape)
         )
         Row(
             Modifier.fillMaxSize().padding(horizontal = 3.dp),
@@ -499,7 +507,7 @@ private fun GlassDock(
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
-                        Modifier.size(48.dp).clip(CircleShape).clickable {
+                        Modifier.size(44.dp).clip(CircleShape).clickable {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onTabSelected(index)
                         },
@@ -513,8 +521,13 @@ private fun GlassDock(
                                 3 -> IconKind.Chart
                                 else -> IconKind.Account
                             },
-                            color = if (selectedTab == index) palette.accent else colors.secondaryText,
-                            modifier = Modifier.size(22.dp)
+                            color = if (selectedTab == index) palette.accent else colors.secondaryText.copy(alpha = .82f),
+                            modifier = Modifier.graphicsLayer {
+                                val selected = selectedTab == index
+                                val target = if (selected) 1.12f else 1f
+                                scaleX = target
+                                scaleY = target
+                            }.size(21.dp)
                         )
                     }
                 }
