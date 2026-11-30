@@ -9,14 +9,16 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +35,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun JuicedApp() {
     var showSplash by remember { mutableStateOf(true) }
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(0) }
     var palette by remember { mutableStateOf(AccentPalette.Mint) }
     var darkMode by remember { mutableStateOf(true) }
 
@@ -83,21 +85,25 @@ private fun SplashScreen() {
                 animationSpec = tween(780, easing = FastOutSlowInEasing)
             ) + fadeIn(tween(720))
         ) {
-            androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                androidx.compose.material3.Text(
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                BasicText(
                     "juiced",
-                    color = Color(0xFFF3F8F5),
-                    fontSize = 54.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-3).sp
+                    style = TextStyle(
+                        color = Color(0xFFF3F8F5),
+                        fontSize = 54.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-3).sp
+                    )
                 )
                 Spacer(Modifier.height(8.dp))
-                androidx.compose.material3.Text(
+                BasicText(
                     "YOUR SOUND. YOUR SPACE.",
-                    color = Color(0xFF9EB7AA),
-                    fontSize = 10.sp,
-                    letterSpacing = 3.2.sp,
-                    fontWeight = FontWeight.Medium
+                    style = TextStyle(
+                        color = Color(0xFF9EB7AA),
+                        fontSize = 10.sp,
+                        letterSpacing = 3.2.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 )
             }
         }
