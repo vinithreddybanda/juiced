@@ -60,10 +60,10 @@ fun Modifier.juicedGlass(
         },
         highlight = {
             Highlight(
-                width = 0.8.dp,
-                blurRadius = 1.2.dp,
+                width = 0.dp,
+                blurRadius = 0.dp,
                 style = HighlightStyle.Default(
-                    color = Color.White.copy(alpha = if (dark) 0.36f else 0.72f),
+                    color = Color.Transparent,
                     angle = 250f,
                     falloff = 1.2f,
                 ),
