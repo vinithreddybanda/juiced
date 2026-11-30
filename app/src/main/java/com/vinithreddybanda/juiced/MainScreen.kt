@@ -566,7 +566,7 @@ private fun GlassSurface(
             Brush.verticalGradient(
                 listOf(
                     (if (colors.isDark) Color(0xE82A2A2C) else Color(0xF5FFFFFF)),
-                    (if (colors.isDark) Color(0xD9161618) else Color(0xEDEEEF2))
+                    (if (colors.isDark) Color(0xD9161618) else Color(0xFFEDEEF2))
                 )
             ),
             shape
