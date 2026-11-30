@@ -1,6 +1,5 @@
 package com.vinithreddybanda.juiced
 
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,13 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -69,18 +61,9 @@ fun MainScreen(
 ) {
     var showAppearance by remember { mutableStateOf(false) }
     val colors = LocalJuicedColors.current
-    val backdrop = rememberLayerBackdrop()
-
-    val backdropLayer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.layerBackdrop(backdrop)
-    } else {
-        Modifier
-    }
-
     Box(
         Modifier.fillMaxSize()
             .background(colors.background)
-            .then(backdropLayer)
     ) {
         Atmosphere(palette, darkMode)
 
@@ -107,7 +90,6 @@ fun MainScreen(
                 GlassIconButton(
                     kind = IconKind.Tune,
                     description = "Appearance",
-                    backdrop = backdrop,
                     colors = colors,
                     onClick = { showAppearance = true }
                 )
@@ -130,11 +112,11 @@ fun MainScreen(
                 modifier = Modifier.weight(1f)
             ) { tab ->
                 when (tab) {
-                    0 -> HomePage(palette, backdrop)
+                    0 -> HomePage(palette)
                     1 -> LibraryPage(palette)
-                    2 -> SearchPage(palette, backdrop)
+                    2 -> SearchPage(palette)
                     3 -> ChartsPage(palette)
-                    else -> AccountPage(palette, darkMode, onDarkModeChanged, onPaletteSelected, backdrop)
+                    else -> AccountPage(palette, darkMode, onDarkModeChanged, onPaletteSelected)
                 }
             }
 
@@ -142,7 +124,6 @@ fun MainScreen(
                 selectedTab = selectedTab,
                 onTabSelected = onTabSelected,
                 palette = palette,
-                backdrop = backdrop,
                 colors = colors
             )
             Spacer(Modifier.height(8.dp))
@@ -154,7 +135,6 @@ fun MainScreen(
                 onPaletteSelected = onPaletteSelected,
                 darkMode = darkMode,
                 onDarkModeChanged = onDarkModeChanged,
-                backdrop = backdrop,
                 onDismiss = { showAppearance = false }
             )
         }
@@ -195,7 +175,7 @@ private fun Atmosphere(palette: AccentPalette, darkMode: Boolean) {
 }
 
 @Composable
-private fun HomePage(palette: AccentPalette, backdrop: Backdrop) {
+private fun HomePage(palette: AccentPalette) {
     val colors = LocalJuicedColors.current
     val scroll = rememberScrollState()
     Column(
@@ -217,7 +197,6 @@ private fun HomePage(palette: AccentPalette, backdrop: Backdrop) {
         Spacer(Modifier.height(32.dp))
 
         GlassSurface(
-            backdrop = backdrop,
             colors = colors,
             modifier = Modifier.fillMaxWidth().height(248.dp),
             radius = 34.dp,
@@ -334,7 +313,7 @@ private fun EmptyExperience(
 }
 
 @Composable
-private fun SearchPage(palette: AccentPalette, backdrop: Backdrop) {
+private fun SearchPage(palette: AccentPalette) {
     val colors = LocalJuicedColors.current
     var query by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(top = 38.dp)) {
@@ -342,7 +321,6 @@ private fun SearchPage(palette: AccentPalette, backdrop: Backdrop) {
         BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 38.sp, lineHeight = 42.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.8).sp))
         Spacer(Modifier.height(26.dp))
         GlassSurface(
-            backdrop = backdrop,
             colors = colors,
             modifier = Modifier.fillMaxWidth().height(58.dp),
             radius = 22.dp
@@ -387,7 +365,6 @@ private fun AccountPage(
     darkMode: Boolean,
     onDarkModeChanged: (Boolean) -> Unit,
     onPaletteSelected: (AccentPalette) -> Unit,
-    backdrop: Backdrop
 ) {
     val colors = LocalJuicedColors.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 24.dp)) {
@@ -395,7 +372,7 @@ private fun AccountPage(
         Spacer(Modifier.height(8.dp))
         BasicText("Make it feel like yours.", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
         Spacer(Modifier.height(32.dp))
-        GlassSurface(backdrop, colors, Modifier.fillMaxWidth(), radius = 26.dp, contentPadding = 18.dp) {
+        GlassSurface(colors, Modifier.fillMaxWidth(), radius = 26.dp, contentPadding = 18.dp) {
             Column {
                 BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
                 Spacer(Modifier.height(18.dp))
@@ -455,7 +432,6 @@ private fun GlassDock(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     palette: AccentPalette,
-    backdrop: Backdrop,
     colors: JuicedColors
 ) {
     val haptics = LocalHapticFeedback.current
@@ -467,7 +443,6 @@ private fun GlassDock(
             label = "dock-indicator"
         )
         GlassSurface(
-            backdrop = backdrop,
             colors = colors,
             modifier = Modifier.fillMaxSize(),
             radius = 28.dp,
@@ -512,7 +487,6 @@ private fun GlassDock(
 private fun GlassIconButton(
     kind: IconKind,
     description: String,
-    backdrop: Backdrop,
     colors: JuicedColors,
     onClick: () -> Unit
 ) {
@@ -530,7 +504,6 @@ private fun GlassIconButton(
 
 @Composable
 private fun GlassSurface(
-    backdrop: Backdrop,
     colors: JuicedColors,
     modifier: Modifier = Modifier,
     radius: androidx.compose.ui.unit.Dp = 24.dp,
@@ -541,7 +514,6 @@ private fun GlassSurface(
     val shape = RoundedCornerShape(radius)
     val glassModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.drawBackdrop(
-            backdrop = backdrop,
             shape = { shape },
             effects = {
                 vibrancy()
@@ -581,7 +553,6 @@ private fun AppearanceSheet(
     onPaletteSelected: (AccentPalette) -> Unit,
     darkMode: Boolean,
     onDarkModeChanged: (Boolean) -> Unit,
-    backdrop: Backdrop,
     onDismiss: () -> Unit
 ) {
     val colors = LocalJuicedColors.current
@@ -605,7 +576,6 @@ private fun AppearanceSheet(
             ) + fadeOut(tween(160))
         ) {
             GlassSurface(
-                backdrop = backdrop,
                 colors = colors,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                 radius = 32.dp,
