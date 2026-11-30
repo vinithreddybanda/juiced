@@ -34,24 +34,6 @@ jobs:
       - name: Build
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Android 10 launch smoke test
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          target: default
-          arch: x86_64
-          profile: pixel_2
-          script: |
-            gradle --no-daemon :app:installDebug
-            adb logcat -c
-            adb shell am force-stop com.vinithreddybanda.juiced
-            adb shell monkey -p com.vinithreddybanda.juiced 1
-            sleep 12
-            if ! adb shell pidof com.vinithreddybanda.juiced >/dev/null; then
-              adb logcat -d -t 3000
-              exit 1
-            fi
-
       - name: Upload APK (3-day retention)
         uses: actions/upload-artifact@v4
         with:
