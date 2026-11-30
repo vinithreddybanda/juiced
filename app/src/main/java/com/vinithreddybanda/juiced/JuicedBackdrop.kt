@@ -17,8 +17,10 @@ import com.vinithreddybanda.juiced.backdrop.drawBackdrop
 import com.vinithreddybanda.juiced.backdrop.effects.blur
 import com.vinithreddybanda.juiced.backdrop.effects.colorControls
 import com.vinithreddybanda.juiced.backdrop.effects.lens
+import com.vinithreddybanda.juiced.backdrop.effects.vibrancy
 import com.vinithreddybanda.juiced.backdrop.highlight.Highlight
 import com.vinithreddybanda.juiced.backdrop.highlight.HighlightStyle
+import com.vinithreddybanda.juiced.backdrop.shadow.InnerShadow
 import com.vinithreddybanda.juiced.backdrop.shadow.Shadow
 
 val LocalJuicedBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
@@ -36,48 +38,62 @@ fun Modifier.juicedGlass(
     chromaticAberration: Boolean = true,
     chromaticAberrationAmount: Float = 0.18f,
 ): Modifier {
-    val base = if (dark) Color(0xB91A211E) else Color(0xBFFFFFFF)
+    val base = if (dark) Color(0x331A211E) else Color(0x38FFFFFF)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         return clip(shape)
             .background(base)
-            .background(tint.copy(alpha = tint.alpha.coerceIn(0f, 0.22f)))
+            .background(tint.copy(alpha = tint.alpha.coerceIn(0f, 0.16f)))
     }
 
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
         effects = {
-            colorControls(saturation = 1.22f)
-            blur(blurRadius.dp.toPx())
+            // Backdrop's documented material pipeline: color filter -> blur -> lens.
+            vibrancy()
+            blur(6.dp.toPx())
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lens(
-                    refractionHeight = 15.dp.toPx(),
-                    refractionAmount = lensAmount * 15.dp.toPx(),
+                    refractionHeight = 12.dp.toPx(),
+                    refractionAmount = lensAmount * 18.dp.toPx(),
                     depthEffect = true,
                     chromaticAberration = chromaticAberration,
-                    chromaticAberrationAmount = if (chromaticAberration) chromaticAberrationAmount.coerceIn(0f, 1f) else 0f,
+                    chromaticAberrationAmount =
+                        if (chromaticAberration) chromaticAberrationAmount.coerceIn(0f, 1f)
+                        else 0f,
                 )
             }
         },
+        // Real Backdrop rim lighting. Never replace this with a zero-width stroke.
         highlight = {
-            Highlight(
-                width = 0.dp,
-                blurRadius = 0.dp,
-                style = HighlightStyle.Default(
-                    color = Color.Transparent,
-                    angle = 250f,
-                    falloff = 1.2f,
-                ),
+            Highlight.Default.copy(
+                width = 1.15.dp,
+                blurRadius = 2.2.dp,
+                alpha = 0.82f,
             )
         },
-        shadow = { Shadow.Default },
+        shadow = {
+            Shadow(
+                radius = 18.dp,
+                color = Color.Black.copy(alpha = if (dark) 0.20f else 0.10f),
+                alpha = 0.72f,
+            )
+        },
+        innerShadow = {
+            InnerShadow(
+                radius = 3.dp,
+                color = Color.Black.copy(alpha = if (dark) 0.16f else 0.08f),
+                alpha = 0.55f,
+            )
+        },
         onDrawSurface = {
             val outline = shape.createOutline(size, layoutDirection, this)
             drawOutline(outline, base)
             if (tint.alpha > 0f) {
-                drawOutline(outline, tint.copy(alpha = tint.alpha.coerceIn(0f, 0.22f)))
+                drawOutline(outline, tint.copy(alpha = tint.alpha.coerceIn(0f, 0.16f)))
             }
         },
-        backdropScale = 0.82f,
+        // Full-resolution sampling matters for crisp refraction and highlights.
+        backdropScale = 1f,
     )
 }
