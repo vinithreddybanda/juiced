@@ -15,18 +15,19 @@ import com.vinithreddybanda.juiced.backdrop.backdrops.LayerBackdrop
 import com.vinithreddybanda.juiced.backdrop.backdrops.rememberLayerBackdrop
 import com.vinithreddybanda.juiced.backdrop.drawBackdrop
 import com.vinithreddybanda.juiced.backdrop.effects.blur
-import com.vinithreddybanda.juiced.backdrop.effects.colorControls
 import com.vinithreddybanda.juiced.backdrop.effects.lens
 import com.vinithreddybanda.juiced.backdrop.effects.vibrancy
 import com.vinithreddybanda.juiced.backdrop.highlight.Highlight
-import com.vinithreddybanda.juiced.backdrop.highlight.HighlightStyle
 import com.vinithreddybanda.juiced.backdrop.shadow.InnerShadow
 import com.vinithreddybanda.juiced.backdrop.shadow.Shadow
 
 val LocalJuicedBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
-fun rememberJuicedBackdrop(): LayerBackdrop = rememberLayerBackdrop()
+fun rememberJuicedBackdrop(background: Color): LayerBackdrop = rememberLayerBackdrop {
+    drawRect(background)
+    drawContent()
+}
 
 fun Modifier.juicedGlass(
     backdrop: LayerBackdrop,
