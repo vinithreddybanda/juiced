@@ -15,11 +15,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -546,34 +547,34 @@ private fun GlassDock(
         // the nearest tab. The icon centres and lens share the same five-slot grid.
         Box(
             Modifier.fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures { point ->
-                        val position = (point.x / size.width.toFloat() * 5f - .5f)
+                .pointerInput(selectedTab) {
+                    androidx.compose.foundation.gestures.awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val start = (down.position.x / size.width.toFloat() * 5f - .5f)
                             .coerceIn(0f, 4f)
-                        val target = position.toInt().let { lower ->
-                            if (position - lower >= .5f) (lower + 1).coerceAtMost(4) else lower
-                        }
-                        isDragging = false
-                        dragPosition = target.toFloat()
-                        if (target != selectedTab) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onTabSelected(target)
-                        }
-                    }
-                }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { point ->
-                            isDragging = true
-                            dragPosition = (point.x / size.width.toFloat() * 5f - .5f)
-                                .coerceIn(0f, 4f)
-                        },
-                        onDrag = { change, _ ->
+                        val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
                             change.consume()
-                            dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
-                                .coerceIn(0f, 4f)
-                        },
-                        onDragEnd = {
+                            isDragging = true
+                            dragPosition = start
+                        }
+                        if (drag == null) {
+                            val target = start.roundToInt().coerceIn(0, 4)
+                            isDragging = false
+                            dragPosition = target.toFloat()
+                            if (target != selectedTab) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTabSelected(target)
+                            }
+                        } else {
+                            var pointer = drag
+                            while (pointer.pressed) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
+                                    .coerceIn(0f, 4f)
+                                change.consume()
+                                pointer = change
+                            }
                             val target = dragPosition.roundToInt().coerceIn(0, 4)
                             isDragging = false
                             dragPosition = target.toFloat()
@@ -581,14 +582,8 @@ private fun GlassDock(
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onTabSelected(target)
                             }
-                        },
-                        onDragCancel = {
-                            val target = dragPosition.roundToInt().coerceIn(0, 4)
-                            isDragging = false
-                            dragPosition = target.toFloat()
-                            if (target != selectedTab) onTabSelected(target)
                         }
-                    )
+                    }
                 }
         )
     }
@@ -772,8 +767,25 @@ private fun IconGlyph(kind: IconKind, color: Color, modifier: Modifier = Modifie
                 drawLine(Color.White.copy(alpha = .42f), Offset(cx, cy - s * .28f), Offset(cx, cy + s * .31f), s * .045f)
             }
             IconKind.Search -> {
-                drawCircle(color, s * .265f, Offset(cx - s * .075f, cy - s * .075f), style = stroke)
-                line(cx + s * .13f, cy + s * .13f, cx + s * .39f, cy + s * .39f)
+                val lens = Path().apply {
+                    fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                    addOval(androidx.compose.ui.geometry.Rect(
+                        cx - s * .37f, cy - s * .39f,
+                        cx + s * .25f, cy + s * .23f
+                    ))
+                    addOval(androidx.compose.ui.geometry.Rect(
+                        cx - s * .245f, cy - s * .265f,
+                        cx + s * .125f, cy + s * .105f
+                    ))
+                }
+                drawPath(lens, color)
+                drawLine(
+                    color,
+                    Offset(cx + s * .16f, cy + s * .16f),
+                    Offset(cx + s * .43f, cy + s * .43f),
+                    stroke.width * 1.65f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
             }
             IconKind.Chart -> {
                 drawRoundRect(color, Offset(cx - s * .36f, cy + s * .02f), androidx.compose.ui.geometry.Size(s * .19f, s * .34f), androidx.compose.ui.geometry.CornerRadius(s * .07f))
