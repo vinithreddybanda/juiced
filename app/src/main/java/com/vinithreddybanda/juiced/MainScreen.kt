@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -31,6 +32,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -472,20 +475,29 @@ private fun GlassDock(
     colors: JuicedColors
 ) {
     val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
     var isDragging by remember { mutableStateOf(false) }
-    var dragPosition by remember { mutableFloatStateOf(selectedTab.toFloat()) }
-    val settledPosition by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = selectedTab.toFloat(),
-        animationSpec = spring(dampingRatio = .82f, stiffness = 390f),
-        label = "dock-settled-position"
-    )
+    val indicatorPosition = remember { Animatable(selectedTab.toFloat()) }
 
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(58.dp)
-    ) {
+    // Programmatic tab changes settle with the same physical spring as a finger release.
+    LaunchedEffect(selectedTab) {
+        if (!isDragging) {
+            indicatorPosition.animateTo(
+                selectedTab.toFloat(),
+                spring(dampingRatio = .62f, stiffness = 300f)
+            )
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxWidth().height(58.dp)) {
         val tabWidth = maxWidth / 5
-        val visualPosition = if (isDragging) dragPosition else settledPosition
-        val indicatorOffset = tabWidth * visualPosition + (tabWidth - 40.dp) / 2
+        val visualPosition = indicatorPosition.value
+        val dockBackdrop = LocalJuicedBackdrop.current
+        val bubbleScale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (isDragging) 1.20f else 1f,
+            animationSpec = spring(dampingRatio = .60f, stiffness = 250f),
+            label = "dock-liquid-press"
+        )
 
         GlassSurface(
             colors = colors,
@@ -494,12 +506,9 @@ private fun GlassDock(
             tint = palette.accent.copy(alpha = if (colors.isDark) .045f else .025f)
         ) {}
 
-        val dockBackdrop = LocalJuicedBackdrop.current
-        val bubbleScale by androidx.compose.animation.core.animateFloatAsState(
-            targetValue = if (isDragging) 1.06f else 1f,
-            animationSpec = spring(dampingRatio = .58f, stiffness = 520f),
-            label = "dock-liquid-press"
-        )
+        // The puck is positioned by one continuous Animatable. During a drag it is
+        // snapped to the pointer; only release/tap invokes a spring. This prevents
+        // the old selected-tab animation from pulling it back to the source slot.
         Box(
             Modifier.offset(x = tabWidth * visualPosition + 4.dp)
                 .align(Alignment.CenterStart)
@@ -508,7 +517,7 @@ private fun GlassDock(
                 .graphicsLayer {
                     scaleX = bubbleScale
                     scaleY = bubbleScale
-                    shadowElevation = if (isDragging) 10.dp.toPx() else 3.dp.toPx()
+                    shadowElevation = if (isDragging) 12.dp.toPx() else 3.dp.toPx()
                     shape = RoundedCornerShape(22.dp)
                     clip = true
                 }
@@ -518,23 +527,24 @@ private fun GlassDock(
                             backdrop = dockBackdrop,
                             dark = colors.isDark,
                             shape = RoundedCornerShape(22.dp),
-                            tint = palette.accent.copy(alpha = if (colors.isDark) .14f else .10f),
-                            blurRadius = 13f,
-                            lensAmount = if (isDragging) .96f else .72f
+                            tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
+                            blurRadius = 15f,
+                            lensAmount = if (isDragging) 1.55f else .30f,
+                            chromaticAberration = isDragging
                         )
                     } else {
                         Modifier.background(
                             Brush.linearGradient(
                                 listOf(
-                                    palette.accent.copy(alpha = if (colors.isDark) .30f else .18f),
-                                    palette.accent.copy(alpha = if (colors.isDark) .13f else .08f)
+                                    palette.accent.copy(alpha = if (colors.isDark) .34f else .20f),
+                                    palette.accent.copy(alpha = if (colors.isDark) .15f else .09f)
                                 )
                             ),
                             RoundedCornerShape(22.dp)
                         )
                     }
                 )
-                .border(1.dp, Color.White.copy(alpha = if (colors.isDark) .26f else .62f), RoundedCornerShape(22.dp))
+                .border(1.dp, Color.White.copy(alpha = if (colors.isDark) .34f else .72f), RoundedCornerShape(22.dp))
         ) {}
 
         repeat(5) { index ->
@@ -566,41 +576,54 @@ private fun GlassDock(
             }
         }
 
-        // One continuous gesture surface: the lens tracks the finger, not just
-        // the nearest tab. The icon centres and lens share the same five-slot grid.
         Box(
             Modifier.fillMaxSize()
                 .pointerInput(selectedTab) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val start = (down.position.x / size.width.toFloat() * 5f - .5f)
+                        val startPosition = (down.position.x / size.width.toFloat() * 5f - .5f)
                             .coerceIn(0f, 4f)
                         val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
                             change.consume()
-                            isDragging = true
-                            dragPosition = start
                         }
+
                         if (drag == null) {
-                            val target = start.roundToInt().coerceIn(0, 4)
+                            val target = startPosition.roundToInt().coerceIn(0, 4)
                             isDragging = false
-                            dragPosition = target.toFloat()
                             if (target != selectedTab) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onTabSelected(target)
                             }
+                            indicatorPosition.animateTo(
+                                target.toFloat(),
+                                spring(dampingRatio = .62f, stiffness = 300f)
+                            )
                         } else {
-                            horizontalDrag(drag.id) { change ->
-                                dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
+                            isDragging = true
+                            // Start from the pointer's actual post-slop coordinate,
+                            // not the original down coordinate. That removes the
+                            // visible snap-back at the exact moment dragging begins.
+                            indicatorPosition.snapTo(
+                                (drag.position.x / size.width.toFloat() * 5f - .5f)
                                     .coerceIn(0f, 4f)
+                            )
+                            horizontalDrag(drag.id) { change ->
+                                indicatorPosition.snapTo(
+                                    (change.position.x / size.width.toFloat() * 5f - .5f)
+                                        .coerceIn(0f, 4f)
+                                )
                                 change.consume()
                             }
-                            val target = dragPosition.roundToInt().coerceIn(0, 4)
+                            val target = indicatorPosition.value.roundToInt().coerceIn(0, 4)
                             isDragging = false
-                            dragPosition = target.toFloat()
                             if (target != selectedTab) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onTabSelected(target)
                             }
+                            indicatorPosition.animateTo(
+                                target.toFloat(),
+                                spring(dampingRatio = .62f, stiffness = 300f)
+                            )
                         }
                     }
                 }
