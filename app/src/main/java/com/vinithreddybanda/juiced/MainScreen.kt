@@ -529,7 +529,7 @@ private fun GlassDock(
                             dark = colors.isDark,
                             shape = RoundedCornerShape(22.dp),
                             tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
-                            blurRadius = 15f,
+                            blurRadius = 8f,
                             lensAmount = if (isDragging) 1.45f else .82f,
                             chromaticAberration = true,
                             chromaticAberrationAmount = if (isDragging) .34f else .22f
@@ -668,7 +668,7 @@ private fun GlassSurface(
             dark = colors.isDark,
             shape = shape,
             tint = tint,
-            blurRadius = 20f,
+            blurRadius = 7f,
             lensAmount = 0.82f
         )
     } else {
