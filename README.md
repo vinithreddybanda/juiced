@@ -1,30 +1,36 @@
 # Juiced
 
-An Android-first music experience built with Kotlin and Jetpack Compose.
+A native Android music player with an iOS-inspired Liquid Glass interface.
 
-## Current milestone: UI foundation
+## Playback engine
 
-- Animated kinetic-type splash screen.
-- Liquid-glass-inspired surfaces and floating five-item dock.
-- Three accent palettes: Mint, Violet and Amber.
-- Light and dark appearance.
-- Five destinations only: Home, Library, Search, Charts and Account.
-- No backend, provider integration, or sample music data in this milestone.
+Juiced integrates the pinned [SimpMusic Core](https://github.com/vinithreddybanda/core) source as a Git submodule. The engine provides YouTube Music search, metadata, stream resolution, queue management, and Media3 background playback. Juiced owns the Android Compose interface.
 
-## Build
+The Core source is pinned at the commit recorded by the `core` submodule. Update it deliberately and test the full Android build before changing the pin.
 
-Requires JDK 17 and Android SDK 35.
+## Build requirements
+
+- JDK 21
+- Gradle 9.8.1
+- Android SDK 37
+- Android platform tools and build tools
+
+Clone with submodules:
 
 ```bash
-gradle :app:assembleDebug
+git clone --recurse-submodules https://github.com/vinithreddybanda/juiced.git
+cd juiced
+./gradlew :app:assembleDebug
 ```
 
-The GitHub Actions workflow builds a debug APK on pushes to `main` and retains the artifact for three days.
+If the repository was cloned without submodules:
 
-## Glass and motion research
+```bash
+git submodule update --init --recursive
+```
 
-The visual direction is informed by [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0, approximately 4.6k stars in the research snapshot) and [NEORUAA/Glasmio](https://github.com/NEORUAA/Glasmio). This first milestone uses native Compose surfaces and gradients rather than adding an unverified rendering dependency. Dedicated shader-backed backdrop rendering can be evaluated after baseline UI and device performance are validated.
+## License
 
-## Scope
+Juiced is distributed under the GNU General Public License v3.0. The integrated SimpMusic Core source is also GPL-3.0. See [LICENSE](LICENSE) and the Core submodule's license for the complete terms.
 
-This is a front-end foundation only. Search is an input-only surface; library and charts show honest empty states. No fake tracks, fabricated listening stats, network calls, accounts, or playback are included yet.
+This project is an independent interface built on the SimpMusic Core codebase. It is not affiliated with Apple or YouTube.
