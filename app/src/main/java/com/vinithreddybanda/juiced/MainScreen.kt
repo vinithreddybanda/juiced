@@ -479,13 +479,14 @@ private fun GlassDock(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var isDragging by remember { mutableStateOf(false) }
+    var isSettling by remember { mutableStateOf(false) }
     var dragPosition by remember { mutableFloatStateOf(selectedTab.toFloat()) }
     var dragVelocity by remember { mutableFloatStateOf(0f) }
     val indicatorPosition = remember { Animatable(selectedTab.toFloat()) }
 
     // Programmatic tab changes settle with the same physical spring as a finger release.
     LaunchedEffect(selectedTab) {
-        if (!isDragging) {
+        if (!isDragging && !isSettling) {
             indicatorPosition.animateTo(
                 selectedTab.toFloat(),
                 spring(dampingRatio = .62f, stiffness = 300f)
@@ -595,11 +596,13 @@ private fun GlassDock(
 
                         if (drag == null) {
                             val target = startPosition.roundToInt().coerceIn(0, 4)
+                            isSettling = true
                             scope.launch {
                                 indicatorPosition.animateTo(
                                     target.toFloat(),
                                     spring(dampingRatio = .62f, stiffness = 300f)
                                 )
+                                isSettling = false
                             }
                             if (target != selectedTab) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -625,6 +628,7 @@ private fun GlassDock(
                                 dragPosition + velocityPxPerSecond / slotWidthPx * 0.12f
                             ).coerceIn(0f, 4f)
                             val target = projectedPosition.roundToInt().coerceIn(0, 4)
+                            isSettling = true
                             scope.launch {
                                 // Carry the finger's final position into a velocity-aware
                                 // spring. A quick flick can cross a slot; a slow release settles
@@ -637,6 +641,7 @@ private fun GlassDock(
                                     initialVelocity = (velocityPxPerSecond / slotWidthPx).coerceIn(-12f, 12f)
                                 )
                                 dragVelocity = 0f
+                                isSettling = false
                             }
                             if (target != selectedTab) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
