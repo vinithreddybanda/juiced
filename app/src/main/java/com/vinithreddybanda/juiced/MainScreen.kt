@@ -673,16 +673,15 @@ private fun GlassDock(
         // snapped to the pointer; only release/tap invokes a spring. This prevents
         // the old selected-tab animation from pulling it back to the source slot.
         Box(
-            Modifier.offset(x = tabWidth * visualPosition + 4.dp)
+            Modifier.offset(x = tabWidth * visualPosition + (tabWidth - 50.dp) / 2)
                 .align(Alignment.CenterStart)
-                .width(tabWidth - 8.dp)
-                .height(50.dp)
+                .size(50.dp)
                 .graphicsLayer {
                     scaleX = bubbleScale + abs(dragVelocity) * 0.035f
                     scaleY = bubbleScale - abs(dragVelocity) * 0.018f
                     rotationZ = (dragVelocity * 1.35f).coerceIn(-5f, 5f)
                     shadowElevation = if (isDragging) 12.dp.toPx() else 3.dp.toPx()
-                    shape = RoundedCornerShape(22.dp)
+                    shape = CircleShape
                     clip = true
                 }
                 .then(
@@ -690,7 +689,7 @@ private fun GlassDock(
                         Modifier.juicedGlass(
                             backdrop = dockBackdrop,
                             dark = colors.isDark,
-                            shape = RoundedCornerShape(22.dp),
+                            shape = CircleShape,
                             tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
                             blurRadius = 8f,
                             lensAmount = if (isDragging) 1.55f else 1.02f,
@@ -705,7 +704,7 @@ private fun GlassDock(
                                     palette.accent.copy(alpha = if (colors.isDark) .15f else .09f)
                                 )
                             ),
-                            RoundedCornerShape(22.dp)
+                            CircleShape
                         )
                     }
                 )
