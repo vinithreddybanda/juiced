@@ -36,9 +36,7 @@ class MainActivity : ComponentActivity() {
             serviceBindingRequested = true
         }
 
-        override fun onServiceDisconnected(name: ComponentName?) {
-            serviceBindingRequested = false
-        }
+        override fun onServiceDisconnected(name: ComponentName?) = Unit
     }
 
     @OptIn(UnstableApi::class)
