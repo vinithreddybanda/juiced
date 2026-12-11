@@ -680,6 +680,7 @@ private fun GlassDock(
                 .graphicsLayer {
                     scaleX = bubbleScale + abs(dragVelocity) * 0.035f
                     scaleY = bubbleScale - abs(dragVelocity) * 0.018f
+                    rotationZ = (dragVelocity * 1.35f).coerceIn(-5f, 5f)
                     shadowElevation = if (isDragging) 12.dp.toPx() else 3.dp.toPx()
                     shape = RoundedCornerShape(22.dp)
                     clip = true
