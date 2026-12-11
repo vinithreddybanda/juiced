@@ -30,6 +30,10 @@ If the repository was cloned without submodules:
 git submodule update --init --recursive
 ```
 
+## Continuous integration
+
+Pull requests to `main` build a debug APK. Successful builds upload the APK as a GitHub Actions artifact for three days. A release download is published only after a successful push to `main`.
+
 ## License
 
 Juiced is distributed under the GNU General Public License v3.0. The integrated SimpMusic Core source is also GPL-3.0. See [LICENSE](LICENSE) and the Core submodule's license for the complete terms.
