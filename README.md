@@ -12,6 +12,7 @@ The Core source is pinned at the commit recorded by the `core` submodule. Update
 
 - JDK 21
 - Gradle 9.8.1
+- Gradle 9.8.1 installed on PATH
 - Android SDK 37
 - Android platform tools and build tools
 
@@ -20,7 +21,7 @@ Clone with submodules:
 ```bash
 git clone --recurse-submodules https://github.com/vinithreddybanda/juiced.git
 cd juiced
-./gradlew :app:assembleDebug
+gradle --no-daemon :app:assembleDebug
 ```
 
 If the repository was cloned without submodules:
