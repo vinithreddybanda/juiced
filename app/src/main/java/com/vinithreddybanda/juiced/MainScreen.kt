@@ -633,7 +633,8 @@ private fun GlassDock(
                                 isDragging = false
                                 indicatorPosition.animateTo(
                                     target.toFloat(),
-                                    spring(dampingRatio = .58f, stiffness = 260f)
+                                    spring(dampingRatio = .58f, stiffness = 260f),
+                                    initialVelocity = (velocityPxPerSecond / slotWidthPx).coerceIn(-12f, 12f)
                                 )
                                 dragVelocity = 0f
                             }
