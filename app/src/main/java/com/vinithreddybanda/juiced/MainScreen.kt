@@ -59,6 +59,17 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.roundToInt
 import com.vinithreddybanda.juiced.backdrop.backdrops.layerBackdrop
+import coil3.compose.AsyncImage
+import com.maxrave.common.Config
+import com.maxrave.domain.data.model.searchResult.songs.SongsResult
+import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+import com.maxrave.domain.mediaservice.handler.PlayerEvent
+import com.maxrave.domain.mediaservice.handler.PlaylistType
+import com.maxrave.domain.mediaservice.handler.QueueData
+import com.maxrave.domain.repository.SearchRepository
+import com.maxrave.domain.utils.Resource
+import com.maxrave.domain.utils.toTrack
+import org.koin.core.context.GlobalContext
 
 private enum class JuicedTab { Home, Library, Search, Charts, Account }
 
@@ -156,6 +167,22 @@ fun MainScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+                val nowPlaying by player.nowPlayingState.collectAsState()
+                val controls by player.controlState.collectAsState()
+                val playerScope = rememberCoroutineScope()
+                if (nowPlaying.isNotEmpty()) {
+                    MiniPlayer(
+                        title = nowPlaying.mediaItem.metadata.title ?: "Unknown track",
+                        artist = nowPlaying.mediaItem.metadata.artist ?: "Unknown artist",
+                        artwork = nowPlaying.mediaItem.metadata.artworkUri,
+                        isPlaying = controls.isPlaying,
+                        onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
+                        onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
+                        colors = colors
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
                 GlassDock(
                     selectedTab = selectedTab,
                     onTabSelected = onTabSelected,
@@ -351,8 +378,43 @@ private fun EmptyExperience(
 @Composable
 private fun SearchPage(palette: AccentPalette) {
     val colors = LocalJuicedColors.current
+    val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
+    val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(top = 38.dp)) {
+    var results by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(query) {
+        val term = query.trim()
+        if (term.length < 2) {
+            results = emptyList()
+            isLoading = false
+            errorMessage = null
+            return@LaunchedEffect
+        }
+        delay(400)
+        isLoading = true
+        errorMessage = null
+        searchRepository.getSearchDataSong(term).collect { response ->
+            when (response) {
+                is Resource.Success -> {
+                    results = response.data.orEmpty()
+                    isLoading = false
+                }
+                is Resource.Error -> {
+                    results = response.data.orEmpty()
+                    errorMessage = response.message
+                    isLoading = false
+                }
+            }
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 18.dp)
+    ) {
         BasicText("Find your", style = TextStyle(color = colors.text, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
         BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
         Spacer(Modifier.height(26.dp))
@@ -387,11 +449,107 @@ private fun SearchPage(palette: AccentPalette) {
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
-        BasicText(
-            if (query.isBlank()) "Search is waiting for a music source." else "No music source is connected yet.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp)
-        )
+        Spacer(Modifier.height(18.dp))
+        when {
+            isLoading -> BasicText("Searching YouTube Music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+            errorMessage != null && results.isEmpty() -> BasicText(errorMessage ?: "Search failed", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+            query.trim().length < 2 -> BasicText("Search millions of tracks.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+            results.isEmpty() -> BasicText("No tracks found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+        }
+        Spacer(Modifier.height(10.dp))
+        results.take(20).forEach { song ->
+            GlassSurface(
+                colors = colors,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    .clickable {
+                        val track = song.toTrack()
+                        val tracks = results.map { it.toTrack() }
+                        scope.launch {
+                            mediaPlayerHandler.reset()
+                            mediaPlayerHandler.setQueueData(
+                                QueueData.Data(
+                                    listTracks = tracks,
+                                    firstPlayedTrack = track,
+                                    playlistId = "RDAMVM${track.videoId}",
+                                    playlistName = "\"$query\" in search",
+                                    playlistType = PlaylistType.RADIO
+                                )
+                            )
+                            mediaPlayerHandler.loadMediaItem(track, Config.SONG_CLICK, tracks.indexOfFirst { it.videoId == track.videoId }.coerceAtLeast(0))
+                        }
+                    },
+                radius = 18.dp,
+                contentPadding = 9.dp
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(
+                        model = song.thumbnails?.lastOrNull()?.url,
+                        contentDescription = song.title,
+                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp))
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        BasicText(
+                            song.title ?: "Unknown track",
+                            maxLines = 1,
+                            style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        BasicText(
+                            song.artists.orEmpty().joinToString { it.name },
+                            maxLines = 1,
+                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
+                        )
+                    }
+                    BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 15.sp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayer(
+    title: String,
+    artist: String,
+    artwork: String?,
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    colors: JuicedColors
+) {
+    GlassSurface(
+        colors = colors,
+        modifier = Modifier.fillMaxWidth().height(68.dp),
+        radius = 23.dp,
+        tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
+        contentPadding = 8.dp
+    ) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = artwork,
+                contentDescription = title,
+                modifier = Modifier.size(50.dp).clip(RoundedCornerShape(15.dp))
+            )
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                BasicText(title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                Spacer(Modifier.height(3.dp))
+                BasicText(artist, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+            }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onPlayPause),
+                contentAlignment = Alignment.Center
+            ) {
+                BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
+            }
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onNext),
+                contentAlignment = Alignment.Center
+            ) {
+                BasicText("»", style = TextStyle(color = colors.text, fontSize = 23.sp))
+            }
+        }
     }
 }
 
