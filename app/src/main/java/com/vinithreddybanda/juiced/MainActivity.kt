@@ -1,6 +1,9 @@
 package com.vinithreddybanda.juiced
 
 import android.os.Bundle
+import android.content.ComponentName
+import android.content.ServiceConnection
+import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,8 +26,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import com.maxrave.media3.di.startService as startMusicService
 
 class MainActivity : ComponentActivity() {
+    private var serviceBindingRequested = false
+    private val musicServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            serviceBindingRequested = true
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            serviceBindingRequested = false
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        startMusicService(this, musicServiceConnection)
+        serviceBindingRequested = true
+    }
+
+    override fun onStop() {
+        if (serviceBindingRequested) {
+            runCatching { unbindService(musicServiceConnection) }
+            serviceBindingRequested = false
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
