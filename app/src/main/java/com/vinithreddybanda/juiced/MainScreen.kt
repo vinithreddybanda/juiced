@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -923,6 +924,27 @@ private fun AppearanceSheet(
                     BasicText(
                         "Song Dynamic uses the current track artwork when a music source is connected.",
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Divider(color = colors.secondaryText.copy(alpha = .16f))
+                    Spacer(Modifier.height(16.dp))
+                    BasicText(
+                        "Open-source software",
+                        style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    BasicText(
+                        "Juiced includes SimpMusic Core and is licensed under GPL-3.0. It comes without warranty. You may share and modify it under the license.",
+                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
+                    )
+                    val uriHandler = LocalUriHandler.current
+                    Spacer(Modifier.height(8.dp))
+                    BasicText(
+                        "View GPL-3.0 license",
+                        modifier = Modifier.clickable {
+                            uriHandler.openUri("https://github.com/vinithreddybanda/juiced/blob/main/LICENSE")
+                        }.padding(vertical = 8.dp),
+                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     )
                 }
             }
