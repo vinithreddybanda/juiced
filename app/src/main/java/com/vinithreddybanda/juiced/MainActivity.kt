@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.maxrave.media3.di.startService as startMusicService
+import androidx.media3.common.util.UnstableApi
 
 class MainActivity : ComponentActivity() {
     private var serviceBindingRequested = false
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onStart() {
         super.onStart()
         startMusicService(this, musicServiceConnection)
