@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.TextStyle
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.roundToInt
 import com.vinithreddybanda.juiced.backdrop.backdrops.layerBackdrop
@@ -478,6 +480,7 @@ private fun GlassDock(
     val scope = rememberCoroutineScope()
     var isDragging by remember { mutableStateOf(false) }
     var dragPosition by remember { mutableFloatStateOf(selectedTab.toFloat()) }
+    var dragVelocity by remember { mutableFloatStateOf(0f) }
     val indicatorPosition = remember { Animatable(selectedTab.toFloat()) }
 
     // Programmatic tab changes settle with the same physical spring as a finger release.
@@ -516,8 +519,8 @@ private fun GlassDock(
                 .width(tabWidth - 8.dp)
                 .height(50.dp)
                 .graphicsLayer {
-                    scaleX = bubbleScale
-                    scaleY = bubbleScale
+                    scaleX = bubbleScale + abs(dragVelocity) * 0.035f
+                    scaleY = bubbleScale - abs(dragVelocity) * 0.018f
                     shadowElevation = if (isDragging) 12.dp.toPx() else 3.dp.toPx()
                     shape = RoundedCornerShape(22.dp)
                     clip = true
@@ -530,9 +533,9 @@ private fun GlassDock(
                             shape = RoundedCornerShape(22.dp),
                             tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
                             blurRadius = 8f,
-                            lensAmount = if (isDragging) 1.45f else .82f,
+                            lensAmount = if (isDragging) 1.55f else 1.02f,
                             chromaticAberration = true,
-                            chromaticAberrationAmount = if (isDragging) .34f else .22f
+                            chromaticAberrationAmount = if (isDragging) .38f else .26f
                         )
                     } else {
                         Modifier.background(
@@ -582,6 +585,8 @@ private fun GlassDock(
                 .pointerInput(selectedTab) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        val velocityTracker = VelocityTracker()
+                        velocityTracker.addPosition(down.uptimeMillis, down.position)
                         val startPosition = (down.position.x / size.width.toFloat() * 5f - .5f)
                             .coerceIn(0f, 4f)
                         val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
@@ -606,21 +611,31 @@ private fun GlassDock(
                             // the gesture. No Animatable coroutine is queued per frame.
                             dragPosition = (drag.position.x / size.width.toFloat() * 5f - .5f)
                                 .coerceIn(0f, 4f)
+                            velocityTracker.addPosition(drag.uptimeMillis, drag.position)
                             horizontalDrag(drag.id) { change ->
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
                                 dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
                                     .coerceIn(0f, 4f)
                                 change.consume()
                             }
-                            val target = dragPosition.roundToInt().coerceIn(0, 4)
+                            val velocityPxPerSecond = velocityTracker.calculateVelocity().x
+                            val slotWidthPx = size.width.toFloat() / 5f
+                            dragVelocity = (velocityPxPerSecond / size.width.toFloat()).coerceIn(-2.8f, 2.8f)
+                            val projectedPosition = (
+                                dragPosition + velocityPxPerSecond / slotWidthPx * 0.12f
+                            ).coerceIn(0f, 4f)
+                            val target = projectedPosition.roundToInt().coerceIn(0, 4)
                             scope.launch {
-                                // Transfer from the exact finger position into the
-                                // spring before revealing the animated position.
+                                // Carry the finger's final position into a velocity-aware
+                                // spring. A quick flick can cross a slot; a slow release settles
+                                // into the nearest one without the indicator snapping backward.
                                 indicatorPosition.snapTo(dragPosition)
                                 isDragging = false
                                 indicatorPosition.animateTo(
                                     target.toFloat(),
-                                    spring(dampingRatio = .62f, stiffness = 300f)
+                                    spring(dampingRatio = .58f, stiffness = 260f)
                                 )
+                                dragVelocity = 0f
                             }
                             if (target != selectedTab) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
