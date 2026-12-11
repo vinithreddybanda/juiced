@@ -926,7 +926,7 @@ private fun AppearanceSheet(
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
                     )
                     Spacer(Modifier.height(18.dp))
-                    Divider(color = colors.secondaryText.copy(alpha = .16f))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .16f)))
                     Spacer(Modifier.height(16.dp))
                     BasicText(
                         "Open-source software",
