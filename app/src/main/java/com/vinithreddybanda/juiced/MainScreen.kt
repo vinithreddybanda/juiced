@@ -511,7 +511,11 @@ private fun LibraryPage(
                 tint = palette.accent.copy(alpha = .10f)
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    BasicText("▶  Play playlist", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        IconGlyph(IconKind.Play, colors.text, Modifier.size(17.dp))
+                        Spacer(Modifier.width(8.dp))
+                        BasicText("Play playlist", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -580,11 +584,17 @@ private fun LibraryPage(
                 "Playlists" -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BasicText("Your playlists", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
-                        BasicText(
-                            "＋ Create",
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { showCreatePlaylist = true }.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(8.dp),
-                            style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        )
+                        Row(
+                            Modifier.clip(RoundedCornerShape(10.dp))
+                                .clickable { showCreatePlaylist = true }
+                                .sizeIn(minHeight = 48.dp)
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconGlyph(IconKind.Plus, palette.accent, Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            BasicText("Create", style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                        }
                     }
                     Spacer(Modifier.height(9.dp))
                     if (playlists.isEmpty()) {
@@ -1024,7 +1034,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             errorMessage = null
             return@LaunchedEffect
         }
-        delay(320)
+        delay(180)
         isLoading = true
         errorMessage = null
         when (category) {
@@ -1281,10 +1291,18 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     tint = if (detailArtistFollowed) palette.accent.copy(alpha = .14f) else Color.Transparent,
                     contentPadding = 12.dp
                 ) {
-                    BasicText(
-                        if (detailArtistFollowed) "✓ Following" else "＋ Follow artist",
-                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconGlyph(
+                            if (detailArtistFollowed) IconKind.Check else IconKind.Plus,
+                            colors.text,
+                            Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        BasicText(
+                            if (detailArtistFollowed) "Following" else "Follow artist",
+                            style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        )
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -1364,11 +1382,13 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         }
                     )
                     if (query.isNotEmpty()) {
-                        BasicText(
-                            "×",
-                            modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onQueryChanged("") },
-                            style = TextStyle(color = colors.secondaryText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        )
+                        Box(
+                            Modifier.size(44.dp).clip(CircleShape)
+                                .clickable { onQueryChanged("") },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconGlyph(IconKind.Close, colors.secondaryText, Modifier.size(16.dp))
+                        }
                     }
                 }
             }
@@ -2004,12 +2024,13 @@ private fun NowPlayingOverlay(
                                 style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
                             )
                         }
-                        BasicText(
-                            "×",
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(CircleShape).clickable { player.removeMediaItem(index) }.padding(9.dp),
-                            style = TextStyle(color = colors.secondaryText, fontSize = 20.sp)
-                        )
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape)
+                                .clickable { player.removeMediaItem(index) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconGlyph(IconKind.Close, colors.secondaryText, Modifier.size(15.dp))
+                        }
                     }
                 }
                 if (queueTracks.isNotEmpty()) {
@@ -2357,7 +2378,7 @@ private fun AppearanceSheet(
 private enum class IconKind {
     Home, Browse, Search, Library, Tune,
     Heart, HeartFilled, Queue, Shuffle, Previous, Next, Play, Pause,
-    Repeat, RepeatOne, ChevronDown, ChevronLeft, ChevronRight, Plus, Close
+    Repeat, RepeatOne, ChevronDown, ChevronLeft, ChevronRight, Plus, Check, Close
 }
 
 @Composable
@@ -2595,6 +2616,14 @@ private fun IconGlyph(
             IconKind.Plus -> {
                 line(cx - s * .30f, cy, cx + s * .30f, cy, weight * 1.2f)
                 line(cx, cy - s * .30f, cx, cy + s * .30f, weight * 1.2f)
+            }
+            IconKind.Check -> {
+                val path = Path().apply {
+                    moveTo(cx - s * .34f, cy + s * .02f)
+                    lineTo(cx - s * .10f, cy + s * .27f)
+                    lineTo(cx + s * .36f, cy - s * .28f)
+                }
+                drawPath(path, color, style = stroke)
             }
             IconKind.Close -> {
                 line(cx - s * .27f, cy - s * .27f, cx + s * .27f, cy + s * .27f, weight * 1.2f)
