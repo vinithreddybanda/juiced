@@ -76,6 +76,7 @@ import coil3.compose.AsyncImage
 import com.maxrave.common.Config
 import com.maxrave.common.MERGING_DATA_TYPE
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
+import com.maxrave.domain.data.model.streams.YouTubeWatchEndpoint
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.domain.mediaservice.handler.PlayerEvent
 import com.maxrave.domain.mediaservice.handler.RepeatState
@@ -85,6 +86,7 @@ import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.repository.SearchRepository
 import com.maxrave.domain.repository.StreamRepository
 import com.maxrave.domain.utils.Resource
+import com.maxrave.domain.utils.isRadioQueueId
 import com.maxrave.domain.utils.toTrack
 import com.maxrave.domain.utils.toSongEntity
 import androidx.compose.foundation.horizontalScroll
@@ -1785,12 +1787,12 @@ private fun MiniPlayer(
                 }
             }
             Box(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)
-                    .clip(CircleShape).background(colors.secondaryText.copy(alpha = .16f))
+                Modifier.align(Alignment.BottomCenter).width(46.dp).height(3.dp)
+                    .clip(CircleShape).background(colors.secondaryText.copy(alpha = .28f))
             ) {
                 Box(
                     Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
-                        .background(colors.text.copy(alpha = .78f), CircleShape)
+                        .background(colors.text, CircleShape)
                 )
             }
         }
@@ -1956,7 +1958,7 @@ private fun NowPlayingOverlay(
                         pendingSeekProgress = target
                         scope.launch {
                             try {
-                                player.onPlayerEvent(PlayerEvent.UpdateProgress(target))
+                                player.onPlayerEvent(PlayerEvent.UpdateProgress(target * 100f))
                             } catch (exception: kotlinx.coroutines.CancellationException) {
                                 throw exception
                             } catch (exception: Exception) {
@@ -2192,88 +2194,70 @@ private fun GlassDock(
     colors: JuicedColors
 ) {
     val backdrop = LocalJuicedBackdrop.current
-    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        LiquidBottomTabs(
-            selectedTabIndex = { selectedTab },
-            onTabSelected = onTabSelected,
+    val capsule = RoundedCornerShape(50.dp)
+    val material = if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.juicedGlass(
             backdrop = backdrop,
-            tabsCount = 4,
-            accentColor = palette.accent,
             dark = colors.isDark,
-            modifier = Modifier.fillMaxWidth().height(64.dp)
-        ) {
-            repeat(4) { index ->
-                LiquidBottomTab(
-                    selected = selectedTab == index,
-                    description = when (index) {
+            shape = capsule,
+            tint = Color.Transparent,
+            blurRadius = 9f,
+            lensAmount = 0.92f
+        )
+    } else {
+        Modifier.background(
+            if (colors.isDark) Color(0xD91E2024) else Color(0xEFFFFFFF),
+            capsule
+        )
+    }
+
+    Box(
+        Modifier.fillMaxWidth().height(64.dp)
+            .clip(capsule)
+            .then(material)
+            .padding(5.dp)
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val tabWidth = maxWidth / 4f
+            val selectedOffset by animateDpAsState(
+                targetValue = tabWidth * selectedTab.coerceIn(0, 3),
+                animationSpec = spring(dampingRatio = .88f, stiffness = 720f),
+                label = "floating-dock-selection"
+            )
+            Box(
+                Modifier.offset(x = selectedOffset)
+                    .width(tabWidth).fillMaxHeight()
+                    .padding(2.dp).clip(CircleShape)
+                    .background(colors.text.copy(alpha = if (colors.isDark) .11f else .10f))
+            )
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                repeat(4) { index ->
+                    val title = when (index) {
                         0 -> "Home"
                         1 -> "Browse"
                         2 -> "Search"
                         else -> "Library"
-                    },
-                    onClick = { onTabSelected(index) }
-                ) {
-                    IconGlyph(
-                        kind = when (index) {
-                            0 -> IconKind.Home
-                            1 -> IconKind.Browse
-                            2 -> IconKind.Search
-                            else -> IconKind.Library
-                        },
-                        color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-        }
-    } else {
-        GlassSurface(
-            colors = colors,
-            modifier = Modifier.fillMaxWidth().height(64.dp),
-            radius = 32.dp,
-            contentPadding = 4.dp
-        ) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val tabWidth = maxWidth / 4f
-                val selectedOffset by animateDpAsState(
-                    targetValue = tabWidth * selectedTab.coerceIn(0, 3),
-                    animationSpec = spring(dampingRatio = .86f, stiffness = 680f),
-                    label = "fallback-dock-selection"
-                )
-                Box(
-                    Modifier.offset(x = selectedOffset)
-                        .width(tabWidth).fillMaxHeight()
-                        .padding(4.dp).clip(CircleShape)
-                        .background(palette.accent.copy(alpha = if (colors.isDark) .16f else .09f))
-                )
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    repeat(4) { index ->
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight()
-                                .clip(CircleShape)
-                                .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
-                                .semantics {
-                                    contentDescription = when (index) {
-                                        0 -> "Home"
-                                        1 -> "Browse"
-                                        2 -> "Search"
-                                        else -> "Library"
-                                    }
-                                    stateDescription = if (selectedTab == index) "Selected" else "Not selected"
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            IconGlyph(
-                                kind = when (index) {
-                                    0 -> IconKind.Home
-                                    1 -> IconKind.Browse
-                                    2 -> IconKind.Search
-                                    else -> IconKind.Library
-                                },
-                                color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                    }
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clip(CircleShape)
+                            .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
+                            .semantics {
+                                contentDescription = title
+                                stateDescription = if (selectedTab == index) "Selected" else "Not selected"
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconGlyph(
+                            kind = when (index) {
+                                0 -> IconKind.Home
+                                1 -> IconKind.Browse
+                                2 -> IconKind.Search
+                                else -> IconKind.Library
+                            },
+                            color = if (selectedTab == index) colors.text else colors.secondaryText,
+                            modifier = Modifier.size(23.dp)
+                        )
                     }
                 }
             }
