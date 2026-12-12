@@ -29,6 +29,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -113,7 +115,8 @@ fun MainScreen(
 ) {
     var showAppearance by remember { mutableStateOf(false) }
     var showNowPlaying by remember { mutableStateOf(false) }
-    var searchSeed by remember { mutableStateOf("") }
+    var searchSeed by rememberSaveable { mutableStateOf("") }
+    val tabStateHolder = rememberSaveableStateHolder()
     val activeTab = selectedTab.coerceIn(0, 3)
     val activePalette = when (themeMode) {
         ThemeMode.Light -> AccentPalette.MonochromeLight
@@ -168,14 +171,16 @@ fun MainScreen(
                 label = "ios-root-navigation",
                 modifier = Modifier.weight(1f)
             ) { tab ->
-                when (tab) {
-                    0 -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
-                    1 -> BrowsePage(activePalette) { term ->
-                        searchSeed = term
-                        onTabSelected(2)
+                tabStateHolder.SaveableStateProvider(tab) {
+                    when (tab) {
+                        0 -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
+                        1 -> BrowsePage(activePalette) { term ->
+                            searchSeed = term
+                            onTabSelected(2)
+                        }
+                        2 -> SearchPage(activePalette, searchSeed) { searchSeed = it }
+                        else -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
                     }
-                    2 -> SearchPage(activePalette, searchSeed) { searchSeed = it }
-                    else -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
                 }
             }
             Spacer(Modifier.height(68.dp))
@@ -566,11 +571,12 @@ private fun LibraryPage(
     val albums by albumRepository.getLikedAlbums().collectAsStateWithLifecycle(initialValue = emptyList())
     val artists by artistRepository.getFollowedArtists().collectAsStateWithLifecycle(initialValue = emptyList())
 
-    var section by remember { mutableStateOf("Songs") }
-    var activePlaylist by remember { mutableStateOf<LocalPlaylistEntity?>(null) }
+    var section by rememberSaveable { mutableStateOf("Songs") }
+    var activePlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
+    val activePlaylistId = playlist.id.toString()s.firstOrNull { it.id.toString() == activePlaylistId }
     var playlistTracks by remember { mutableStateOf<List<SongEntity>>(emptyList()) }
-    var showCreatePlaylist by remember { mutableStateOf(false) }
-    var playlistName by remember { mutableStateOf("") }
+    var showCreatePlaylist by rememberSaveable { mutableStateOf(false) }
+    var playlistName by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(activePlaylist?.id) {
         playlistTracks = activePlaylist?.let { playlistRepository.getFullPlaylistTracks(it.id) }.orEmpty()
@@ -600,7 +606,7 @@ private fun LibraryPage(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (activePlaylist != null) {
-                GlassIconButton(IconKind.Home, "Back to library", colors) { activePlaylist = null }
+                GlassIconButton(IconKind.Home, "Back to library", colors) { activePlaylistId = null }
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -921,8 +927,8 @@ private fun BrowsePage(
     var sections by remember { mutableStateOf<List<MoodSection>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var selectedTitle by remember { mutableStateOf<String?>(null) }
-    var selectedParams by remember { mutableStateOf<String?>(null) }
+    var selectedTitle by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedParams by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedMood by remember { mutableStateOf<MoodsMomentObject?>(null) }
     var isLoadingMood by remember { mutableStateOf(false) }
 
@@ -1118,7 +1124,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
-    var category by remember { mutableStateOf("Songs") }
+    var category by rememberSaveable { mutableStateOf("Songs") }
     var songs by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
     var artists by remember { mutableStateOf<List<ArtistsResult>>(emptyList()) }
     var albums by remember { mutableStateOf<List<AlbumsResult>>(emptyList()) }
