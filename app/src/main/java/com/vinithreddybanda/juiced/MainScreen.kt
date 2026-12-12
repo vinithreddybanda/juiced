@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTab
 import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTabs
@@ -1623,7 +1624,7 @@ private fun MiniPlayer(
         modifier = Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onOpen, role = Role.Button)
             .semantics { contentDescription = "Open Now Playing" },
-        radius = 22.dp,
+        radius = 20.dp,
         tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
         contentPadding = 8.dp
     ) {
@@ -1635,7 +1636,7 @@ private fun MiniPlayer(
                 AsyncImage(
                     model = artwork,
                     contentDescription = title,
-                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(13.dp))
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -1655,7 +1656,7 @@ private fun MiniPlayer(
                     LiquidButton(
                         onClick = onPlayPause,
                         backdrop = backdrop,
-                        modifier = Modifier.size(48.dp).semantics {
+                        modifier = Modifier.size(44.dp).semantics {
                             contentDescription = if (isPlaying) "Pause" else "Play"
                         }
                     ) {
@@ -1729,8 +1730,27 @@ private fun NowPlayingOverlay(
     val track = nowPlaying.mediaItem
     var seekProgress by remember(track.mediaId) { mutableFloatStateOf(progress) }
     var isSeeking by remember(track.mediaId) { mutableStateOf(false) }
-    LaunchedEffect(progress) {
-        if (!isSeeking) seekProgress = progress
+    var pendingSeekProgress by remember(track.mediaId) { mutableStateOf<Float?>(null) }
+    val displaySeekProgress = if (isSeeking) seekProgress else pendingSeekProgress ?: progress
+    val displayPosition = if (duration > 0L && (isSeeking || pendingSeekProgress != null)) {
+        (displaySeekProgress * duration).roundToLong().coerceIn(0L, duration)
+    } else {
+        position
+    }
+    LaunchedEffect(progress, pendingSeekProgress, isSeeking) {
+        if (!isSeeking && pendingSeekProgress == null) seekProgress = progress
+        val target = pendingSeekProgress
+        if (target != null && duration > 0L) {
+            val actualMs = (progress * duration).roundToLong()
+            val targetMs = (target * duration).roundToLong()
+            if (kotlin.math.abs(actualMs - targetMs) <= 750L) pendingSeekProgress = null
+        }
+    }
+    LaunchedEffect(pendingSeekProgress) {
+        if (pendingSeekProgress != null) {
+            delay(4_000)
+            pendingSeekProgress = null
+        }
     }
     var audioQualityLabel by remember(track.mediaId) { mutableStateOf<String?>(null) }
     val formatMediaId = track.mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
@@ -1792,7 +1812,7 @@ private fun NowPlayingOverlay(
                 model = artwork,
                 contentDescription = title,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 330.dp).aspectRatio(1f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(16.dp))
             )
             Spacer(Modifier.height(25.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1822,14 +1842,16 @@ private fun NowPlayingOverlay(
             Spacer(Modifier.height(20.dp))
             if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 LiquidSlider(
-                    value = { seekProgress },
+                    value = { displaySeekProgress },
                     onValueChange = { value ->
                         seekProgress = value
                         isSeeking = true
                     },
                     onValueChangeFinished = {
+                        val target = seekProgress.coerceIn(0f, 1f)
                         isSeeking = false
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(seekProgress)) }
+                        pendingSeekProgress = target
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(target)) }
                     },
                     valueRange = 0f..1f,
                     visibilityThreshold = .001f,
@@ -1840,7 +1862,7 @@ private fun NowPlayingOverlay(
                 )
             } else {
                 SeekTrack(
-                    progress = seekProgress,
+                    progress = displaySeekProgress,
                     accent = palette.accent,
                     trackColor = colors.secondaryText.copy(alpha = .22f),
                     onSeek = { value ->
@@ -1848,8 +1870,10 @@ private fun NowPlayingOverlay(
                         isSeeking = true
                     },
                     onSeekFinished = {
+                        val target = seekProgress.coerceIn(0f, 1f)
                         isSeeking = false
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(seekProgress)) }
+                        pendingSeekProgress = target
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(target)) }
                     }
                 )
             }
@@ -1859,11 +1883,11 @@ private fun NowPlayingOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BasicText(
-                    formatPlaybackTime(position),
+                    formatPlaybackTime(displayPosition),
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
                 )
                 BasicText(
-                    if (duration > 0L) "-${formatPlaybackTime((duration - position).coerceAtLeast(0L))}" else "--:--",
+                    if (duration > 0L) "-${formatPlaybackTime((duration - displayPosition).coerceAtLeast(0L))}" else "--:--",
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
                 )
             }
@@ -2326,30 +2350,6 @@ private fun AppearanceSheet(
                     Spacer(Modifier.height(18.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .16f)))
                     Spacer(Modifier.height(16.dp))
-                    BasicText(
-                        "Open-source software",
-                        style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    BasicText(
-                        "Juiced includes SimpMusic Core and is licensed under GPL-3.0. It comes without warranty. You may share and modify it under the license.",
-                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
-                    )
-                    val uriHandler = LocalUriHandler.current
-                    Spacer(Modifier.height(8.dp))
-                    BasicText(
-                        "View GPL-3.0 license",
-                        modifier = Modifier.clickable {
-                            uriHandler.openUri("https://github.com/vinithreddybanda/juiced/blob/main/LICENSE")
-                        }.padding(vertical = 8.dp),
-                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    )
-                }
-            }
-        }
-    }
-}
-
 private enum class IconKind {
     Home, Browse, Search, Library, Tune,
     Heart, HeartFilled, Queue, Shuffle, Previous, Next, Play, Pause,
