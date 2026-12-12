@@ -550,27 +550,7 @@ private fun HomeContent.toTrackOrNull(): Track? {
     )
 }
 
-private fun HomeContent.toTrackOrNull(): Track? {
-    val id = videoId ?: return null
-    val seconds = durationSeconds ?: 0
-    val durationLabel = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
-    return Track(
-        album = album,
-        artists = artists,
-        duration = durationLabel,
-        durationSeconds = seconds,
-        isAvailable = true,
-        isExplicit = isExplicit ?: false,
-        likeStatus = null,
-        thumbnails = thumbnails,
-        title = title,
-        videoId = id,
-        videoType = videoType,
-        category = null,
-        feedbackTokens = null,
-        resultType = null
-    )
-}
+
 
 @Composable
 private fun LibraryPage(
