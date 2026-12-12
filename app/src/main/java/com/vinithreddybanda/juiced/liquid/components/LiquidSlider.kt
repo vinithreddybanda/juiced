@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ fun LiquidSlider(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit = {},
+    onValueChangeCancelled: () -> Unit = {},
     valueRange: ClosedFloatingPointRange<Float>,
     visibilityThreshold: Float,
     backdrop: Backdrop,
@@ -73,7 +75,10 @@ fun LiquidSlider(
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
         var didDrag by remember { mutableStateOf(false) }
-        val dampedDragAnimation = remember(animationScope) {
+        val latestOnValueChange by rememberUpdatedState(onValueChange)
+        val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
+        val latestOnValueChangeCancelled by rememberUpdatedState(onValueChangeCancelled)
+        val dampedDragAnimation = remember(animationScope, trackWidth, isLtr, valueRange) {
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = value(),
@@ -84,17 +89,21 @@ fun LiquidSlider(
                 onDragStarted = {},
                 onDragStopped = {
                     if (didDrag) {
-                        onValueChange(targetValue)
-                        onValueChangeFinished()
-                        didDrag = false
+                        latestOnValueChange(targetValue)
+                        latestOnValueChangeFinished()
                     }
+                    didDrag = false
+                },
+                onDragCancelled = {
+                    didDrag = false
+                    latestOnValueChangeCancelled()
                 },
                 onDrag = { _, dragAmount ->
                     if (!didDrag) {
                         didDrag = dragAmount.x != 0f
                     }
                     val delta = (valueRange.endInclusive - valueRange.start) * (dragAmount.x / trackWidth)
-                    onValueChange(
+                    latestOnValueChange(
                         if (isLtr) (targetValue + delta).coerceIn(valueRange)
                         else (targetValue - delta).coerceIn(valueRange)
                     )
@@ -110,32 +119,33 @@ fun LiquidSlider(
                 }
         }
 
-        Box(Modifier.layerBackdrop(trackBackdrop)) {
-            Box(
-                Modifier
-                    .clip(Capsule())
-                    .background(trackColor)
-                    .pointerInput(animationScope) {
-                        detectTapGestures { position ->
-                            val delta = (valueRange.endInclusive - valueRange.start) * (position.x / trackWidth)
-                            val targetValue =
-                                (if (isLtr) valueRange.start + delta
-                                else valueRange.endInclusive - delta)
-                                    .coerceIn(valueRange)
-                            dampedDragAnimation.animateToValue(targetValue)
-                            onValueChange(targetValue)
-                            onValueChangeFinished()
-                        }
+        Box(
+            Modifier.layerBackdrop(trackBackdrop)
+                .fillMaxWidth()
+                .height(28.dp)
+                .pointerInput(animationScope, valueRange, isLtr) {
+                    detectTapGestures { position ->
+                        val delta = (valueRange.endInclusive - valueRange.start) * (position.x / size.width.coerceAtLeast(1).toFloat())
+                        val targetValue =
+                            (if (isLtr) valueRange.start + delta else valueRange.endInclusive - delta)
+                                .coerceIn(valueRange)
+                        dampedDragAnimation.animateToValue(targetValue)
+                        latestOnValueChange(targetValue)
+                        latestOnValueChangeFinished()
                     }
-                    .height(6f.dp)
+                },
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                Modifier.clip(Capsule())
+                    .background(trackColor)
+                    .height(6.dp)
                     .fillMaxWidth()
             )
-
             Box(
-                Modifier
-                    .clip(Capsule())
+                Modifier.clip(Capsule())
                     .background(accentColor)
-                    .height(6f.dp)
+                    .height(6.dp)
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
                         val width = (constraints.maxWidth * dampedDragAnimation.progress).fastRoundToInt()
