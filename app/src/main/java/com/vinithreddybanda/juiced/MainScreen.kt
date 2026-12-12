@@ -71,6 +71,7 @@ import com.vinithreddybanda.juiced.liquid.components.LiquidToggle
 import com.vinithreddybanda.juiced.liquid.components.LiquidSlider
 import coil3.compose.AsyncImage
 import com.maxrave.common.Config
+import com.maxrave.common.MERGING_DATA_TYPE
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.domain.mediaservice.handler.PlayerEvent
@@ -1577,13 +1578,15 @@ private fun SeekTrack(
     progress: Float,
     accent: Color,
     trackColor: Color,
-    onSeek: (Float) -> Unit
+    onSeek: (Float) -> Unit,
+    onSeekFinished: () -> Unit
 ) {
     Box(
         Modifier.fillMaxWidth().height(28.dp)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     onSeek((offset.x / size.width).coerceIn(0f, 1f))
+                    onSeekFinished()
                 }
             }
             .pointerInput(Unit) {
@@ -1591,6 +1594,8 @@ private fun SeekTrack(
                     onDragStart = { offset ->
                         onSeek((offset.x / size.width).coerceIn(0f, 1f))
                     },
+                    onDragEnd = onSeekFinished,
+                    onDragCancel = onSeekFinished,
                     onHorizontalDrag = { change, _ ->
                         change.consume()
                         onSeek((change.position.x / size.width).coerceIn(0f, 1f))
@@ -1719,10 +1724,16 @@ private fun NowPlayingOverlay(
     val position = if (duration > 0L) rawPosition.coerceAtMost(duration) else rawPosition
     val progress = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f
     val track = nowPlaying.mediaItem
+    var seekProgress by remember(track.mediaId) { mutableFloatStateOf(progress) }
+    var isSeeking by remember(track.mediaId) { mutableStateOf(false) }
+    LaunchedEffect(progress, isSeeking) {
+        if (!isSeeking) seekProgress = progress
+    }
     var audioQualityLabel by remember(track.mediaId) { mutableStateOf<String?>(null) }
-    LaunchedEffect(streamRepository, track.mediaId) {
+    val formatMediaId = track.mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
+    LaunchedEffect(streamRepository, formatMediaId) {
         audioQualityLabel = null
-        streamRepository.getFormatFlow(track.mediaId).collectLatest { format ->
+        streamRepository.getFormatFlow(formatMediaId).collectLatest { format ->
             audioQualityLabel = format?.let {
                 listOfNotNull(
                     it.bitrate?.takeIf { bitrate -> bitrate > 0 }?.let { bitrate -> "${(bitrate / 1000.0).roundToInt()} kbps" },
@@ -1808,9 +1819,14 @@ private fun NowPlayingOverlay(
             Spacer(Modifier.height(20.dp))
             if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 LiquidSlider(
-                    value = { progress },
+                    value = { seekProgress },
                     onValueChange = { value ->
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) }
+                        seekProgress = value
+                        isSeeking = true
+                    },
+                    onValueChangeFinished = {
+                        isSeeking = false
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(seekProgress)) }
                     },
                     valueRange = 0f..1f,
                     visibilityThreshold = .001f,
@@ -1821,11 +1837,16 @@ private fun NowPlayingOverlay(
                 )
             } else {
                 SeekTrack(
-                    progress = progress,
+                    progress = seekProgress,
                     accent = palette.accent,
                     trackColor = colors.secondaryText.copy(alpha = .22f),
                     onSeek = { value ->
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) }
+                        seekProgress = value
+                        isSeeking = true
+                    },
+                    onSeekFinished = {
+                        isSeeking = false
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(seekProgress)) }
                     }
                 )
             }
