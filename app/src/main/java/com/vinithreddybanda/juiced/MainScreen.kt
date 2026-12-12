@@ -202,8 +202,8 @@ fun MainScreen(
                 Spacer(Modifier.weight(1f))
                 val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
                 val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
-                val controls by player.controlState.collectAsState()
-                val playbackState by player.simpleMediaState.collectAsState()
+                val controls by player.controlState.collectAsStateWithLifecycle()
+                val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
                 val playerScope = rememberCoroutineScope()
                 val duration = when (val state = playbackState) {
                     is SimpleMediaState.Ready -> state.duration
@@ -301,8 +301,8 @@ private fun HomePage(
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
-    val nowPlaying by player.nowPlayingState.collectAsState()
-    val controls by player.controlState.collectAsState()
+    val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
+    val controls by player.controlState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -557,12 +557,12 @@ private fun LibraryPage(
     val albumRepository = remember { GlobalContext.get().get<AlbumRepository>() }
     val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
 
-    val likedSongs by songRepository.getLikedSongs().collectAsState(initial = emptyList())
-    val mostPlayedSongs by songRepository.getMostPlayedSongs().collectAsState(initial = emptyList())
-    val downloadedSongs by songRepository.getDownloadedSongs().collectAsState(initial = emptyList())
-    val playlists by playlistRepository.getAllLocalPlaylists().collectAsState(initial = emptyList())
-    val albums by albumRepository.getLikedAlbums().collectAsState(initial = emptyList())
-    val artists by artistRepository.getFollowedArtists().collectAsState(initial = emptyList())
+    val likedSongs by songRepository.getLikedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
+    val mostPlayedSongs by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
+    val downloadedSongs by songRepository.getDownloadedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
+    val playlists by playlistRepository.getAllLocalPlaylists().collectAsStateWithLifecycle(initialValue = emptyList())
+    val albums by albumRepository.getLikedAlbums().collectAsStateWithLifecycle(initialValue = emptyList())
+    val artists by artistRepository.getFollowedArtists().collectAsStateWithLifecycle(initialValue = emptyList())
 
     var section by remember { mutableStateOf("Songs") }
     var activePlaylist by remember { mutableStateOf<LocalPlaylistEntity?>(null) }
@@ -1112,7 +1112,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
     val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
     val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
     val localPlaylistRepository = remember { GlobalContext.get().get<LocalPlaylistRepository>() }
-    val localPlaylists by localPlaylistRepository.getAllLocalPlaylists().collectAsState(initial = emptyList())
+    val localPlaylists by localPlaylistRepository.getAllLocalPlaylists().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
@@ -1756,11 +1756,11 @@ private fun NowPlayingOverlay(
 ) {
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val nowPlaying by player.nowPlayingState.collectAsState()
-    val controls by player.controlState.collectAsState()
-    val playbackState by player.simpleMediaState.collectAsState()
-    val queue by player.queueData.collectAsState()
-    val currentIndex by player.currentSongIndex.collectAsState()
+    val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
+    val controls by player.controlState.collectAsStateWithLifecycle()
+    val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
+    val queue by player.queueData.collectAsStateWithLifecycle()
+    val currentIndex by player.currentSongIndex.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showQueue by remember { mutableStateOf(false) }
     val duration = when (val state = playbackState) {
