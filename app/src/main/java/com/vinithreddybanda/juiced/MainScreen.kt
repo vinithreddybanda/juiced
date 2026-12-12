@@ -158,14 +158,14 @@ fun MainScreen(
                 modifier = Modifier.weight(1f)
             ) { tab ->
                 when (tab) {
-                    0 -> HomePage(activePalette) { onTabSelected(2) }
-                    1 -> LibraryPage(activePalette) { onTabSelected(2) }
+                    0 -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
+                    1 -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
                     2 -> SearchPage(activePalette, searchSeed)
                     3 -> BrowsePage(activePalette) { term ->
                         searchSeed = term
                         onTabSelected(2)
                     }
-                    else -> HomePage(activePalette) { onTabSelected(2) }
+                    else -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
                 }
             }
             Spacer(Modifier.height(68.dp))
@@ -288,7 +288,7 @@ private fun Atmosphere(palette: AccentPalette, darkMode: Boolean) {
 @Composable
 private fun HomePage(
     palette: AccentPalette,
-    onSearchClick: () -> Unit,
+    onSearchClick: (String) -> Unit,
     onOpenPlayer: () -> Unit
 ) {
     val colors = LocalJuicedColors.current
@@ -389,7 +389,7 @@ private fun HomePage(
 
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .clickable(onClick = onSearchClick)
+                .clickable { onSearchClick("") }
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -505,7 +505,7 @@ private fun HomePage(
                         Spacer(Modifier.height(12.dp))
                         BasicText(
                             "Explore music  ›",
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearchClick).padding(vertical = 8.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onSearchClick("") }.padding(vertical = 8.dp),
                             style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         )
                     }
@@ -580,7 +580,7 @@ private fun SoundArtwork(palette: AccentPalette, darkMode: Boolean, modifier: Mo
 @Composable
 private fun LibraryPage(
     palette: AccentPalette,
-    onSearchClick: () -> Unit
+    onSearchClick: (String) -> Unit
 ) {
     val colors = LocalJuicedColors.current
     val scope = rememberCoroutineScope()
@@ -645,7 +645,7 @@ private fun LibraryPage(
                 )
             }
             if (activePlaylist == null) {
-                GlassIconButton(IconKind.Search, "Find music", colors, onSearchClick)
+                GlassIconButton(IconKind.Search, "Find music", colors) { onSearchClick("") }
             }
         }
         Spacer(Modifier.height(22.dp))
@@ -668,7 +668,7 @@ private fun LibraryPage(
                     title = "This playlist is empty",
                     message = "Add songs from Search to start the collection.",
                     colors = colors,
-                    action = onSearchClick
+                    action = { onSearchClick("") }
                 )
             } else {
                 playlistTracks.forEach { song ->
@@ -707,7 +707,7 @@ private fun LibraryPage(
                     BasicText("Liked songs", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     if (likedSongs.isEmpty()) {
-                        LibraryEmptyState("No liked songs yet", "Like a track while listening and it will appear here.", colors, onSearchClick)
+                        LibraryEmptyState("No liked songs yet", "Like a track while listening and it will appear here.", colors) { onSearchClick("") }
                     } else {
                         likedSongs.forEach { song ->
                             LibrarySongRow(song, colors, palette) { scope.launch { playSong(song) } }
@@ -1483,7 +1483,6 @@ private fun NowPlayingOverlay(
     }
 }
 
-@Composable
 @Composable
 private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean) -> Unit) {
     val backdrop = LocalJuicedBackdrop.current
