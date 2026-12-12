@@ -1594,36 +1594,56 @@ private fun SeekTrack(
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit
 ) {
-    Box(
-        Modifier.fillMaxWidth().height(28.dp)
+    val latestProgress by rememberUpdatedState(progress)
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(32.dp)
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    onSeek((offset.x / size.width).coerceIn(0f, 1f))
-                    onSeekFinished()
-                }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { offset ->
-                        onSeek((offset.x / size.width).coerceIn(0f, 1f))
-                    },
-                    onDragEnd = onSeekFinished,
-                    onDragCancel = onSeekFinished,
-                    onHorizontalDrag = { change, _ ->
-                        change.consume()
-                        onSeek((change.position.x / size.width).coerceIn(0f, 1f))
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val width = size.width.toFloat().coerceAtLeast(1f)
+                    val startX = down.position.x
+                    var lastX = startX
+                    var dragged = false
+                    var cancelled = false
+                    var pressed = true
+                    while (pressed) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        lastX = change.position.x
+                        val horizontalDistance = kotlin.math.abs(lastX - startX)
+                        if (horizontalDistance > viewConfiguration.touchSlop) dragged = true
+                        if (change.isConsumed && !dragged) cancelled = true
+                        if (dragged && !cancelled) {
+                            latestOnSeek((lastX / width).coerceIn(0f, 1f))
+                            change.consume()
+                        }
+                        pressed = change.pressed
                     }
-                )
+                    if (!cancelled) {
+                        if (!dragged) latestOnSeek((lastX / width).coerceIn(0f, 1f))
+                        latestOnSeekFinished()
+                    } else {
+                        latestOnSeek(latestProgress)
+                    }
+                }
             },
         contentAlignment = Alignment.CenterStart
     ) {
+        val clamped = progress.coerceIn(0f, 1f)
         Box(
             Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
                 .background(trackColor)
         )
         Box(
-            Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp)
+            Modifier.fillMaxWidth(clamped).height(4.dp)
                 .clip(CircleShape).background(accent)
+        )
+        Box(
+            Modifier.offset(x = (maxWidth - 12.dp) * clamped)
+                .size(12.dp).clip(CircleShape)
+                .background(accent)
         )
     }
 }
