@@ -258,6 +258,37 @@ fun MainScreen(
     }
 }
 
+private suspend fun startYouTubeQueue(
+    player: MediaPlayerHandler,
+    songRepository: SongRepository,
+    endpoint: YouTubeWatchEndpoint,
+    name: String
+): Boolean {
+    val response = songRepository.getRadioFromEndpoint(endpoint).first()
+    if (response !is Resource.Success) return false
+    val data = response.data ?: return false
+    val tracks = data.first
+    if (tracks.isEmpty()) return false
+    val isRadio = endpoint.playlistId?.isRadioQueueId() == true
+    player.reset()
+    player.setQueueData(
+        QueueData.Data(
+            listTracks = tracks,
+            firstPlayedTrack = tracks.first(),
+            playlistId = endpoint.playlistId,
+            playlistName = name,
+            playlistType = if (isRadio) PlaylistType.RADIO else PlaylistType.PLAYLIST,
+            continuation = data.second
+        )
+    )
+    player.loadMediaItem(
+        tracks.first(),
+        if (isRadio) Config.RADIO_CLICK else Config.PLAYLIST_CLICK,
+        0
+    )
+    return true
+}
+
 @Composable
 private fun HomePage(
     palette: AccentPalette,
@@ -267,10 +298,15 @@ private fun HomePage(
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
+    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
     val scope = rememberCoroutineScope()
+    val mostPlayed by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
     var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var selectedShelfTitle by remember { mutableStateOf<String?>(null) }
+    var selectedShelfItems by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
+    var selectedShelfLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(homeRepository) {
         homeRepository.getHomeData(viewString = "View all", songString = "Song").collect { response ->
@@ -288,130 +324,235 @@ private fun HomePage(
         }
     }
 
+    fun playHomeItem(item: HomeContent, sectionTitle: String) {
+        val endpoint = item.playEndpoint ?: item.videoId?.let { videoId ->
+            YouTubeWatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")
+        }
+        if (endpoint == null) {
+            onSearchClick(item.title)
+            return
+        }
+        scope.launch {
+            val started = runCatching {
+                startYouTubeQueue(player, songRepository, endpoint, item.title.ifBlank { sectionTitle })
+            }.getOrDefault(false)
+            if (!started) onSearchClick(item.title)
+        }
+    }
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 BasicText(
-                    "Listen Now",
-                    style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
+                    if (selectedShelfTitle == null) "Listen Now" else selectedShelfTitle.orEmpty(),
+                    style = TextStyle(color = colors.text, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.25).sp)
                 )
-                Spacer(Modifier.height(5.dp))
+                if (selectedShelfTitle == null) {
+                    BasicText("Your music, picked up where you left off.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                }
+            }
+            if (selectedShelfTitle == null) {
+                GlassIconButton(IconKind.Search, "Search music", colors) { onSearchClick("") }
+            } else {
+                GlassIconButton(IconKind.ChevronLeft, "Back to Listen Now", colors) {
+                    selectedShelfTitle = null
+                    selectedShelfItems = emptyList()
+                }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
-        Spacer(Modifier.height(12.dp))
-
-        when {
-            shelves.isNotEmpty() -> {
-                shelves.take(4).forEach { shelf ->
-                    val items = shelf.contents.filterNotNull()
-                    if (items.isNotEmpty()) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+        if (selectedShelfTitle != null) {
+            when {
+                selectedShelfLoading -> BasicText("Loading collection…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                selectedShelfItems.isEmpty() -> LibraryEmptyState(
+                    "Collection unavailable",
+                    loadError ?: "YouTube Music did not return any items for this section.",
+                    colors
+                ) { selectedShelfTitle = null }
+                else -> selectedShelfItems.forEach { item ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .clickable { playHomeItem(item, selectedShelfTitle.orEmpty()) }
+                            .padding(vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AsyncImage(
+                            model = item.thumbnails.lastOrNull()?.url,
+                            contentDescription = item.title,
+                            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(11.dp)),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            BasicText(item.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
                             BasicText(
-                                shelf.title,
-                                modifier = Modifier.weight(1f),
-                                style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.55).sp)
+                                item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description.orEmpty() },
+                                maxLines = 1,
+                                style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
                             )
-                            if (shelf.moreEndpoint != null) {
-                                BasicText(
-                                    "See all",
-                                    modifier = Modifier.clickable { onSearchClick(shelf.title) }.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(6.dp),
-                                    style = TextStyle(color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                )
-                            }
                         }
-                        Row(
-                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items.take(6).forEach { item ->
-                                val track = item.toTrackOrNull()
-                                Column(
-                                    Modifier.width(140.dp)
-                                        .clip(RoundedCornerShape(16.dp))
+                        IconGlyph(IconKind.Play, colors.text, Modifier.size(18.dp))
+                    }
+                }
+            }
+        } else {
+            if (mostPlayed.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText("Your rotation", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp))
+                    Spacer(Modifier.weight(1f))
+                    BasicText("Based on listening", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                }
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
+                    mostPlayed.take(10).forEach { song ->
+                        Column(Modifier.width(116.dp)) {
+                            Box {
+                                AsyncImage(
+                                    model = song.thumbnails,
+                                    contentDescription = song.title,
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(13.dp))
+                                        .clickable { scope.launch { player.loadMediaItem(song, Config.SONG_CLICK) } },
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                                Box(
+                                    Modifier.align(Alignment.BottomEnd).padding(6.dp).size(32.dp).clip(CircleShape)
+                                        .background(colors.background.copy(alpha = .82f))
                                         .clickable {
-                                            if (track != null) {
-                                                val tracks = items.mapNotNull { it.toTrackOrNull() }
-                                                val selectedIndex = tracks.indexOfFirst { it.videoId == track.videoId }.coerceAtLeast(0)
-                                                scope.launch {
-                                                    player.reset()
-                                                    player.setQueueData(
-                                                        QueueData.Data(
-                                                            listTracks = tracks,
-                                                            firstPlayedTrack = track,
-                                                            playlistId = "RDAMVM${track.videoId}",
-                                                            playlistName = shelf.title,
-                                                            playlistType = PlaylistType.RADIO
-                                                        )
+                                            scope.launch {
+                                                runCatching {
+                                                    startYouTubeQueue(
+                                                        player,
+                                                        songRepository,
+                                                        YouTubeWatchEndpoint(videoId = song.videoId, playlistId = "RDAMVM${song.videoId}"),
+                                                        "${song.title} Radio"
                                                     )
-                                                    player.loadMediaItem(track, Config.SONG_CLICK, selectedIndex)
                                                 }
-                                            } else {
-                                                onSearchClick(item.title)
                                             }
-                                        }
-                                        .padding(bottom = 4.dp)
+                                        },
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    AsyncImage(
-                                        model = item.thumbnails.lastOrNull()?.url,
-                                        contentDescription = item.title,
-                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-                                            .clip(RoundedCornerShape(15.dp)),
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                    )
-                                    Spacer(Modifier.height(9.dp))
+                                    IconGlyph(IconKind.Radio, colors.text, Modifier.size(17.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(7.dp))
+                            BasicText(song.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
+                            BasicText(song.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+
+            when {
+                shelves.isNotEmpty() -> {
+                    shelves.take(8).forEach { shelf ->
+                        val items = shelf.contents.filterNotNull()
+                        if (items.isNotEmpty()) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(
+                                    shelf.title,
+                                    modifier = Modifier.weight(1f),
+                                    style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp)
+                                )
+                                shelf.moreEndpoint?.let { endpoint ->
                                     BasicText(
-                                        item.title,
-                                        maxLines = 2,
-                                        style = TextStyle(color = colors.text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
-                                    )
-                                    Spacer(Modifier.height(3.dp))
-                                    BasicText(
-                                        item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description.orEmpty() },
-                                        maxLines = 1,
-                                        style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
+                                        "See all",
+                                        modifier = Modifier.clickable {
+                                            selectedShelfTitle = shelf.title
+                                            selectedShelfLoading = true
+                                            selectedShelfItems = emptyList()
+                                            scope.launch {
+                                                try {
+                                                    val response = homeRepository.getBrowsePage(endpoint.browseId, endpoint.params, "Song").first()
+                                                    if (response is Resource.Success) {
+                                                        selectedShelfItems = response.data?.contents.orEmpty()
+                                                        selectedShelfTitle = response.data?.title?.takeIf { it.isNotBlank() } ?: shelf.title
+                                                        loadError = null
+                                                    } else {
+                                                        loadError = response.message
+                                                    }
+                                                } catch (exception: kotlinx.coroutines.CancellationException) {
+                                                    throw exception
+                                                } catch (exception: Exception) {
+                                                    loadError = exception.message ?: "Could not open this collection."
+                                                } finally {
+                                                    selectedShelfLoading = false
+                                                }
+                                            }
+                                        }.sizeIn(minWidth = 48.dp, minHeight = 44.dp).padding(horizontal = 7.dp, vertical = 5.dp),
+                                        style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                     )
                                 }
                             }
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items.take(10).forEach { item ->
+                                    Column(
+                                        Modifier.width(132.dp).clip(RoundedCornerShape(14.dp))
+                                            .clickable { playHomeItem(item, shelf.title) }
+                                    ) {
+                                        AsyncImage(
+                                            model = item.thumbnails.lastOrNull()?.url,
+                                            contentDescription = item.title,
+                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(13.dp)),
+                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
+                                        Spacer(Modifier.height(3.dp))
+                                        BasicText(
+                                            item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description.orEmpty() },
+                                            maxLines = 1,
+                                            style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(23.dp))
                         }
-                        Spacer(Modifier.height(25.dp))
                     }
                 }
-            }
-            isLoading -> {
-                BasicText("Finding your music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-            }
-            else -> {
-                GlassSurface(
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth(),
-                    radius = 20.dp,
-                    contentPadding = 20.dp
-                ) {
-                    Column {
-                        BasicText("Your listening space", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
-                        Spacer(Modifier.height(7.dp))
-                        BasicText(
-                            loadError ?: "Your home feed is empty right now. Search for a track and start listening.",
-                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        BasicText(
-                            "Explore music",
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onSearchClick("") }.padding(vertical = 8.dp),
-                            style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        )
-                    }
-                }
+                isLoading -> BasicText("Finding your music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                else -> LibraryEmptyState(
+                    "Your listening space",
+                    loadError ?: "Your Home feed is unavailable right now. Search for a track and start listening.",
+                    colors
+                ) { onSearchClick("") }
             }
         }
     }
+}
+
+private fun HomeContent.toTrackOrNull(): Track? {
+    val id = videoId ?: return null
+    val seconds = durationSeconds ?: 0
+    val durationLabel = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    return Track(
+        album = album,
+        artists = artists,
+        duration = durationLabel,
+        durationSeconds = seconds,
+        isAvailable = true,
+        isExplicit = isExplicit ?: false,
+        likeStatus = null,
+        thumbnails = thumbnails,
+        title = title,
+        videoId = id,
+        videoType = videoType,
+        category = null,
+        feedbackTokens = null,
+        resultType = null
+    )
 }
 
 private fun HomeContent.toTrackOrNull(): Track? {
