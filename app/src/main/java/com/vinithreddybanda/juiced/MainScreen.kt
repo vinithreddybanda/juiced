@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -2338,7 +2337,7 @@ private fun AppearanceSheet(
                             ) {
                                 BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
                                 if (themeMode == mode) {
-                                    BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                                    IconGlyph(IconKind.Check, colors.text, Modifier.size(18.dp))
                                 }
                             }
                         } else {
@@ -2350,7 +2349,7 @@ private fun AppearanceSheet(
                             ) {
                                 BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
                                 if (themeMode == mode) {
-                                    BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                                    IconGlyph(IconKind.Check, colors.text, Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -2375,6 +2374,12 @@ private fun AppearanceSheet(
                     Spacer(Modifier.height(18.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .16f)))
                     Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+    }
+}
+
 private enum class IconKind {
     Home, Browse, Search, Library, Tune,
     Heart, HeartFilled, Queue, Shuffle, Previous, Next, Play, Pause,
