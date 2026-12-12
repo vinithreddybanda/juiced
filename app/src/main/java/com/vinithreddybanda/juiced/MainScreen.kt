@@ -949,6 +949,7 @@ private fun BrowsePage(
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
     val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
     val scope = rememberCoroutineScope()
     var sections by remember { mutableStateOf<List<MoodSection>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -1040,7 +1041,7 @@ private fun BrowsePage(
                                             selectedParams = item.params
                                         },
                                     radius = 18.dp,
-                                    tint = Color(item.stripeColor.toInt()).copy(alpha = if (colors.isDark) .12f else .07f),
+                                    tint = colors.text.copy(alpha = if (colors.isDark) .075f else .055f),
                                     contentPadding = 14.dp
                                 ) {
                                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
@@ -1085,7 +1086,17 @@ private fun BrowsePage(
                                     .clickable {
                                         scope.launch {
                                             if (!item.videoId.isNullOrBlank()) {
-                                                onSearch(item.title)
+                                                val videoId = item.videoId
+                                                scope.launch {
+                                                    runCatching {
+                                                        startYouTubeQueue(
+                                                            player,
+                                                            songRepository,
+                                                            YouTubeWatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId"),
+                                                            "${item.title} Radio"
+                                                        )
+                                                    }
+                                                }
                                             } else {
                                                 val response = playlistRepository.getFullPlaylistData(item.playlistBrowseId, "Song").first()
                                                 if (response is Resource.Success) {
@@ -2169,7 +2180,8 @@ private fun NowPlayingOverlay(
     val track = nowPlaying.mediaItem
     var volumePreview by remember(track.mediaId) { mutableFloatStateOf(controls.volume) }
     var isVolumeSeeking by remember(track.mediaId) { mutableStateOf(false) }
-    val displayVolume = if (isVolumeSeeking) volumePreview else controls.volume
+    var pendingVolume by remember(track.mediaId) { mutableStateOf<Float?>(null) }
+    val displayVolume = if (isVolumeSeeking) volumePreview else pendingVolume ?: controls.volume
     var seekProgress by remember(track.mediaId) { mutableFloatStateOf(progress) }
     var isSeeking by remember(track.mediaId) { mutableStateOf(false) }
     var pendingSeekProgress by remember(track.mediaId) { mutableStateOf<Float?>(null) }
@@ -2207,8 +2219,16 @@ private fun NowPlayingOverlay(
     val queueTracks = queue?.data?.listTracks.orEmpty()
     val backdrop = LocalJuicedBackdrop.current
 
-    LaunchedEffect(controls.volume, isVolumeSeeking) {
-        if (!isVolumeSeeking) volumePreview = controls.volume
+    LaunchedEffect(controls.volume, isVolumeSeeking, pendingVolume) {
+        if (!isVolumeSeeking) {
+            val requested = pendingVolume
+            if (requested != null && kotlin.math.abs(controls.volume - requested) <= 0.01f) pendingVolume = null
+            if (pendingVolume == null) volumePreview = controls.volume
+        }
+    }
+    LaunchedEffect(track.mediaId) {
+        radioError = null
+        radioLoading = false
     }
 
     fun startSongRadio() {
@@ -2479,7 +2499,17 @@ private fun NowPlayingOverlay(
                     onValueChangeFinished = {
                         val target = volumePreview.coerceIn(0f, 1f)
                         isVolumeSeeking = false
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateVolume(target)) }
+                        pendingVolume = target
+                        scope.launch {
+                            try {
+                                player.onPlayerEvent(PlayerEvent.UpdateVolume(target))
+                            } catch (exception: kotlinx.coroutines.CancellationException) {
+                                throw exception
+                            } catch (exception: Exception) {
+                                pendingVolume = null
+                                volumePreview = controls.volume
+                            }
+                        }
                     },
                     valueRange = 0f..1f,
                     visibilityThreshold = .001f,
@@ -2500,7 +2530,17 @@ private fun NowPlayingOverlay(
                     onSeekFinished = {
                         val target = volumePreview.coerceIn(0f, 1f)
                         isVolumeSeeking = false
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateVolume(target)) }
+                        pendingVolume = target
+                        scope.launch {
+                            try {
+                                player.onPlayerEvent(PlayerEvent.UpdateVolume(target))
+                            } catch (exception: kotlinx.coroutines.CancellationException) {
+                                throw exception
+                            } catch (exception: Exception) {
+                                pendingVolume = null
+                                volumePreview = controls.volume
+                            }
+                        }
                     }
                 )
             }
