@@ -1281,7 +1281,26 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
         mediaPlayerHandler.loadMediaItem(firstTrack, clickType, safeIndex)
     }
 
-    fun openTrackRadio(song: SongsResult, source: List<SongsResult>) {
+    fun playSearchSong(song: SongsResult, source: List<SongsResult>) {
+        val track = song.toTrack()
+        val tracks = source.map { it.toTrack() }
+        val selectedIndex = tracks.indexOfFirst { it.videoId == track.videoId }.coerceAtLeast(0)
+        scope.launch {
+            mediaPlayerHandler.reset()
+            mediaPlayerHandler.setQueueData(
+                QueueData.Data(
+                    listTracks = tracks,
+                    firstPlayedTrack = track,
+                    playlistId = null,
+                    playlistName = "Search results for $query",
+                    playlistType = PlaylistType.PLAYLIST
+                )
+            )
+            mediaPlayerHandler.loadMediaItem(track, Config.SONG_CLICK, selectedIndex)
+        }
+    }
+
+    fun openTrackRadio(song: SongsResult) {
         val track = song.toTrack()
         scope.launch {
             val radioId = "RDAMVM${track.videoId}"
@@ -1887,7 +1906,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         songs.take(30).forEach { song ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                                    .clickable { openTrackRadio(song, songs) }
+                                    .clickable { playSearchSong(song, songs) }
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1918,8 +1937,15 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                 ) {
                                     IconGlyph(IconKind.Plus, colors.secondaryText, Modifier.size(18.dp))
                                 }
-                                Spacer(Modifier.width(6.dp))
-                                IconGlyph(IconKind.Play, palette.accent, Modifier.size(17.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Box(
+                                    Modifier.size(44.dp).clip(CircleShape)
+                                        .clickable(onClick = { openTrackRadio(song) }, role = Role.Button)
+                                        .semantics { contentDescription = "Start song radio" },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    IconGlyph(IconKind.Radio, colors.secondaryText, Modifier.size(17.dp))
+                                }
                             }
                             Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .10f)))
                         }
