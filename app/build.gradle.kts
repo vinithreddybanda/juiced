@@ -7,7 +7,11 @@ val ciDebugKeystore = file("${System.getProperty("user.home")}/.android/debug.ke
 
 android {
     namespace = "com.vinithreddybanda.juiced"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.vinithreddybanda.juiced"
