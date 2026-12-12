@@ -172,7 +172,7 @@ fun MainScreen(
                         searchSeed = term
                         onTabSelected(2)
                     }
-                    2 -> SearchPage(activePalette, searchSeed)
+                    2 -> SearchPage(activePalette, searchSeed) { searchSeed = it }
                     else -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
                 }
             }
@@ -1104,7 +1104,7 @@ private fun BrowsePage(
 
 
 @Composable
-private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
+private fun SearchPage(palette: AccentPalette, initialQuery: String, onQueryChanged: (String) -> Unit) {
     val colors = LocalJuicedColors.current
     val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
     val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
@@ -1116,7 +1116,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
-    var query by remember { mutableStateOf(initialQuery) }
+    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var category by remember { mutableStateOf("Songs") }
     var songs by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
     var artists by remember { mutableStateOf<List<ArtistsResult>>(emptyList()) }
@@ -1134,10 +1134,6 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
     var detailArtistChannelId by remember { mutableStateOf<String?>(null) }
     var detailArtistFollowed by remember { mutableStateOf(false) }
     var detailIsLoading by remember { mutableStateOf(false) }
-
-    LaunchedEffect(initialQuery) {
-        if (initialQuery.isNotBlank()) query = initialQuery
-    }
 
     LaunchedEffect(query, category) {
         val term = query.trim()
@@ -1449,7 +1445,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                     Spacer(Modifier.width(12.dp))
                     BasicTextField(
                         value = query,
-                        onValueChange = { query = it },
+                        onValueChange = { query = it; onQueryChanged(it) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         cursorBrush = SolidColor(palette.accent),
@@ -1462,7 +1458,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                     if (query.isNotEmpty()) {
                         BasicText(
                             "×",
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { query = "" }.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { query = ""; onQueryChanged("") }.padding(horizontal = 7.dp, vertical = 2.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 22.sp)
                         )
                     }
