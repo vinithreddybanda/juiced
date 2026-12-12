@@ -43,7 +43,7 @@ fun LiquidToggle(
     )
 
     Box(
-        modifier.size(64.dp, 40.dp).toggleable(
+        modifier.size(64.dp, 48.dp).toggleable(
             value = selected(),
             role = Role.Switch,
             onValueChange = onSelect
