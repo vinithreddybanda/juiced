@@ -126,7 +126,7 @@ fun LiquidSlider(
                 .height(28.dp)
                 .pointerInput(animationScope, valueRange, isLtr) {
                     detectTapGestures { position ->
-                        val delta = (valueRange.endInclusive - valueRange.start) * (position.x / size.width.coerceAtLeast(1f))
+                        val delta = (valueRange.endInclusive - valueRange.start) * (position.x / size.width.coerceAtLeast(1).toFloat())
                         val targetValue =
                             (if (isLtr) valueRange.start + delta else valueRange.endInclusive - delta)
                                 .coerceIn(valueRange)
