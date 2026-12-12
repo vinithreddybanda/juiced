@@ -573,7 +573,7 @@ private fun LibraryPage(
 
     var section by rememberSaveable { mutableStateOf("Songs") }
     var activePlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
-    val activePlaylistId = playlist.id.toString()s.firstOrNull { it.id.toString() == activePlaylistId }
+    val activePlaylist = playlists.firstOrNull { it.id.toString() == activePlaylistId }
     var playlistTracks by remember { mutableStateOf<List<SongEntity>>(emptyList()) }
     var showCreatePlaylist by rememberSaveable { mutableStateOf(false) }
     var playlistName by rememberSaveable { mutableStateOf("") }
@@ -716,7 +716,7 @@ private fun LibraryPage(
                     } else {
                         playlists.forEach { playlist ->
                             Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { activePlaylist = playlist }
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { activePlaylistId = playlist.id.toString() }
                                     .padding(vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
