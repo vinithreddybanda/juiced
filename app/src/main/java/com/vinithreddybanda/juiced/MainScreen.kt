@@ -89,6 +89,7 @@ fun MainScreen(
     onThemeModeChanged: (ThemeMode) -> Unit
 ) {
     var showAppearance by remember { mutableStateOf(false) }
+    var showNowPlaying by remember { mutableStateOf(false) }
     val activePalette = when (themeMode) {
         ThemeMode.Light -> AccentPalette.MonochromeLight
         ThemeMode.Dark -> AccentPalette.MonochromeDark
@@ -202,7 +203,8 @@ fun MainScreen(
                         onSeek = { value -> playerScope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) } },
                         onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
                         onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
-                        colors = colors
+                        colors = colors,
+                        onOpen = { showNowPlaying = true }
                     )
                     Spacer(Modifier.height(10.dp))
                 }
@@ -220,6 +222,12 @@ fun MainScreen(
                     themeMode = themeMode,
                     onThemeModeChanged = onThemeModeChanged,
                     onDismiss = { showAppearance = false }
+                )
+            }
+            if (showNowPlaying) {
+                NowPlayingOverlay(
+                    palette = activePalette,
+                    onDismiss = { showNowPlaying = false }
                 )
             }
         }
@@ -680,12 +688,13 @@ private fun MiniPlayer(
     onSeek: (Float) -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
-    colors: JuicedColors
+    colors: JuicedColors,
+    onOpen: () -> Unit
 ) {
     val backdrop = LocalJuicedBackdrop.current
     GlassSurface(
         colors = colors,
-        modifier = Modifier.fillMaxWidth().height(96.dp),
+        modifier = Modifier.fillMaxWidth().height(96.dp).clickable(onClick = onOpen),
         radius = 23.dp,
         tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
         contentPadding = 8.dp
@@ -746,6 +755,231 @@ private fun MiniPlayer(
     }
 }
 
+private fun formatPlaybackTime(milliseconds: Long): String {
+    val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L).toInt()
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
+
+@Composable
+private fun NowPlayingOverlay(
+    palette: AccentPalette,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalJuicedColors.current
+    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val nowPlaying by player.nowPlayingState.collectAsState()
+    val controls by player.controlState.collectAsState()
+    val playbackState by player.simpleMediaState.collectAsState()
+    val queue by player.queueData.collectAsState()
+    val currentIndex by player.currentSongIndex.collectAsState()
+    val scope = rememberCoroutineScope()
+    var showQueue by remember { mutableStateOf(false) }
+    val duration = when (val state = playbackState) {
+        is SimpleMediaState.Ready -> state.duration
+        is SimpleMediaState.Loading -> state.duration
+        else -> player.getPlayerDuration()
+    }
+    val position = when (val state = playbackState) {
+        is SimpleMediaState.Progress -> state.progress
+        is SimpleMediaState.Buffering -> state.position
+        else -> player.getProgress()
+    }
+    val progress = if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
+    val track = nowPlaying.mediaItem
+    val title = track.metadata.title ?: "Unknown track"
+    val artist = track.metadata.artist ?: "Unknown artist"
+    val artwork = track.metadata.artworkUri
+    val queueTracks = queue?.data?.listTracks.orEmpty()
+    val backdrop = LocalJuicedBackdrop.current
+
+    Box(
+        Modifier.fillMaxSize().background(colors.background.copy(alpha = .97f))
+    ) {
+        AsyncImage(
+            model = artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = .12f }
+        )
+        Box(Modifier.fillMaxSize().background(colors.background.copy(alpha = .84f)))
+        Column(
+            Modifier.fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassIconButton(IconKind.Home, "Close player", colors, onDismiss)
+                Spacer(Modifier.weight(1f))
+                BasicText(
+                    "NOW PLAYING",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+                )
+                Spacer(Modifier.weight(1f))
+                GlassIconButton(IconKind.Chart, "Queue", colors, { showQueue = !showQueue })
+            }
+            AsyncImage(
+                model = artwork,
+                contentDescription = title,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                    .clip(RoundedCornerShape(24.dp))
+            )
+            Spacer(Modifier.height(28.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    BasicText(
+                        title,
+                        maxLines = 2,
+                        style = TextStyle(color = colors.text, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp)
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    BasicText(
+                        artist,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.secondaryText, fontSize = 15.sp)
+                    )
+                }
+                GlassIconButton(
+                    IconKind.Account,
+                    if (controls.isLiked) "Unlike" else "Like",
+                    colors
+                ) {
+                    scope.launch { player.onPlayerEvent(PlayerEvent.ToggleLike) }
+                }
+            }
+            Spacer(Modifier.height(23.dp))
+            if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                LiquidSlider(
+                    value = { progress },
+                    onValueChange = { value -> scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) } },
+                    valueRange = 0f..1f,
+                    visibilityThreshold = .001f,
+                    backdrop = backdrop,
+                    modifier = Modifier.fillMaxWidth().height(28.dp)
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
+                        .background(colors.secondaryText.copy(alpha = .22f))
+                        .clickable {
+                            scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(.5f)) }
+                        }
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(progress).fillMaxHeight()
+                            .background(palette.accent, CircleShape)
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                BasicText(formatPlaybackTime(position), style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                BasicText(formatPlaybackTime(duration), style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassIconButton(IconKind.Chart, "Shuffle", colors) {
+                    scope.launch { player.onPlayerEvent(PlayerEvent.Shuffle) }
+                }
+                GlassIconButton(IconKind.Library, "Previous track", colors) {
+                    scope.launch { player.onPlayerEvent(PlayerEvent.Previous) }
+                }
+                GlassSurface(
+                    colors = colors,
+                    modifier = Modifier.size(68.dp).clip(CircleShape).clickable {
+                        scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) }
+                    },
+                    radius = 34.dp,
+                    tint = palette.accent.copy(alpha = .14f)
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        BasicText(
+                            if (controls.isPlaying) "Ⅱ" else "▶",
+                            style = TextStyle(color = colors.text, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+                GlassIconButton(IconKind.Library, "Next track", colors) {
+                    scope.launch { player.onPlayerEvent(PlayerEvent.Next) }
+                }
+                GlassIconButton(IconKind.Chart, "Repeat", colors) {
+                    scope.launch { player.onPlayerEvent(PlayerEvent.Repeat) }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+            GlassSurface(
+                colors = colors,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .clickable { showQueue = !showQueue },
+                radius = 18.dp,
+                contentPadding = 16.dp
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        BasicText("Playing next", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                        Spacer(Modifier.height(3.dp))
+                        BasicText(
+                            if (queueTracks.isEmpty()) "Queue is empty" else "${queueTracks.size} tracks in your queue",
+                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
+                        )
+                    }
+                    BasicText(if (showQueue) "⌄" else "›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+                }
+            }
+            if (showQueue) {
+                Spacer(Modifier.height(12.dp))
+                queueTracks.forEachIndexed { index, item ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .clickable { player.playMediaItemInMediaSource(index) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AsyncImage(
+                            model = item.thumbnails?.lastOrNull()?.url,
+                            contentDescription = item.title,
+                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(10.dp))
+                        )
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f)) {
+                            BasicText(
+                                item.title,
+                                maxLines = 1,
+                                style = TextStyle(color = if (index == currentIndex) palette.accent else colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            )
+                            BasicText(
+                                item.artists.orEmpty().joinToString { it.name },
+                                maxLines = 1,
+                                style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
+                            )
+                        }
+                        BasicText(
+                            "×",
+                            modifier = Modifier.clip(CircleShape).clickable { player.removeMediaItem(index) }.padding(9.dp),
+                            style = TextStyle(color = colors.secondaryText, fontSize = 20.sp)
+                        )
+                    }
+                }
+                if (queueTracks.isNotEmpty()) {
+                    BasicText(
+                        "Clear queue",
+                        modifier = Modifier.align(Alignment.End).clickable { player.clearMediaItems() }.padding(12.dp),
+                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    )
+                }
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+@Composable
 @Composable
 private fun AccountPage(
     palette: AccentPalette,
