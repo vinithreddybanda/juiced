@@ -80,10 +80,9 @@ class MainActivity : ComponentActivity() {
 private fun JuicedApp() {
     var showSplash by rememberSaveable { mutableStateOf(true) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var paletteName by rememberSaveable { mutableStateOf(AccentPalette.Dynamic.name) }
-    var themeModeName by rememberSaveable { mutableStateOf(ThemeMode.Song.name) }
-    val palette = AccentPalette.entries.firstOrNull { it.name == paletteName } ?: AccentPalette.Dynamic
-    val themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeName } ?: ThemeMode.Song
+    var themeModeName by rememberSaveable { mutableStateOf(ThemeMode.Dark.name) }
+    val themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeName } ?: ThemeMode.Dark
+    val palette = if (themeMode == ThemeMode.Light) AccentPalette.MonochromeLight else AccentPalette.MonochromeDark
 
     LaunchedEffect(Unit) {
         delay(520)
