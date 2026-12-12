@@ -1173,7 +1173,7 @@ private fun GlassDock(
                         0 -> IconKind.Home
                         1 -> IconKind.Library
                         2 -> IconKind.Search
-                        3 -> IconKind.Chart
+                        3 -> IconKind.Browse
                         else -> IconKind.Account
                     },
                     color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
@@ -1361,7 +1361,7 @@ private fun AppearanceSheet(
     }
 }
 
-private enum class IconKind { Home, Library, Search, Chart, Account, Tune }
+private enum class IconKind { Home, Library, Search, Browse, Chart, Account, Tune }
 
 @Composable
 private fun IconGlyph(kind: IconKind, color: Color, modifier: Modifier = Modifier) {
@@ -1439,6 +1439,23 @@ private fun IconGlyph(kind: IconKind, color: Color, modifier: Modifier = Modifie
                     stroke.width * 1.65f,
                     cap = androidx.compose.ui.graphics.StrokeCap.Round
                 )
+            }
+            IconKind.Browse -> {
+                val tile = s * .27f
+                val gap = s * .10f
+                for (row in 0..1) {
+                    for (column in 0..1) {
+                        drawRoundRect(
+                            color,
+                            Offset(
+                                cx - tile - gap / 2f + column * (tile + gap),
+                                cy - tile - gap / 2f + row * (tile + gap)
+                            ),
+                            androidx.compose.ui.geometry.Size(tile, tile),
+                            androidx.compose.ui.geometry.CornerRadius(s * .07f)
+                        )
+                    }
+                }
             }
             IconKind.Chart -> {
                 drawRoundRect(color, Offset(cx - s * .36f, cy + s * .02f), androidx.compose.ui.geometry.Size(s * .19f, s * .34f), androidx.compose.ui.geometry.CornerRadius(s * .07f))
