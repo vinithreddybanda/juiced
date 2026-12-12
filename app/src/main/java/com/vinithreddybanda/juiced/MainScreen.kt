@@ -1097,6 +1097,25 @@ private fun BrowsePage(
                                                         )
                                                     }
                                                 }
+                                            } else if (item.playlistBrowseId.isRadioQueueId()) {
+                                                val response = playlistRepository.getPlaylistData(item.playlistBrowseId, "Song").first()
+                                                if (response is Resource.Success) {
+                                                    val data = response.data ?: return@launch
+                                                    val playlist = data.first
+                                                    val first = playlist.tracks.firstOrNull() ?: return@launch
+                                                    player.reset()
+                                                    player.setQueueData(
+                                                        QueueData.Data(
+                                                            listTracks = playlist.tracks,
+                                                            firstPlayedTrack = first,
+                                                            playlistId = playlist.id,
+                                                            playlistName = playlist.title,
+                                                            playlistType = PlaylistType.RADIO,
+                                                            continuation = data.second
+                                                        )
+                                                    )
+                                                    player.loadMediaItem(first, Config.RADIO_CLICK, 0)
+                                                }
                                             } else {
                                                 val response = playlistRepository.getFullPlaylistData(item.playlistBrowseId, "Song").first()
                                                 if (response is Resource.Success) {
@@ -1172,6 +1191,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
     var detailAlbums by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
     var detailSingles by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
     var detailPlaylistId by remember { mutableStateOf<String?>(null) }
+    var detailPlaylistContinuation by remember { mutableStateOf<String?>(null) }
     var detailPlaylistType by remember { mutableStateOf(PlaylistType.PLAYLIST) }
     var detailArtistChannelId by remember { mutableStateOf<String?>(null) }
     var detailArtistFollowed by remember { mutableStateOf(false) }
@@ -1236,7 +1256,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
         title: String,
         playlistId: String?,
         playlistType: PlaylistType,
-        index: Int = 0
+        index: Int = 0,
+        continuation: String? = null
     ) {
         if (tracks.isEmpty()) return
         val safeIndex = index.coerceIn(tracks.indices)
@@ -1248,7 +1269,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                 firstPlayedTrack = firstTrack,
                 playlistId = playlistId,
                 playlistName = title,
-                playlistType = playlistType
+                playlistType = playlistType,
+                continuation = continuation
             )
         )
         val clickType = when (playlistType) {
@@ -1308,6 +1330,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             detailAlbums = emptyList()
             detailSingles = emptyList()
             detailPlaylistId = null
+            detailPlaylistContinuation = null
             detailPlaylistType = PlaylistType.ALBUM
             detailArtistChannelId = null
             detailArtistFollowed = false
@@ -1361,6 +1384,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             detailAlbums = emptyList()
             detailSingles = emptyList()
             detailPlaylistId = null
+            detailPlaylistContinuation = null
             detailPlaylistType = PlaylistType.PLAYLIST
             try {
                 val response = artistRepository.getArtistData(artist.browseId).first()
@@ -1538,25 +1562,46 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             detailAlbums = emptyList()
             detailSingles = emptyList()
             detailPlaylistId = null
-            detailPlaylistType = PlaylistType.PLAYLIST
+            detailPlaylistContinuation = null
+            detailPlaylistType = if (playlist.browseId.isRadioQueueId()) PlaylistType.RADIO else PlaylistType.PLAYLIST
             detailArtistChannelId = null
             detailArtistFollowed = false
             try {
-                val response = playlistRepository.getFullPlaylistData(playlist.browseId, "Song").first()
-                if (requestId != detailRequestId) return@launch
-                if (response is Resource.Success) {
-                    val data: PlaylistBrowse? = response.data
-                    if (data != null) {
-                        detailTitle = data.title
-                        detailSubtitle = listOf(data.author.name, data.trackCount.toString() + " songs").filter { it.isNotBlank() }.joinToString(" · ")
-                        detailArtwork = data.thumbnails.lastOrNull()?.url ?: detailArtwork
-                        detailTracks = data.tracks
-                        detailPlaylistId = data.id
-                    } else {
-                        errorMessage = "Playlist details are unavailable."
+                if (playlist.browseId.isRadioQueueId()) {
+                    val response = playlistRepository.getPlaylistData(playlist.browseId, "Song").first()
+                    if (requestId != detailRequestId) return@launch
+                    if (response is Resource.Success) {
+                        val data = response.data?.first
+                        if (data != null) {
+                            detailTitle = data.title
+                            detailSubtitle = listOf(data.author.name, data.trackCount.toString() + " songs").filter { it.isNotBlank() }.joinToString(" · ")
+                            detailArtwork = data.thumbnails.lastOrNull()?.url ?: detailArtwork
+                            detailTracks = data.tracks
+                            detailPlaylistId = data.id
+                            detailPlaylistContinuation = response.data?.second
+                        } else {
+                            errorMessage = "Radio details are unavailable."
+                        }
+                    } else if (response is Resource.Error) {
+                        errorMessage = response.message
                     }
-                } else if (response is Resource.Error) {
-                    errorMessage = response.message
+                } else {
+                    val response = playlistRepository.getFullPlaylistData(playlist.browseId, "Song").first()
+                    if (requestId != detailRequestId) return@launch
+                    if (response is Resource.Success) {
+                        val data = response.data
+                        if (data != null) {
+                            detailTitle = data.title
+                            detailSubtitle = listOf(data.author.name, data.trackCount.toString() + " songs").filter { it.isNotBlank() }.joinToString(" · ")
+                            detailArtwork = data.thumbnails.lastOrNull()?.url ?: detailArtwork
+                            detailTracks = data.tracks
+                            detailPlaylistId = data.id
+                        } else {
+                            errorMessage = "Playlist details are unavailable."
+                        }
+                    } else if (response is Resource.Error) {
+                        errorMessage = response.message
+                    }
                 }
             } catch (exception: kotlinx.coroutines.CancellationException) {
                 throw exception
@@ -1628,7 +1673,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                         detailTracks,
                                         detailTitle.orEmpty(),
                                         detailPlaylistId,
-                                        detailPlaylistType
+                                        detailPlaylistType,
+                                        continuation = detailPlaylistContinuation
                                     )
                                 }
                             },
@@ -1748,7 +1794,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                     detailTitle.orEmpty(),
                                     detailPlaylistId,
                                     detailPlaylistType,
-                                    index
+                                    index,
+                                    detailPlaylistContinuation
                                 )
                             }
                         }.padding(vertical = 8.dp),
