@@ -803,7 +803,7 @@ private fun LibraryPage(
                     BasicText("Followed artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     if (artists.isEmpty()) {
-                        LibraryEmptyState("No followed artists", "Follow artists as you discover music to keep them here.", colors, onSearchClick)
+                        LibraryEmptyState("No followed artists", "Follow artists as you discover music to keep them here.", colors) { onSearchClick("") }
                     } else {
                         artists.forEach { artist ->
                             Row(
@@ -824,7 +824,7 @@ private fun LibraryPage(
                     Spacer(Modifier.height(10.dp))
                     val downloaded = downloadedSongs.orEmpty()
                     if (downloaded.isEmpty()) {
-                        LibraryEmptyState("Nothing downloaded", "Downloads will be available here for offline listening.", colors, onSearchClick)
+                        LibraryEmptyState("Nothing downloaded", "Downloads will be available here for offline listening.", colors) { onSearchClick("") }
                     } else {
                         downloaded.forEach { song ->
                             LibrarySongRow(song, colors, palette) { scope.launch { playSong(song) } }
@@ -1042,7 +1042,7 @@ private fun BrowsePage(
                                             selectedParams = item.params
                                         },
                                     radius = 18.dp,
-                                    tint = Color(item.stripeColor).copy(alpha = if (colors.isDark) .12f else .07f),
+                                    tint = Color(item.stripeColor.toInt()).copy(alpha = if (colors.isDark) .12f else .07f),
                                     contentPadding = 14.dp
                                 ) {
                                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
