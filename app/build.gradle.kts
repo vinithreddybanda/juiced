@@ -38,6 +38,12 @@ android {
         }
     }
 
+    packaging {
+        resources {
+            excludes += "/META-INF/CONTRIBUTORS.md"
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
