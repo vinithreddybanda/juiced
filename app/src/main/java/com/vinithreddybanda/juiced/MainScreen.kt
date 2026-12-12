@@ -1726,7 +1726,7 @@ private fun NowPlayingOverlay(
     val track = nowPlaying.mediaItem
     var seekProgress by remember(track.mediaId) { mutableFloatStateOf(progress) }
     var isSeeking by remember(track.mediaId) { mutableStateOf(false) }
-    LaunchedEffect(progress, isSeeking) {
+    LaunchedEffect(progress) {
         if (!isSeeking) seekProgress = progress
     }
     var audioQualityLabel by remember(track.mediaId) { mutableStateOf<String?>(null) }
