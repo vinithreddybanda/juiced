@@ -1000,6 +1000,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
     val colors = LocalJuicedColors.current
     val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
     val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
+    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
     val albumRepository = remember { GlobalContext.get().get<AlbumRepository>() }
     val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
     val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
@@ -1020,6 +1022,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
     var detailSubtitle by remember { mutableStateOf("") }
     var detailArtwork by remember { mutableStateOf<String?>(null) }
     var detailTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var detailAlbums by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
+    var detailSingles by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
     var detailPlaylistId by remember { mutableStateOf<String?>(null) }
     var detailPlaylistType by remember { mutableStateOf(PlaylistType.PLAYLIST) }
     var detailArtistChannelId by remember { mutableStateOf<String?>(null) }
@@ -1109,19 +1113,38 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
 
     fun openTrackRadio(song: SongsResult, source: List<SongsResult>) {
         val track = song.toTrack()
-        val tracks = source.map { it.toTrack() }
         scope.launch {
-            mediaPlayerHandler.reset()
-            mediaPlayerHandler.setQueueData(
-                QueueData.Data(
-                    listTracks = tracks,
-                    firstPlayedTrack = track,
-                    playlistId = "RDAMVM${track.videoId}",
-                    playlistName = "\"$query\" in search",
-                    playlistType = PlaylistType.RADIO
-                )
-            )
-            mediaPlayerHandler.loadMediaItem(track, Config.SONG_CLICK, tracks.indexOfFirst { it.videoId == track.videoId }.coerceAtLeast(0))
+            val radioId = "RDAMVM${track.videoId}"
+            val endpoint = YouTubeWatchEndpoint(videoId = track.videoId, playlistId = radioId)
+            try {
+                val response = songRepository.getRadioFromEndpoint(endpoint).first()
+                if (response is Resource.Success) {
+                    val data = response.data
+                    val tracks = data?.first.orEmpty()
+                    if (tracks.isNotEmpty()) {
+                        mediaPlayerHandler.reset()
+                        mediaPlayerHandler.setQueueData(
+                            QueueData.Data(
+                                listTracks = tracks,
+                                firstPlayedTrack = tracks.first(),
+                                playlistId = radioId,
+                                playlistName = "${track.title} Radio",
+                                playlistType = PlaylistType.RADIO,
+                                continuation = data?.second
+                            )
+                        )
+                        mediaPlayerHandler.loadMediaItem(tracks.first(), Config.RADIO_CLICK, 0)
+                    } else {
+                        errorMessage = "YouTube Music returned an empty radio."
+                    }
+                } else {
+                    errorMessage = response.message ?: "Could not start song radio."
+                }
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                errorMessage = exception.message ?: "Could not start song radio."
+            }
         }
     }
 
@@ -1134,6 +1157,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             detailSubtitle = album.artists.joinToString { it.name }
             detailArtwork = album.thumbnails.lastOrNull()?.url
             detailTracks = emptyList()
+            detailAlbums = emptyList()
+            detailSingles = emptyList()
             detailPlaylistId = null
             detailPlaylistType = PlaylistType.ALBUM
             detailArtistChannelId = null
@@ -1176,8 +1201,10 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             detailArtistChannelId = artist.browseId
             detailArtistFollowed = false
             detailTracks = emptyList()
+            detailAlbums = emptyList()
+            detailSingles = emptyList()
             detailPlaylistId = null
-            detailPlaylistType = PlaylistType.RADIO
+            detailPlaylistType = PlaylistType.PLAYLIST
             try {
                 val response = artistRepository.getArtistData(artist.browseId).first()
                 if (requestId != detailRequestId) return@launch
@@ -1189,7 +1216,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
                         detailArtistChannelId = data.channelId ?: artist.browseId
                         detailArtistFollowed = artistRepository.getArtistById(detailArtistChannelId!!).first()?.followed == true
-                        detailTracks = data.songs?.results.orEmpty().map { item ->
+
+                        val initialTracks = data.songs?.results.orEmpty().map { item ->
                             val seconds = item.durationSeconds
                             Track(
                                 album = item.album,
@@ -1208,7 +1236,71 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                 resultType = null
                             )
                         }
-                        detailPlaylistId = data.channelId ?: artist.browseId
+                        detailTracks = initialTracks
+
+                        val songsBrowseId = data.songs?.browseId
+                        if (!songsBrowseId.isNullOrBlank()) {
+                            val moreSongs = homeRepository.getBrowsePage(
+                                songsBrowseId,
+                                data.songs.params,
+                                "Song"
+                            ).first()
+                            if (requestId != detailRequestId) return@launch
+                            if (moreSongs is Resource.Success) {
+                                val expanded = moreSongs.data?.contents.orEmpty().mapNotNull { it.toTrackOrNull() }
+                                if (expanded.isNotEmpty()) detailTracks = expanded
+                            }
+                        }
+
+                        val fallbackAlbums = data.albums?.results.orEmpty().map { album ->
+                            HomeContent(
+                                album = null,
+                                artists = null,
+                                description = album.year,
+                                isExplicit = album.isExplicit,
+                                playlistId = null,
+                                browseId = album.browseId,
+                                thumbnails = album.thumbnails,
+                                title = album.title,
+                                videoId = null,
+                                views = null
+                            )
+                        }
+                        val albumBrowseId = data.albums?.browseId?.toString()?.takeIf { it.isNotBlank() }
+                        detailAlbums = fallbackAlbums
+                        if (albumBrowseId != null) {
+                            val albumPage = homeRepository.getBrowsePage(albumBrowseId, data.albums.params, "Song").first()
+                            if (requestId != detailRequestId) return@launch
+                            if (albumPage is Resource.Success) {
+                                val expanded = albumPage.data?.contents.orEmpty().filter { !it.browseId.isNullOrBlank() }
+                                if (expanded.isNotEmpty()) detailAlbums = expanded
+                            }
+                        }
+
+                        val fallbackSingles = data.singles?.results.orEmpty().map { single ->
+                            HomeContent(
+                                album = null,
+                                artists = null,
+                                description = single.year,
+                                isExplicit = null,
+                                playlistId = null,
+                                browseId = single.browseId,
+                                thumbnails = single.thumbnails,
+                                title = single.title,
+                                videoId = null,
+                                views = null
+                            )
+                        }
+                        detailSingles = fallbackSingles
+                        val singlesBrowseId = data.singles?.browseId?.takeIf { it.isNotBlank() }
+                        if (singlesBrowseId != null) {
+                            val singlesPage = homeRepository.getBrowsePage(singlesBrowseId, data.singles.params, "Song").first()
+                            if (requestId != detailRequestId) return@launch
+                            if (singlesPage is Resource.Success) {
+                                val expanded = singlesPage.data?.contents.orEmpty().filter { !it.browseId.isNullOrBlank() }
+                                if (expanded.isNotEmpty()) detailSingles = expanded
+                            }
+                        }
                     } else {
                         errorMessage = "Artist details are unavailable."
                     }
@@ -1225,6 +1317,49 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
         }
     }
 
+    fun openArtistAlbum(item: HomeContent) {
+        val browseId = item.browseId ?: return
+        scope.launch {
+            val requestId = ++detailRequestId
+            detailIsLoading = true
+            errorMessage = null
+            detailTitle = item.title
+            detailSubtitle = item.description.orEmpty()
+            detailArtwork = item.thumbnails.lastOrNull()?.url ?: detailArtwork
+            detailTracks = emptyList()
+            detailAlbums = emptyList()
+            detailSingles = emptyList()
+            detailArtistChannelId = null
+            detailArtistFollowed = false
+            detailPlaylistId = null
+            detailPlaylistType = PlaylistType.ALBUM
+            try {
+                val response = albumRepository.getAlbumData(browseId).first()
+                if (requestId != detailRequestId) return@launch
+                if (response is Resource.Success) {
+                    val data: AlbumBrowse? = response.data
+                    if (data != null) {
+                        detailTitle = data.title
+                        detailSubtitle = listOfNotNull(data.year, data.type, data.artists.joinToString { it.name }).joinToString(" · ")
+                        detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
+                        detailTracks = data.tracks
+                        detailPlaylistId = data.audioPlaylistId
+                    } else {
+                        errorMessage = "Album details are unavailable."
+                    }
+                } else if (response is Resource.Error) {
+                    errorMessage = response.message
+                }
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (requestId == detailRequestId) errorMessage = exception.message ?: "Could not load album."
+            } finally {
+                if (requestId == detailRequestId) detailIsLoading = false
+            }
+        }
+    }
+
     fun openPlaylist(playlist: PlaylistsResult) {
         scope.launch {
             val requestId = ++detailRequestId
@@ -1234,15 +1369,17 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             detailSubtitle = playlist.author
             detailArtwork = playlist.thumbnails.lastOrNull()?.url
             detailTracks = emptyList()
+            detailAlbums = emptyList()
+            detailSingles = emptyList()
             detailPlaylistId = null
             detailPlaylistType = PlaylistType.PLAYLIST
             detailArtistChannelId = null
             detailArtistFollowed = false
             try {
-                val response = playlistRepository.getPlaylistData(playlist.browseId, "Song").first()
+                val response = playlistRepository.getFullPlaylistData(playlist.browseId, "Song").first()
                 if (requestId != detailRequestId) return@launch
                 if (response is Resource.Success) {
-                    val data: PlaylistBrowse? = response.data?.first
+                    val data: PlaylistBrowse? = response.data
                     if (data != null) {
                         detailTitle = data.title
                         detailSubtitle = listOf(data.author.name, data.trackCount.toString() + " songs").filter { it.isNotBlank() }.joinToString(" · ")
@@ -1291,6 +1428,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     detailSubtitle = ""
                     detailArtwork = null
                     detailTracks = emptyList()
+                    detailAlbums = emptyList()
+                    detailSingles = emptyList()
                     detailPlaylistId = null
                     detailArtistChannelId = null
                     detailArtistFollowed = false
@@ -1334,6 +1473,60 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                 }
             }
             Spacer(Modifier.height(18.dp))
+            if (detailArtistChannelId != null && (detailAlbums.isNotEmpty() || detailSingles.isNotEmpty())) {
+                if (detailAlbums.isNotEmpty()) {
+                    BasicText("Albums", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        detailAlbums.forEach { item ->
+                            Column(
+                                Modifier.width(132.dp).clip(RoundedCornerShape(13.dp))
+                                    .clickable { openArtistAlbum(item) }
+                            ) {
+                                AsyncImage(
+                                    model = item.thumbnails.lastOrNull()?.url,
+                                    contentDescription = item.title,
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                                Spacer(Modifier.height(7.dp))
+                                BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
+                                BasicText(item.description.orEmpty(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(19.dp))
+                }
+                if (detailSingles.isNotEmpty()) {
+                    BasicText("Singles & EPs", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        detailSingles.forEach { item ->
+                            Column(
+                                Modifier.width(132.dp).clip(RoundedCornerShape(13.dp))
+                                    .clickable { openArtistAlbum(item) }
+                            ) {
+                                AsyncImage(
+                                    model = item.thumbnails.lastOrNull()?.url,
+                                    contentDescription = item.title,
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                                Spacer(Modifier.height(7.dp))
+                                BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
+                                BasicText(item.description.orEmpty(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(19.dp))
+                }
+            }
             if (detailArtistChannelId != null) {
                 GlassSurface(
                     colors = colors,
