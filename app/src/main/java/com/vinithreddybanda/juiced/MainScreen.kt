@@ -1022,22 +1022,27 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
     var detailArtistChannelId by remember { mutableStateOf<String?>(null) }
     var detailArtistFollowed by remember { mutableStateOf(false) }
     var detailIsLoading by remember { mutableStateOf(false) }
+    var detailRequestId by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(query, category) {
         val term = query.trim()
+        songs = emptyList()
+        artists = emptyList()
+        albums = emptyList()
+        playlists = emptyList()
+        errorMessage = null
+        isLoading = term.length >= 2
         if (term.length < 2) {
             songs = emptyList()
             artists = emptyList()
             albums = emptyList()
             playlists = emptyList()
             isLoading = false
-            errorMessage = null
             return@LaunchedEffect
         }
-        delay(180)
-        isLoading = true
-        errorMessage = null
-        when (category) {
+        try {
+            delay(180)
+            when (category) {
             "Songs" -> searchRepository.getSearchDataSong(term).collect { response ->
                 when (response) {
                     is Resource.Success -> { songs = response.data.orEmpty(); isLoading = false }
@@ -1062,6 +1067,12 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     is Resource.Error -> { playlists = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
                 }
             }
+        } catch (exception: kotlinx.coroutines.CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            errorMessage = exception.message ?: "Search failed. Please try again."
+        } finally {
+            isLoading = false
         }
     }
 
@@ -1112,98 +1123,141 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
 
     fun openAlbum(album: AlbumsResult) {
         scope.launch {
+            val requestId = ++detailRequestId
             detailIsLoading = true
+            errorMessage = null
             detailTitle = album.title
             detailSubtitle = album.artists.joinToString { it.name }
             detailArtwork = album.thumbnails.lastOrNull()?.url
             detailTracks = emptyList()
-            val response = albumRepository.getAlbumData(album.browseId).first()
-            if (response is Resource.Success) {
-                val data: AlbumBrowse? = response.data
-                if (data != null) {
-                    detailTitle = data.title
-                    detailSubtitle = listOfNotNull(data.year, data.type, data.artists.joinToString { it.name }).joinToString(" · ")
-                    detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
-                    detailTracks = data.tracks
-                    detailPlaylistId = data.audioPlaylistId
-                    detailPlaylistType = PlaylistType.ALBUM
+            detailPlaylistId = null
+            detailPlaylistType = PlaylistType.ALBUM
+            detailArtistChannelId = null
+            detailArtistFollowed = false
+            try {
+                val response = albumRepository.getAlbumData(album.browseId).first()
+                if (requestId != detailRequestId) return@launch
+                if (response is Resource.Success) {
+                    val data: AlbumBrowse? = response.data
+                    if (data != null) {
+                        detailTitle = data.title
+                        detailSubtitle = listOfNotNull(data.year, data.type, data.artists.joinToString { it.name }).joinToString(" · ")
+                        detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
+                        detailTracks = data.tracks
+                        detailPlaylistId = data.audioPlaylistId
+                    } else {
+                        errorMessage = "Album details are unavailable."
+                    }
+                } else if (response is Resource.Error) {
+                    errorMessage = response.message
                 }
-            } else if (response is Resource.Error) {
-                errorMessage = response.message
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (requestId == detailRequestId) errorMessage = exception.message ?: "Could not load album."
+            } finally {
+                if (requestId == detailRequestId) detailIsLoading = false
             }
-            detailIsLoading = false
         }
     }
 
     fun openArtist(artist: ArtistsResult) {
         scope.launch {
+            val requestId = ++detailRequestId
             detailIsLoading = true
+            errorMessage = null
             detailTitle = artist.artist
             detailSubtitle = "Artist"
             detailArtwork = artist.thumbnails.lastOrNull()?.url
             detailArtistChannelId = artist.browseId
             detailArtistFollowed = false
             detailTracks = emptyList()
-            val response = artistRepository.getArtistData(artist.browseId).first()
-            if (response is Resource.Success) {
-                val data: ArtistBrowse? = response.data
-                if (data != null) {
-                    detailTitle = data.name
-                    detailSubtitle = data.subscribers ?: "Artist"
-                    detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
-                    detailArtistChannelId = data.channelId ?: artist.browseId
-                    detailArtistFollowed = artistRepository.getArtistById(detailArtistChannelId!!).first()?.followed == true
-                    detailTracks = data.songs?.results.orEmpty().map { item ->
-                        val seconds = item.durationSeconds
-                        Track(
-                            album = item.album,
-                            artists = item.artists,
-                            duration = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
-                            durationSeconds = seconds,
-                            isAvailable = item.isAvailable,
-                            isExplicit = item.isExplicit,
-                            likeStatus = item.likeStatus,
-                            thumbnails = item.thumbnails,
-                            title = item.title,
-                            videoId = item.videoId,
-                            videoType = item.videoType,
-                            category = null,
-                            feedbackTokens = null,
-                            resultType = null
-                        )
+            detailPlaylistId = null
+            detailPlaylistType = PlaylistType.RADIO
+            try {
+                val response = artistRepository.getArtistData(artist.browseId).first()
+                if (requestId != detailRequestId) return@launch
+                if (response is Resource.Success) {
+                    val data: ArtistBrowse? = response.data
+                    if (data != null) {
+                        detailTitle = data.name
+                        detailSubtitle = data.subscribers ?: "Artist"
+                        detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
+                        detailArtistChannelId = data.channelId ?: artist.browseId
+                        detailArtistFollowed = artistRepository.getArtistById(detailArtistChannelId!!).first()?.followed == true
+                        detailTracks = data.songs?.results.orEmpty().map { item ->
+                            val seconds = item.durationSeconds
+                            Track(
+                                album = item.album,
+                                artists = item.artists,
+                                duration = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
+                                durationSeconds = seconds,
+                                isAvailable = item.isAvailable,
+                                isExplicit = item.isExplicit,
+                                likeStatus = item.likeStatus,
+                                thumbnails = item.thumbnails,
+                                title = item.title,
+                                videoId = item.videoId,
+                                videoType = item.videoType,
+                                category = null,
+                                feedbackTokens = null,
+                                resultType = null
+                            )
+                        }
+                        detailPlaylistId = data.channelId ?: artist.browseId
+                    } else {
+                        errorMessage = "Artist details are unavailable."
                     }
-                    detailPlaylistId = data.channelId ?: artist.browseId
-                    detailPlaylistType = PlaylistType.RADIO
+                } else if (response is Resource.Error) {
+                    errorMessage = response.message
                 }
-            } else if (response is Resource.Error) {
-                errorMessage = response.message
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (requestId == detailRequestId) errorMessage = exception.message ?: "Could not load artist."
+            } finally {
+                if (requestId == detailRequestId) detailIsLoading = false
             }
-            detailIsLoading = false
         }
     }
 
     fun openPlaylist(playlist: PlaylistsResult) {
         scope.launch {
+            val requestId = ++detailRequestId
             detailIsLoading = true
+            errorMessage = null
             detailTitle = playlist.title
             detailSubtitle = playlist.author
             detailArtwork = playlist.thumbnails.lastOrNull()?.url
             detailTracks = emptyList()
-            val response = playlistRepository.getPlaylistData(playlist.browseId, "Song").first()
-            if (response is Resource.Success) {
-                val data: PlaylistBrowse? = response.data?.first
-                if (data != null) {
-                    detailTitle = data.title
-                    detailSubtitle = listOf(data.author.name, data.trackCount.toString() + " songs").filter { it.isNotBlank() }.joinToString(" · ")
-                    detailArtwork = data.thumbnails.lastOrNull()?.url ?: detailArtwork
-                    detailTracks = data.tracks
-                    detailPlaylistId = data.id
-                    detailPlaylistType = PlaylistType.PLAYLIST
+            detailPlaylistId = null
+            detailPlaylistType = PlaylistType.PLAYLIST
+            detailArtistChannelId = null
+            detailArtistFollowed = false
+            try {
+                val response = playlistRepository.getPlaylistData(playlist.browseId, "Song").first()
+                if (requestId != detailRequestId) return@launch
+                if (response is Resource.Success) {
+                    val data: PlaylistBrowse? = response.data?.first
+                    if (data != null) {
+                        detailTitle = data.title
+                        detailSubtitle = listOf(data.author.name, data.trackCount.toString() + " songs").filter { it.isNotBlank() }.joinToString(" · ")
+                        detailArtwork = data.thumbnails.lastOrNull()?.url ?: detailArtwork
+                        detailTracks = data.tracks
+                        detailPlaylistId = data.id
+                    } else {
+                        errorMessage = "Playlist details are unavailable."
+                    }
+                } else if (response is Resource.Error) {
+                    errorMessage = response.message
                 }
-            } else if (response is Resource.Error) {
-                errorMessage = response.message
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (requestId == detailRequestId) errorMessage = exception.message ?: "Could not load playlist."
+            } finally {
+                if (requestId == detailRequestId) detailIsLoading = false
             }
-            detailIsLoading = false
         }
     }
 
