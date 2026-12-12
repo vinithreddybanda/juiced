@@ -1389,7 +1389,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         if (!songsBrowseId.isNullOrBlank()) {
                             val moreSongs = homeRepository.getBrowsePage(
                                 songsBrowseId,
-                                data.songs.params,
+                                data.songs?.params,
                                 "Song"
                             ).first()
                             if (requestId != detailRequestId) return@launch
@@ -1416,7 +1416,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         val albumBrowseId = data.albums?.browseId?.toString()?.takeIf { it.isNotBlank() }
                         detailAlbums = fallbackAlbums
                         if (albumBrowseId != null) {
-                            val albumPage = homeRepository.getBrowsePage(albumBrowseId, data.albums.params, "Song").first()
+                            val albumPage = homeRepository.getBrowsePage(albumBrowseId, data.albums?.params, "Song").first()
                             if (requestId != detailRequestId) return@launch
                             if (albumPage is Resource.Success) {
                                 val expanded = albumPage.data?.contents.orEmpty().filter { !it.browseId.isNullOrBlank() }
@@ -1441,7 +1441,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         detailSingles = fallbackSingles
                         val singlesBrowseId = data.singles?.browseId?.takeIf { it.isNotBlank() }
                         if (singlesBrowseId != null) {
-                            val singlesPage = homeRepository.getBrowsePage(singlesBrowseId, data.singles.params, "Song").first()
+                            val singlesPage = homeRepository.getBrowsePage(singlesBrowseId, data.singles?.params, "Song").first()
                             if (requestId != detailRequestId) return@launch
                             if (singlesPage is Resource.Success) {
                                 val expanded = singlesPage.data?.contents.orEmpty().filter { !it.browseId.isNullOrBlank() }
