@@ -31,9 +31,10 @@ fun LiquidToggle(
     selected: () -> Boolean,
     onSelect: (Boolean) -> Unit,
     backdrop: Backdrop,
+    dark: Boolean = isSystemInDarkTheme(),
     modifier: Modifier = Modifier
 ) {
-    val isDark = isSystemInDarkTheme()
+    val isDark = dark
     val accentColor = if (isDark) Color(0xFF30D158) else Color(0xFF34C759)
     val trackColor = if (isDark) Color(0xFF787880).copy(alpha = 0.36f) else Color(0xFF787878).copy(alpha = 0.20f)
     val progress by animateFloatAsState(
