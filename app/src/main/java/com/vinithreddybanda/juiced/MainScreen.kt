@@ -2349,10 +2349,12 @@ private fun SeekTrack(
     accent: Color,
     trackColor: Color,
     onSeek: (Float) -> Unit,
-    onSeekFinished: () -> Unit
+    onSeekFinished: () -> Unit,
+    onSeekCancelled: () -> Unit = {}
 ) {
     val latestOnSeek by rememberUpdatedState(onSeek)
     val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
+    val latestOnSeekCancelled by rememberUpdatedState(onSeekCancelled)
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(32.dp)
             .pointerInput(Unit) {
@@ -2732,6 +2734,10 @@ private fun NowPlayingOverlay(
                     },
                     valueRange = 0f..1f,
                     visibilityThreshold = .001f,
+                    onValueChangeCancelled = {
+                        isSeeking = false
+                        seekProgress = progress
+                    },
                     backdrop = backdrop,
                     dark = colors.isDark,
                     accent = palette.accent,
@@ -2870,6 +2876,10 @@ private fun NowPlayingOverlay(
                     },
                     valueRange = 0f..1f,
                     visibilityThreshold = .001f,
+                    onValueChangeCancelled = {
+                        isVolumeSeeking = false
+                        volumePreview = controls.volume
+                    },
                     backdrop = backdrop,
                     dark = colors.isDark,
                     accent = colors.text,
@@ -2898,6 +2908,10 @@ private fun NowPlayingOverlay(
                                 volumePreview = controls.volume
                             }
                         }
+                    },
+                    onSeekCancelled = {
+                        isVolumeSeeking = false
+                        volumePreview = controls.volume
                     }
                 )
             }
