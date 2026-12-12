@@ -51,6 +51,7 @@ android {
 dependencies {
     val composeBom = platform(libs.compose.bom)
     implementation(composeBom)
+    implementation(platform(libs.koin.bom))
     androidTestImplementation(composeBom)
     implementation(project(":common"))
     implementation(project(":domain"))
