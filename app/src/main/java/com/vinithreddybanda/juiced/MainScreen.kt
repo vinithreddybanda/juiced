@@ -1661,12 +1661,12 @@ private fun SeekTrack(
 ) {
     Box(
         Modifier.fillMaxWidth().height(28.dp)
-            .pointerInput(onSeek) {
+            .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     onSeek((offset.x / size.width).coerceIn(0f, 1f))
                 }
             }
-            .pointerInput(onSeek) {
+            .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
                         onSeek((offset.x / size.width).coerceIn(0f, 1f))
