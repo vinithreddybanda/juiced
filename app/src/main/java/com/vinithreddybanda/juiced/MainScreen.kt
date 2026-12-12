@@ -1325,9 +1325,10 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         if (!data.audioPlaylistId.isNullOrBlank()) {
                             val fullAlbum = playlistRepository.getFullPlaylistData(data.audioPlaylistId, "Song").first()
                             if (requestId != detailRequestId) return@launch
-                            if (fullAlbum is Resource.Success && !fullAlbum.data?.tracks.isNullOrEmpty()) {
-                                detailTracks = fullAlbum.data!!.tracks
-                                detailPlaylistId = fullAlbum.data.id
+                            val fullAlbumData = fullAlbum.data
+                            if (fullAlbum is Resource.Success && fullAlbumData != null && fullAlbumData.tracks.isNotEmpty()) {
+                                detailTracks = fullAlbumData.tracks
+                                detailPlaylistId = fullAlbumData.id
                             }
                         }
                     } else {
@@ -1500,6 +1501,15 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
                         detailTracks = data.tracks
                         detailPlaylistId = data.audioPlaylistId
+                        if (!data.audioPlaylistId.isNullOrBlank()) {
+                            val fullAlbum = playlistRepository.getFullPlaylistData(data.audioPlaylistId, "Song").first()
+                            if (requestId != detailRequestId) return@launch
+                            val fullAlbumData = fullAlbum.data
+                            if (fullAlbum is Resource.Success && fullAlbumData != null && fullAlbumData.tracks.isNotEmpty()) {
+                                detailTracks = fullAlbumData.tracks
+                                detailPlaylistId = fullAlbumData.id
+                            }
+                        }
                     } else {
                         errorMessage = "Album details are unavailable."
                     }
