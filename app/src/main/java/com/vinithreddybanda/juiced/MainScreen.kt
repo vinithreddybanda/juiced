@@ -78,6 +78,7 @@ import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.repository.SearchRepository
 import com.maxrave.domain.utils.Resource
 import com.maxrave.domain.utils.toTrack
+import com.maxrave.domain.utils.toSongEntity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.window.Dialog
 import com.maxrave.common.LOCAL_PLAYLIST_ID
