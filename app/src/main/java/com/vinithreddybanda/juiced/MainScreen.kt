@@ -2826,7 +2826,7 @@ private fun AppearanceSheet(
     val colors = LocalJuicedColors.current
     Box(Modifier.fillMaxSize()) {
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .34f))
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .30f))
                 .clickable(onClick = onDismiss)
         )
         var shown by remember { mutableStateOf(false) }
@@ -2835,73 +2835,73 @@ private fun AppearanceSheet(
             visible = shown,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = androidx.compose.animation.slideInVertically(
-                animationSpec = spring(dampingRatio = .86f, stiffness = 360f),
+                animationSpec = spring(dampingRatio = .88f, stiffness = 420f),
                 initialOffsetY = { it }
             ) + fadeIn(tween(180)),
             exit = androidx.compose.animation.slideOutVertically(
-                animationSpec = tween(210),
+                animationSpec = tween(190),
                 targetOffsetY = { it }
-            ) + fadeOut(tween(160))
+            ) + fadeOut(tween(150))
         ) {
             GlassSurface(
                 colors = colors,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-                radius = 32.dp,
-                contentPadding = 24.dp
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp),
+                radius = 30.dp,
+                contentPadding = 21.dp
             ) {
-                Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-                    Box(Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp).clip(CircleShape).background(colors.secondaryText.copy(alpha = .35f)))
-                    Spacer(Modifier.height(22.dp))
-                    BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp))
-                    Spacer(Modifier.height(14.dp))
-                    val backdrop = LocalJuicedBackdrop.current
-                    ThemeMode.entries.filter { it != ThemeMode.Song }.forEach { mode ->
-                        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            LiquidButton(
-                                onClick = { onThemeModeChanged(mode) },
-                                backdrop = backdrop,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                                surfaceColor = if (themeMode == mode) colors.text.copy(alpha = .08f) else Color.Transparent
-                            ) {
-                                BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
-                                if (themeMode == mode) {
-                                    IconGlyph(IconKind.Check, colors.text, Modifier.size(18.dp))
-                                }
-                            }
-                        } else {
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                    .clickable { onThemeModeChanged(mode) }
-                                    .padding(vertical = 13.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
-                                if (themeMode == mode) {
-                                    IconGlyph(IconKind.Check, colors.text, Modifier.size(18.dp))
-                                }
-                            }
-                        }
-                    }
+                Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp)
+                            .clip(CircleShape).background(colors.secondaryText.copy(alpha = .34f))
+                    )
+                    Spacer(Modifier.height(19.dp))
+                    BasicText(
+                        "Appearance",
+                        style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.55).sp)
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    BasicText(
+                        "A quiet, monochrome interface.",
+                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
+                    )
+                    Spacer(Modifier.height(17.dp))
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            BasicText("Song Dynamic", style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
-                            Spacer(Modifier.height(3.dp))
-                            BasicText("Use the current track artwork for the accent.", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
-                        }
-                        IosToggle(
-                            checked = themeMode == ThemeMode.Song,
-                            accent = colors.text,
-                            onCheckedChange = { enabled ->
-                                onThemeModeChanged(if (enabled) ThemeMode.Song else ThemeMode.Dark)
+                        ThemeMode.entries.forEach { mode ->
+                            val selected = themeMode == mode
+                            Box(
+                                Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(19.dp))
+                                    .background(
+                                        if (selected) colors.text.copy(alpha = if (colors.isDark) .14f else .10f)
+                                        else colors.text.copy(alpha = .035f)
+                                    )
+                                    .clickable { onThemeModeChanged(mode) }
+                                    .padding(horizontal = 14.dp, vertical = 13.dp)
+                            ) {
+                                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        BasicText(
+                                            mode.label,
+                                            modifier = Modifier.weight(1f),
+                                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                        )
+                                        if (selected) IconGlyph(IconKind.Check, colors.text, Modifier.size(17.dp))
+                                    }
+                                    BasicText(
+                                        if (mode == ThemeMode.Light) "Soft, bright surfaces" else "Deep, muted surfaces",
+                                        style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .16f)))
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(15.dp))
+                    BasicText(
+                        "MONOCHROME  ·  NO ARTWORK-BASED ACCENTS",
+                        style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.05.sp)
+                    )
                 }
             }
         }
