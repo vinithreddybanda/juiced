@@ -12,12 +12,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kyant.shapes.Capsule
 
 @Composable
 fun RowScope.LiquidBottomTab(
     selected: Boolean,
+    description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
@@ -27,6 +30,7 @@ fun RowScope.LiquidBottomTab(
             .fillMaxHeight()
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(Capsule())
+            .semantics { contentDescription = description }
             .selectable(
                 selected = selected,
                 onClick = onClick,
