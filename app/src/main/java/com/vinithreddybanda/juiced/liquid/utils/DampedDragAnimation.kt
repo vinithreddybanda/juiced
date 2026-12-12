@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.time.Clock
 
 class DampedDragAnimation(
     private val animationScope: CoroutineScope,
@@ -73,10 +72,11 @@ class DampedDragAnimation(
                 release()
             },
             onDragCancel = {
-                onDragStopped()
                 release()
             }
         ) { change, dragAmount ->
+            velocityTracker.addPosition(change.uptimeMillis, change.position)
+            updateVelocity()
             onDrag(size, dragAmount)
         }
     }
@@ -108,7 +108,9 @@ class DampedDragAnimation(
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
         animationScope.launch {
-            launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() } }
+            mutatorMutex.mutate {
+                valueAnimation.snapTo(targetValue)
+            }
         }
     }
 
@@ -127,11 +129,10 @@ class DampedDragAnimation(
     }
 
     private fun updateVelocity() {
-        velocityTracker.addPosition(
-            Clock.System.now().toEpochMilliseconds(),
-            Offset(value, 0f)
-        )
-        val targetVelocity = velocityTracker.calculateVelocity().x / (valueRange.endInclusive - valueRange.start)
-        animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
+        val range = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
+        val targetVelocity = velocityTracker.calculateVelocity().x / range
+        animationScope.launch {
+            velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec)
+        }
     }
 }
