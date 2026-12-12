@@ -1697,7 +1697,6 @@ private fun SeekTrack(
 }
 
 @Composable
-@Composable
 private fun MiniPlayer(
     title: String,
     artist: String,
