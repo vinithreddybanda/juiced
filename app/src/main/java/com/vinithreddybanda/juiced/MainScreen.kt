@@ -90,6 +90,9 @@ import com.maxrave.domain.repository.HomeRepository
 import com.maxrave.domain.repository.LocalPlaylistRepository
 import com.maxrave.domain.repository.SongRepository
 import kotlinx.coroutines.flow.first
+import com.maxrave.domain.data.model.mood.MoodSection
+import com.maxrave.domain.data.model.mood.moodmoments.MoodsMomentObject
+import com.maxrave.domain.repository.PlaylistRepository
 import org.koin.core.context.GlobalContext
 
 @Composable
@@ -932,85 +935,196 @@ private fun BrowsePage(
     onSearch: (String) -> Unit
 ) {
     val colors = LocalJuicedColors.current
-    val moods = listOf(
-        "Focus" to "focus music instrumental",
-        "Chill" to "chill mellow music",
-        "Workout" to "workout high energy music",
-        "Late night" to "late night rnb",
-        "Feel good" to "feel good pop hits",
-        "Electronic" to "electronic dance music"
-    )
-    val genres = listOf(
-        "Indie" to "indie music",
-        "Hip-hop" to "hip hop",
-        "R&B" to "rnb",
-        "Rock" to "rock",
-        "Tamil" to "Tamil songs",
-        "Telugu" to "Telugu songs"
-    )
+    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
+    val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
+    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val scope = rememberCoroutineScope()
+    var sections by remember { mutableStateOf<List<MoodSection>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var selectedTitle by remember { mutableStateOf<String?>(null) }
+    var selectedParams by remember { mutableStateOf<String?>(null) }
+    var selectedMood by remember { mutableStateOf<MoodsMomentObject?>(null) }
+    var isLoadingMood by remember { mutableStateOf(false) }
+
+    LaunchedEffect(homeRepository) {
+        homeRepository.getMoodAndMomentsData().collect { response ->
+            when (response) {
+                is Resource.Success -> {
+                    sections = response.data?.sections.orEmpty()
+                    isLoading = false
+                    error = null
+                }
+                is Resource.Error -> {
+                    isLoading = false
+                    error = response.message
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(selectedParams) {
+        val params = selectedParams ?: return@LaunchedEffect
+        isLoadingMood = true
+        selectedMood = null
+        homeRepository.getMoodData(params).collect { response ->
+            when (response) {
+                is Resource.Success -> {
+                    selectedMood = response.data
+                    isLoadingMood = false
+                }
+                is Resource.Error -> {
+                    isLoadingMood = false
+                    error = response.message
+                }
+            }
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
     ) {
-        BasicText(
-            "Browse",
-            style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
-        )
-        Spacer(Modifier.height(6.dp))
-        BasicText(
-            "Find something that fits the moment.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp)
-        )
-        Spacer(Modifier.height(28.dp))
-        BasicText(
-            "Moods",
-            style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-        )
-        Spacer(Modifier.height(13.dp))
-        moods.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { item ->
-                    GlassSurface(
-                        colors = colors,
-                        modifier = Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(19.dp))
-                            .clickable { onSearch(item.second) },
-                        radius = 19.dp,
-                        tint = palette.accent.copy(alpha = .055f),
-                        contentPadding = 15.dp
-                    ) {
-                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                            BasicText(item.first, style = TextStyle(color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                            BasicText("Explore", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (selectedTitle != null) {
+                GlassIconButton(IconKind.Home, "Back to Browse", colors) {
+                    selectedTitle = null
+                    selectedParams = null
+                    selectedMood = null
+                }
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                BasicText(
+                    selectedTitle ?: "Browse",
+                    style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
+                )
+                Spacer(Modifier.height(5.dp))
+                BasicText(
+                    if (selectedTitle == null) "Moods, moments and genres." else "A collection for this sound.",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 13.sp)
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+
+        if (selectedTitle == null) {
+            when {
+                isLoading -> BasicText("Loading music categories…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                sections.isEmpty() -> LibraryEmptyState(
+                    "Browse is unavailable",
+                    error ?: "Music categories could not be loaded right now.",
+                    colors,
+                    onSearch = { onSearch("") }
+                )
+                else -> sections.forEach { section ->
+                    BasicText(
+                        section.title,
+                        style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    section.items.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { item ->
+                                GlassSurface(
+                                    colors = colors,
+                                    modifier = Modifier.weight(1f).height(88.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .clickable {
+                                            selectedTitle = item.title
+                                            selectedParams = item.params
+                                        },
+                                    radius = 18.dp,
+                                    tint = Color(item.stripeColor).copy(alpha = if (colors.isDark) .12f else .07f),
+                                    contentPadding = 14.dp
+                                ) {
+                                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                                        BasicText(
+                                            item.title,
+                                            maxLines = 2,
+                                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
+                                        )
+                                        BasicText("Open collection  ›", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
+                        Spacer(Modifier.height(10.dp))
                     }
+                    Spacer(Modifier.height(20.dp))
                 }
             }
-            Spacer(Modifier.height(10.dp))
-        }
-        Spacer(Modifier.height(20.dp))
-        BasicText(
-            "Genres & sounds",
-            style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-        )
-        Spacer(Modifier.height(13.dp))
-        genres.forEach { item ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
-                    .clickable { onSearch(item.second) }
-                    .padding(vertical = 13.dp, horizontal = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BasicText(item.first, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
-                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+        } else {
+            when {
+                isLoadingMood -> BasicText("Finding this collection…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                selectedMood == null -> LibraryEmptyState(
+                    "Collection unavailable",
+                    error ?: "This category could not be loaded.",
+                    colors,
+                    onSearch = { onSearch(selectedTitle.orEmpty()) }
+                )
+                else -> selectedMood!!.items.forEach { group ->
+                    BasicText(
+                        group.header,
+                        style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        group.contents.forEach { item ->
+                            GlassSurface(
+                                colors = colors,
+                                modifier = Modifier.width(148.dp).clip(RoundedCornerShape(19.dp))
+                                    .clickable {
+                                        scope.launch {
+                                            if (!item.videoId.isNullOrBlank()) {
+                                                onSearch(item.title)
+                                            } else {
+                                                playlistRepository.getPlaylistData(item.playlistBrowseId, "Song").collect { response ->
+                                                    if (response is Resource.Success) {
+                                                        val playlist = response.data?.first ?: return@collect
+                                                        val first = playlist.tracks.firstOrNull() ?: return@collect
+                                                        player.setQueueData(
+                                                            QueueData.Data(
+                                                                listTracks = playlist.tracks,
+                                                                firstPlayedTrack = first,
+                                                                playlistId = playlist.id,
+                                                                playlistName = playlist.title,
+                                                                playlistType = PlaylistType.PLAYLIST
+                                                            )
+                                                        )
+                                                        player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                radius = 19.dp,
+                                contentPadding = 9.dp
+                            ) {
+                                Column {
+                                    AsyncImage(
+                                        model = item.thumbnails?.lastOrNull()?.url,
+                                        contentDescription = item.title,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(13.dp))
+                                    )
+                                    Spacer(Modifier.height(9.dp))
+                                    BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                                    Spacer(Modifier.height(4.dp))
+                                    BasicText(item.subtitle, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .10f)))
         }
-        Spacer(Modifier.height(18.dp))
-        BasicText(
-            "Browse opens live song search for each mood or genre. Recommendations will appear here when a real discovery feed is connected.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
-        )
     }
 }
+
 
 @Composable
 private fun EmptyExperience(
