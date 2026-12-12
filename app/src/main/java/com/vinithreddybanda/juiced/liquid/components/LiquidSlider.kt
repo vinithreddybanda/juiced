@@ -59,7 +59,7 @@ fun LiquidSlider(
     modifier: Modifier = Modifier
 ) {
     val isLightTheme = !dark
-    val accentColor = accent ?: if (isLightTheme) Color(0xFF0088FF) else Color(0xFF0091FF)
+    val accentColor = accent ?: if (isLightTheme) Color(0xFF17181B) else Color(0xFFF5F5F7)
     val trackColor =
         if (isLightTheme) Color(0xFF787878).copy(0.2f)
         else Color(0xFF787880).copy(0.36f)
