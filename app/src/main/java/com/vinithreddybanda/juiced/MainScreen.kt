@@ -1174,7 +1174,10 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
     val albumRepository = remember { GlobalContext.get().get<AlbumRepository>() }
     val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
     val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
+    val localPlaylistRepository = remember { GlobalContext.get().get<LocalPlaylistRepository>() }
+    val localPlaylists by localPlaylistRepository.getAllLocalPlaylists().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
     var query by remember { mutableStateOf(initialQuery) }
     var category by remember { mutableStateOf("Songs") }
@@ -1542,6 +1545,17 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                                         Spacer(Modifier.height(3.dp))
                                         BasicText(song.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                     }
+                                    GlassSurface(
+                                        colors = colors,
+                                        modifier = Modifier.size(36.dp).clip(CircleShape)
+                                            .clickable { songForPlaylist = song },
+                                        radius = 18.dp
+                                    ) {
+                                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                            BasicText("＋", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
+                                        }
+                                    }
+                                    Spacer(Modifier.width(5.dp))
                                     BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 13.sp))
                                 }
                             }
@@ -1604,8 +1618,74 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                 }
             }
         }
+        if (songForPlaylist != null) {
+            Dialog(onDismissRequest = { songForPlaylist = null }) {
+                GlassSurface(
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth(),
+                    radius = 24.dp,
+                    contentPadding = 18.dp
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        BasicText(
+                            "Add to playlist",
+                            style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        BasicText(songForPlaylist?.title ?: "", maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                        Spacer(Modifier.height(13.dp))
+                        if (localPlaylists.isEmpty()) {
+                            BasicText("Create a playlist in Library first.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        } else {
+                            localPlaylists.forEach { playlist ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+                                        .clickable {
+                                            val selectedSong = songForPlaylist ?: return@clickable
+                                            scope.launch {
+                                                localPlaylistRepository.addTrackToLocalPlaylist(
+                                                    id = playlist.id,
+                                                    song = selectedSong.toTrack().toSongEntity(),
+                                                    successMessage = "Added to ${playlist.title}",
+                                                    updatedYtMessage = "Playlist updated",
+                                                    errorMessage = "Could not add track"
+                                                ).collect { }
+                                                songForPlaylist = null
+                                            }
+                                        }
+                                        .padding(vertical = 11.dp, horizontal = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AsyncImage(
+                                        model = playlist.thumbnail,
+                                        contentDescription = playlist.title,
+                                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp))
+                                    )
+                                    Spacer(Modifier.width(11.dp))
+                                    BasicText(
+                                        playlist.title,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    )
+                                    BasicText("＋", style = TextStyle(color = palette.accent, fontSize = 18.sp))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        BasicText(
+                            "Cancel",
+                            modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(10.dp))
+                                .clickable { songForPlaylist = null }.padding(9.dp),
+                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
+
 
 
 @Composable
