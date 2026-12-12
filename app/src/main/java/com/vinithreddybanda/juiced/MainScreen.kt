@@ -2154,27 +2154,23 @@ private fun PlayerActionButton(
     accent: Color,
     onClick: () -> Unit
 ) {
-    GlassSurface(
-        colors = colors,
-        modifier = Modifier.size(48.dp).clip(CircleShape)
+    Box(
+        Modifier.size(48.dp).clip(CircleShape)
             .clickable(onClick = onClick, role = Role.Button)
             .semantics {
                 contentDescription = description
                 stateDescription = if (selected) "On" else "Off"
             },
-        radius = 24.dp,
-        tint = if (selected) accent.copy(alpha = .13f) else Color.Transparent
+        contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            BasicText(
-                symbol,
-                style = TextStyle(
-                    color = if (selected) accent else colors.text,
-                    fontSize = if (symbol.length > 1) 16.sp else 22.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+        BasicText(
+            symbol,
+            style = TextStyle(
+                color = if (selected) accent else colors.text,
+                fontSize = if (symbol.length > 1) 16.sp else 22.sp,
+                fontWeight = FontWeight.Medium
             )
-        }
+        )
     }
 }
 
