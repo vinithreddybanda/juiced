@@ -1104,7 +1104,7 @@ private fun BrowsePage(
 
 
 @Composable
-private fun SearchPage(palette: AccentPalette, initialQuery: String, onQueryChanged: (String) -> Unit) {
+private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (String) -> Unit) {
     val colors = LocalJuicedColors.current
     val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
     val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
@@ -1116,7 +1116,6 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String, onQueryChan
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
-    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var category by remember { mutableStateOf("Songs") }
     var songs by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
     var artists by remember { mutableStateOf<List<ArtistsResult>>(emptyList()) }
@@ -1428,7 +1427,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String, onQueryChan
                 BasicText("Loading tracks…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
             } else {
                 LibraryEmptyState("No tracks available", errorMessage ?: "This catalogue entry did not return any playable tracks.", colors) {
-                    detailTitle?.let { query = it; category = "Songs"; detailTitle = null }
+                    detailTitle?.let { onQueryChanged(it); category = "Songs"; detailTitle = null }
                 }
             }
         } else {
@@ -1458,7 +1457,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String, onQueryChan
                     if (query.isNotEmpty()) {
                         BasicText(
                             "×",
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { query = ""; onQueryChanged("") }.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { onQueryChanged("") }.padding(horizontal = 7.dp, vertical = 2.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 22.sp)
                         )
                     }
