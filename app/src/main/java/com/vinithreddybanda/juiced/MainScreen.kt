@@ -64,11 +64,13 @@ import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTab
 import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTabs
 import com.vinithreddybanda.juiced.liquid.components.LiquidButton
 import com.vinithreddybanda.juiced.liquid.components.LiquidToggle
+import com.vinithreddybanda.juiced.liquid.components.LiquidSlider
 import coil3.compose.AsyncImage
 import com.maxrave.common.Config
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.domain.mediaservice.handler.PlayerEvent
+import com.maxrave.domain.mediaservice.handler.SimpleMediaState
 import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.repository.SearchRepository
@@ -175,13 +177,29 @@ fun MainScreen(
                 val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
                 val nowPlaying by player.nowPlayingState.collectAsState()
                 val controls by player.controlState.collectAsState()
+                val playbackState by player.simpleMediaState.collectAsState()
                 val playerScope = rememberCoroutineScope()
+                val duration = when (val state = playbackState) {
+                    is SimpleMediaState.Ready -> state.duration
+                    is SimpleMediaState.Loading -> state.duration
+                    else -> player.getPlayerDuration()
+                }
+                val position = when (val state = playbackState) {
+                    is SimpleMediaState.Progress -> state.progress
+                    is SimpleMediaState.Buffering -> state.position
+                    else -> player.getProgress()
+                }
+                val playbackProgress = if (duration > 0L) {
+                    (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                } else 0f
                 if (nowPlaying.isNotEmpty()) {
                     MiniPlayer(
                         title = nowPlaying.mediaItem.metadata.title ?: "Unknown track",
                         artist = nowPlaying.mediaItem.metadata.artist ?: "Unknown artist",
                         artwork = nowPlaying.mediaItem.metadata.artworkUri,
                         isPlaying = controls.isPlaying,
+                        progress = playbackProgress,
+                        onSeek = { value -> playerScope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) } },
                         onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
                         onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
                         colors = colors
@@ -519,40 +537,71 @@ private fun MiniPlayer(
     artist: String,
     artwork: String?,
     isPlaying: Boolean,
+    progress: Float,
+    onSeek: (Float) -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     colors: JuicedColors
 ) {
+    val backdrop = LocalJuicedBackdrop.current
     GlassSurface(
         colors = colors,
-        modifier = Modifier.fillMaxWidth().height(68.dp),
+        modifier = Modifier.fillMaxWidth().height(96.dp),
         radius = 23.dp,
         tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
         contentPadding = 8.dp
     ) {
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = artwork,
-                contentDescription = title,
-                modifier = Modifier.size(50.dp).clip(RoundedCornerShape(15.dp))
-            )
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) {
-                BasicText(title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
-                Spacer(Modifier.height(3.dp))
-                BasicText(artist, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
-            }
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onPlayPause),
-                contentAlignment = Alignment.Center
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
+                AsyncImage(
+                    model = artwork,
+                    contentDescription = title,
+                    modifier = Modifier.size(50.dp).clip(RoundedCornerShape(15.dp))
+                )
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                    Spacer(Modifier.height(3.dp))
+                    BasicText(artist, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                }
+                if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    LiquidButton(onClick = onPlayPause, backdrop = backdrop, modifier = Modifier.size(40.dp)) {
+                        BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Medium))
+                    }
+                    LiquidButton(onClick = onNext, backdrop = backdrop, modifier = Modifier.size(36.dp)) {
+                        BasicText("»", style = TextStyle(color = colors.text, fontSize = 21.sp))
+                    }
+                } else {
+                    Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onPlayPause), contentAlignment = Alignment.Center) {
+                        BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
+                    }
+                    Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onNext), contentAlignment = Alignment.Center) {
+                        BasicText("»", style = TextStyle(color = colors.text, fontSize = 23.sp))
+                    }
+                }
             }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onNext),
-                contentAlignment = Alignment.Center
-            ) {
-                BasicText("»", style = TextStyle(color = colors.text, fontSize = 23.sp))
+            if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                LiquidSlider(
+                    value = { progress },
+                    onValueChange = onSeek,
+                    valueRange = 0f..1f,
+                    visibilityThreshold = 0.001f,
+                    backdrop = backdrop,
+                    modifier = Modifier.fillMaxWidth().height(24.dp)
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)
+                        .background(colors.secondaryText.copy(alpha = .18f))
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(progress).fillMaxHeight()
+                            .background(colors.text.copy(alpha = .72f), CircleShape)
+                    )
+                }
             }
         }
     }
