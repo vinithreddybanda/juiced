@@ -377,7 +377,7 @@ private fun HomePage(
                     }
                     GlassSurface(
                         colors = colors,
-                        modifier = Modifier.size(46.dp).clip(CircleShape).clickable {
+                        modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
                             scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) }
                         },
                         radius = 24.dp
@@ -427,7 +427,7 @@ private fun HomePage(
                             if (shelf.moreEndpoint != null) {
                                 BasicText(
                                     "See all",
-                                    modifier = Modifier.clickable { onSearchClick(shelf.title) }.padding(6.dp),
+                                    modifier = Modifier.clickable { onSearchClick(shelf.title) }.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(6.dp),
                                     style = TextStyle(color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 )
                             }
@@ -653,7 +653,7 @@ private fun LibraryPage(
                 listOf("Songs", "Most played", "Playlists", "Albums", "Artists", "Downloaded").forEach { item ->
                     GlassSurface(
                         colors = colors,
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { section = item },
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { section = item }.sizeIn(minHeight = 48.dp),
                         radius = 14.dp,
                         tint = if (section == item) palette.accent.copy(alpha = .16f) else Color.Transparent,
                         contentPadding = 12.dp
@@ -698,7 +698,7 @@ private fun LibraryPage(
                         BasicText("Your playlists", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         BasicText(
                             "＋ Create",
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { showCreatePlaylist = true }.padding(8.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { showCreatePlaylist = true }.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(8.dp),
                             style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         )
                     }
@@ -826,12 +826,12 @@ private fun LibraryPage(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         BasicText(
                             "Cancel",
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { showCreatePlaylist = false }.padding(12.dp),
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { showCreatePlaylist = false }.sizeIn(minHeight = 48.dp).padding(12.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                         )
                         GlassSurface(
                             colors,
-                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).clickable {
+                            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp)).clickable {
                                 val title = playlistName.trim()
                                 if (title.isNotEmpty()) {
                                     scope.launch {
@@ -899,7 +899,7 @@ private fun LibraryEmptyState(
             Spacer(Modifier.height(10.dp))
             BasicText(
                 "Explore music  ›",
-                modifier = Modifier.clickable(onClick = action).padding(vertical = 5.dp),
+                modifier = Modifier.clickable(onClick = action).sizeIn(minHeight = 48.dp).padding(vertical = 5.dp),
                 style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             )
         }
@@ -1462,7 +1462,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                     if (query.isNotEmpty()) {
                         BasicText(
                             "×",
-                            modifier = Modifier.clip(CircleShape).clickable { query = "" }.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { query = "" }.padding(horizontal = 7.dp, vertical = 2.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 22.sp)
                         )
                     }
@@ -1476,7 +1476,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                 listOf("Songs", "Artists", "Albums", "Playlists").forEach { item ->
                     GlassSurface(
                         colors = colors,
-                        modifier = Modifier.clip(RoundedCornerShape(13.dp)).clickable { category = item },
+                        modifier = Modifier.clip(RoundedCornerShape(13.dp)).clickable { category = item }.sizeIn(minHeight = 48.dp),
                         radius = 13.dp,
                         tint = if (category == item) palette.accent.copy(alpha = .14f) else Color.Transparent,
                         contentPadding = 11.dp
@@ -1514,7 +1514,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                                     }
                                     GlassSurface(
                                         colors = colors,
-                                        modifier = Modifier.size(44.dp).clip(CircleShape)
+                                        modifier = Modifier.size(48.dp).clip(CircleShape)
                                             .clickable { songForPlaylist = song },
                                         radius = 18.dp
                                     ) {
@@ -1642,7 +1642,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                         Spacer(Modifier.height(10.dp))
                         BasicText(
                             "Cancel",
-                            modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(10.dp))
+                            modifier = Modifier.align(Alignment.End).sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(10.dp))
                                 .clickable { songForPlaylist = null }.padding(9.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         )
@@ -1991,7 +1991,7 @@ private fun NowPlayingOverlay(
                         )
                         BasicText(
                             "×",
-                            modifier = Modifier.clip(CircleShape).clickable { player.removeMediaItem(index) }.padding(9.dp),
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { player.removeMediaItem(index) }.padding(9.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 20.sp)
                         )
                     }
@@ -1999,7 +1999,7 @@ private fun NowPlayingOverlay(
                 if (queueTracks.isNotEmpty()) {
                     BasicText(
                         "Clear queue",
-                        modifier = Modifier.align(Alignment.End).clickable { player.clearMediaItems() }.padding(12.dp),
+                        modifier = Modifier.align(Alignment.End).clickable { player.clearMediaItems() }.sizeIn(minHeight = 48.dp).padding(12.dp),
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     )
                 }
