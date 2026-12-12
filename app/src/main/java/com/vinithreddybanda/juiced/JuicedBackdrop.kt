@@ -11,15 +11,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.unit.dp
-import com.vinithreddybanda.juiced.backdrop.backdrops.LayerBackdrop
-import com.vinithreddybanda.juiced.backdrop.backdrops.rememberLayerBackdrop
-import com.vinithreddybanda.juiced.backdrop.drawBackdrop
-import com.vinithreddybanda.juiced.backdrop.effects.blur
-import com.vinithreddybanda.juiced.backdrop.effects.lens
-import com.vinithreddybanda.juiced.backdrop.effects.vibrancy
-import com.vinithreddybanda.juiced.backdrop.highlight.Highlight
-import com.vinithreddybanda.juiced.backdrop.shadow.InnerShadow
-import com.vinithreddybanda.juiced.backdrop.shadow.Shadow
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
 
 val LocalJuicedBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
@@ -37,7 +37,6 @@ fun Modifier.juicedGlass(
     blurRadius: Float = 4f,
     lensAmount: Float = 0.78f,
     chromaticAberration: Boolean = true,
-    chromaticAberrationAmount: Float = 0.18f,
 ): Modifier {
     val base = if (dark) Color(0x331A211E) else Color(0x38FFFFFF)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -58,10 +57,7 @@ fun Modifier.juicedGlass(
                     refractionHeight = 16.dp.toPx(),
                     refractionAmount = lensAmount * 32.dp.toPx(),
                     depthEffect = true,
-                    chromaticAberration = chromaticAberration,
-                    chromaticAberrationAmount =
-                        if (chromaticAberration) chromaticAberrationAmount.coerceIn(0f, 1f)
-                        else 0f,
+                    chromaticAberration = chromaticAberration
                 )
             }
         },
@@ -94,7 +90,5 @@ fun Modifier.juicedGlass(
                 drawOutline(outline, tint.copy(alpha = tint.alpha.coerceIn(0f, 0.16f)))
             }
         },
-        // Full-resolution sampling matters for crisp refraction and highlights.
-        backdropScale = 1f,
     )
 }
