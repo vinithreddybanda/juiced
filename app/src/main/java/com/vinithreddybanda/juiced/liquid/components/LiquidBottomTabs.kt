@@ -3,9 +3,7 @@ package com.vinithreddybanda.juiced.liquid.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -25,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -56,33 +55,60 @@ fun LiquidBottomTabs(
     val containerColor = if (isDark) Color(0x99121214) else Color(0x99FAFAFC)
     val puckColor = if (isDark) Color(0x2EFFFFFF) else Color(0x33000000)
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val density = LocalDensity.current
+    val edgePaddingPx = with(density) { 4.dp.toPx() }
+    val selectedIndex = selectedTabIndex().coerceIn(0, tabsCount - 1)
+
+    var dragPosition by remember(tabsCount) { mutableFloatStateOf(selectedIndex.toFloat()) }
+    var isDragging by remember(tabsCount) { mutableStateOf(false) }
+
+    val animatedPosition by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 680f),
+        label = "dock-selection"
+    )
+
+    LaunchedEffect(selectedIndex) {
+        if (!isDragging) dragPosition = selectedIndex.toFloat()
+    }
+
+    val displayedPosition = if (isDragging) dragPosition else animatedPosition
 
     BoxWithConstraints(
-        modifier = modifier.fillMaxWidth().height(64.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .pointerInput(tabsCount, selectedIndex, isLtr) {
+                val widthPx = size.width.toFloat()
+                val tabWidthPx = ((widthPx - edgePaddingPx * 2f) / tabsCount).coerceAtLeast(1f)
+                detectHorizontalDragGestures(
+                    onDragStart = { start ->
+                        isDragging = true
+                        val x = if (isLtr) start.x else widthPx - start.x
+                        dragPosition = ((x - edgePaddingPx) / tabWidthPx)
+                            .coerceIn(0f, (tabsCount - 1).toFloat())
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val x = if (isLtr) change.position.x else widthPx - change.position.x
+                        dragPosition = ((x - edgePaddingPx) / tabWidthPx)
+                            .coerceIn(0f, (tabsCount - 1).toFloat())
+                    },
+                    onDragEnd = {
+                        val destination = dragPosition.roundToInt().coerceIn(0, tabsCount - 1)
+                        isDragging = false
+                        dragPosition = destination.toFloat()
+                        if (destination != selectedIndex) onTabSelected(destination)
+                    },
+                    onDragCancel = {
+                        isDragging = false
+                        dragPosition = selectedIndex.toFloat()
+                    }
+                )
+            },
         contentAlignment = Alignment.CenterStart
     ) {
-        val selectedIndex = selectedTabIndex().coerceIn(0, tabsCount - 1)
         val tabWidth = (maxWidth - 8.dp) / tabsCount
-        val tabWidthPx = with(LocalDensity.current) { tabWidth.toPx() }.coerceAtLeast(1f)
-        var dragPosition by remember(tabsCount) { mutableFloatStateOf(selectedIndex.toFloat()) }
-        var isDragging by remember(tabsCount) { mutableStateOf(false) }
-
-        val animatedPosition by animateFloatAsState(
-            targetValue = selectedIndex.toFloat(),
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
-            label = "dock-selection"
-        )
-
-        LaunchedEffect(selectedIndex) {
-            if (!isDragging) dragPosition = selectedIndex.toFloat()
-        }
-
-        val displayedPosition = if (isDragging) dragPosition else animatedPosition
-        val dragState = rememberDraggableState { delta ->
-            val direction = if (isLtr) 1f else -1f
-            dragPosition = (dragPosition + direction * delta / tabWidthPx)
-                .coerceIn(0f, (tabsCount - 1).toFloat())
-        }
 
         Box(
             Modifier.fillMaxSize().drawBackdrop(
@@ -126,22 +152,7 @@ fun LiquidBottomTabs(
         )
 
         Row(
-            Modifier.fillMaxSize()
-                .padding(horizontal = 4.dp, vertical = 4.dp)
-                .draggable(
-                    state = dragState,
-                    orientation = Orientation.Horizontal,
-                    onDragStarted = {
-                        isDragging = true
-                        dragPosition = animatedPosition
-                    },
-                    onDragStopped = {
-                        val destination = dragPosition.roundToInt().coerceIn(0, tabsCount - 1)
-                        dragPosition = destination.toFloat()
-                        isDragging = false
-                        if (destination != selectedIndex) onTabSelected(destination)
-                    }
-                ),
+            Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
