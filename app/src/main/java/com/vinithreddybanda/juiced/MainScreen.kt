@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -233,7 +234,6 @@ fun MainScreen(
                         isPlaying = controls.isPlaying,
                         progress = playbackProgress,
                         onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
-                        onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
                         colors = colors,
                         onOpen = { showNowPlaying = true }
                     )
@@ -308,8 +308,6 @@ private fun HomePage(
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
-    val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
-    val controls by player.controlState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -341,85 +339,15 @@ private fun HomePage(
                     style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
                 )
                 Spacer(Modifier.height(5.dp))
-                BasicText(
-                    "A little more of what you love.",
-                    style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 20.sp)
-                )
             }
         }
         Spacer(Modifier.height(24.dp))
 
-        if (nowPlaying.isNotEmpty()) {
-            GlassSurface(
-                colors = colors,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(onClick = onOpenPlayer),
-                radius = 24.dp,
-                contentPadding = 12.dp,
-                tint = palette.accent.copy(alpha = if (colors.isDark) .08f else .04f)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(
-                        model = nowPlaying.mediaItem.metadata.artworkUri,
-                        contentDescription = nowPlaying.mediaItem.metadata.title,
-                        modifier = Modifier.size(66.dp).clip(RoundedCornerShape(17.dp))
-                    )
-                    Spacer(Modifier.width(13.dp))
-                    Column(Modifier.weight(1f)) {
-                        BasicText(
-                            "CONTINUE LISTENING",
-                            style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        BasicText(
-                            nowPlaying.mediaItem.metadata.title ?: "Unknown track",
-                            maxLines = 1,
-                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        BasicText(
-                            nowPlaying.mediaItem.metadata.artist ?: "Unknown artist",
-                            maxLines = 1,
-                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
-                        )
-                    }
-                    GlassSurface(
-                        colors = colors,
-                        modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
-                            scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) }
-                        },
-                        radius = 24.dp
-                    ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            BasicText(
-                                if (controls.isPlaying) "Ⅱ" else "▶",
-                                style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(26.dp))
-        }
-
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .clickable { onSearchClick("") }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconGlyph(IconKind.Search, palette.accent, Modifier.size(21.dp))
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                BasicText("Find something to play", style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
-                BasicText("Search songs, artists, albums and playlists", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
-            }
-            BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
-        }
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(12.dp))
 
         when {
             shelves.isNotEmpty() -> {
-                shelves.forEach { shelf ->
+                shelves.take(4).forEach { shelf ->
                     val items = shelf.contents.filterNotNull()
                     if (items.isNotEmpty()) {
                         Row(
@@ -443,7 +371,7 @@ private fun HomePage(
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items.take(12).forEach { item ->
+                            items.take(6).forEach { item ->
                                 val track = item.toTrackOrNull()
                                 GlassSurface(
                                     colors = colors,
@@ -1704,7 +1632,6 @@ private fun MiniPlayer(
     isPlaying: Boolean,
     progress: Float,
     onPlayPause: () -> Unit,
-    onNext: () -> Unit,
     colors: JuicedColors,
     onOpen: () -> Unit
 ) {
@@ -1752,23 +1679,11 @@ private fun MiniPlayer(
                     ) {
                         BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Medium))
                     }
-                    LiquidButton(
-                        onClick = onNext,
-                        backdrop = backdrop,
-                        modifier = Modifier.size(48.dp).semantics { contentDescription = "Next track" }
-                    ) {
-                        BasicText("»", style = TextStyle(color = colors.text, fontSize = 21.sp))
-                    }
                 } else {
                     Box(Modifier.size(48.dp).clip(CircleShape)
                         .clickable(onClick = onPlayPause, role = Role.Button)
                         .semantics { contentDescription = if (isPlaying) "Pause" else "Play" }, contentAlignment = Alignment.Center) {
                         BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
-                    }
-                    Box(Modifier.size(48.dp).clip(CircleShape)
-                        .clickable(onClick = onNext, role = Role.Button)
-                        .semantics { contentDescription = "Next track" }, contentAlignment = Alignment.Center) {
-                        BasicText("»", style = TextStyle(color = colors.text, fontSize = 23.sp))
                     }
                 }
             }
@@ -1803,18 +1718,19 @@ private fun NowPlayingOverlay(
     val queue by player.queueData.collectAsStateWithLifecycle()
     val currentIndex by player.currentSongIndex.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var showQueue by remember { mutableStateOf(false) }
+    var showQueue by rememberSaveable { mutableStateOf(false) }
     val duration = when (val state = playbackState) {
         is SimpleMediaState.Ready -> state.duration
         is SimpleMediaState.Loading -> state.duration
         else -> player.getPlayerDuration()
-    }
-    val position = when (val state = playbackState) {
+    }.coerceAtLeast(0L)
+    val rawPosition = when (val state = playbackState) {
         is SimpleMediaState.Progress -> state.progress
         is SimpleMediaState.Buffering -> state.position
         else -> player.getProgress()
-    }
-    val progress = if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
+    }.coerceAtLeast(0L)
+    val position = if (duration > 0L) rawPosition.coerceAtMost(duration) else rawPosition
+    val progress = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f
     val track = nowPlaying.mediaItem
     val title = track.metadata.title ?: "Unknown track"
     val artist = track.metadata.artist ?: "Unknown artist"
@@ -1822,54 +1738,62 @@ private fun NowPlayingOverlay(
     val queueTracks = queue?.data?.listTracks.orEmpty()
     val backdrop = LocalJuicedBackdrop.current
 
-    Box(
-        Modifier.fillMaxSize().background(colors.background.copy(alpha = .97f))
-    ) {
+    Box(Modifier.fillMaxSize().background(colors.background)) {
         AsyncImage(
             model = artwork,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = .12f }
+            modifier = Modifier.fillMaxSize().blur(42.dp).graphicsLayer { alpha = .30f }
         )
-        Box(Modifier.fillMaxSize().background(colors.background.copy(alpha = .84f)))
+        Box(Modifier.fillMaxSize().background(colors.background.copy(alpha = .76f)))
         Column(
             Modifier.fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 26.dp)
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp),
+                Modifier.fillMaxWidth().height(52.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(IconKind.Home, "Close player", colors, onDismiss)
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape)
+                        .clickable(onClick = onDismiss, role = Role.Button)
+                        .semantics { contentDescription = "Close player" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    BasicText("⌄", style = TextStyle(color = colors.text, fontSize = 25.sp))
+                }
                 Spacer(Modifier.weight(1f))
                 BasicText(
-                    "NOW PLAYING",
-                    style = TextStyle(color = colors.secondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+                    "Now Playing",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 )
                 Spacer(Modifier.weight(1f))
-                PlayerActionButton("≡", "Queue", showQueue, colors, palette.accent) { showQueue = !showQueue }
+                PlayerActionButton("≡", "Queue", showQueue, colors, palette.accent) {
+                    showQueue = !showQueue
+                }
             }
+            Spacer(Modifier.height(12.dp))
             AsyncImage(
                 model = artwork,
                 contentDescription = title,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-                    .clip(RoundedCornerShape(24.dp))
+                modifier = Modifier.fillMaxWidth().heightIn(max = 330.dp).aspectRatio(1f)
+                    .clip(RoundedCornerShape(8.dp))
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(25.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     BasicText(
                         title,
                         maxLines = 2,
-                        style = TextStyle(color = colors.text, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp)
+                        style = TextStyle(color = colors.text, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.6).sp)
                     )
-                    Spacer(Modifier.height(5.dp))
+                    Spacer(Modifier.height(4.dp))
                     BasicText(
                         artist,
                         maxLines = 1,
-                        style = TextStyle(color = colors.secondaryText, fontSize = 15.sp)
+                        style = TextStyle(color = colors.secondaryText, fontSize = 14.sp)
                     )
                 }
                 PlayerActionButton(
@@ -1882,14 +1806,18 @@ private fun NowPlayingOverlay(
                     scope.launch { player.onPlayerEvent(PlayerEvent.ToggleLike) }
                 }
             }
-            Spacer(Modifier.height(23.dp))
+            Spacer(Modifier.height(20.dp))
             if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 LiquidSlider(
                     value = { progress },
-                    onValueChange = { value -> scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) } },
+                    onValueChange = { value ->
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) }
+                    },
                     valueRange = 0f..1f,
                     visibilityThreshold = .001f,
                     backdrop = backdrop,
+                    dark = colors.isDark,
+                    accent = palette.accent,
                     modifier = Modifier.fillMaxWidth().height(28.dp)
                 )
             } else {
@@ -1902,13 +1830,23 @@ private fun NowPlayingOverlay(
                     }
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                BasicText(formatPlaybackTime(position), style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
-                BasicText(formatPlaybackTime(duration), style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
-            }
-            Spacer(Modifier.height(22.dp))
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(top = 1.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BasicText(
+                    formatPlaybackTime(position),
+                    style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
+                )
+                BasicText(
+                    if (duration > 0L) "-${formatPlaybackTime((duration - position).coerceAtLeast(0L))}" else "--:--",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
+                )
+            }
+            Spacer(Modifier.height(19.dp))
+            Row(
+                Modifier.fillMaxWidth().height(68.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1918,20 +1856,20 @@ private fun NowPlayingOverlay(
                 PlayerActionButton("|‹", "Previous track", false, colors, palette.accent) {
                     scope.launch { player.onPlayerEvent(PlayerEvent.Previous) }
                 }
-                GlassSurface(
-                    colors = colors,
-                    modifier = Modifier.size(68.dp).clip(CircleShape)
-                        .clickable(onClick = { scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } }, role = Role.Button)
-                        .semantics { contentDescription = if (controls.isPlaying) "Pause" else "Play" },
-                    radius = 34.dp,
-                    tint = palette.accent.copy(alpha = .14f)
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        BasicText(
-                            if (controls.isPlaying) "Ⅱ" else "▶",
-                            style = TextStyle(color = colors.text, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Box(
+                    Modifier.size(64.dp).clip(CircleShape)
+                        .background(colors.text)
+                        .clickable(
+                            onClick = { scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
+                            role = Role.Button
                         )
-                    }
+                        .semantics { contentDescription = if (controls.isPlaying) "Pause" else "Play" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    BasicText(
+                        if (controls.isPlaying) "Ⅱ" else "▶",
+                        style = TextStyle(color = colors.background, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    )
                 }
                 PlayerActionButton("›|", "Next track", false, colors, palette.accent) {
                     scope.launch { player.onPlayerEvent(PlayerEvent.Next) }
@@ -1950,33 +1888,21 @@ private fun NowPlayingOverlay(
                     scope.launch { player.onPlayerEvent(PlayerEvent.Repeat) }
                 }
             }
-            Spacer(Modifier.height(24.dp))
-            GlassSurface(
-                colors = colors,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .clickable { showQueue = !showQueue },
-                radius = 18.dp,
-                contentPadding = 16.dp
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        BasicText("Playing next", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                        Spacer(Modifier.height(3.dp))
-                        BasicText(
-                            if (queueTracks.isEmpty()) "Queue is empty" else "${queueTracks.size} tracks in your queue",
-                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
-                        )
-                    }
-                    BasicText(if (showQueue) "⌄" else "›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
-                }
-            }
             if (showQueue) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(22.dp))
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BasicText("Up Next", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.weight(1f))
+                    BasicText("${queueTracks.size} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                }
                 val queueRowHeightPx = with(LocalDensity.current) { 64.dp.toPx() }
                 queueTracks.forEachIndexed { index, item ->
                     var dragOffset by remember(item.videoId) { mutableFloatStateOf(0f) }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                             .clickable { player.playMediaItemInMediaSource(index) }
                             .pointerInput(index, queueTracks.size) {
                                 var dragDistance = 0f
@@ -1989,9 +1915,7 @@ private fun NowPlayingOverlay(
                                         val shift = (dragDistance / queueRowHeightPx).roundToInt()
                                         val destination = (index + shift).coerceIn(0, queueTracks.lastIndex)
                                         dragOffset = 0f
-                                        if (destination != index) {
-                                            scope.launch { player.swap(index, destination) }
-                                        }
+                                        if (destination != index) scope.launch { player.swap(index, destination) }
                                     },
                                     onDragCancel = { dragOffset = 0f }
                                 ) { _, dragAmount ->
@@ -2000,20 +1924,20 @@ private fun NowPlayingOverlay(
                                 }
                             }
                             .graphicsLayer { translationY = dragOffset }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AsyncImage(
                             model = item.thumbnails?.lastOrNull()?.url,
                             contentDescription = item.title,
-                            modifier = Modifier.size(46.dp).clip(RoundedCornerShape(10.dp))
+                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(8.dp))
                         )
                         Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f)) {
                             BasicText(
                                 item.title,
                                 maxLines = 1,
-                                style = TextStyle(color = if (index == currentIndex) palette.accent else colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                style = TextStyle(color = if (index == currentIndex) palette.accent else colors.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                             )
                             BasicText(
                                 item.artists.orEmpty().joinToString { it.name },
@@ -2022,13 +1946,9 @@ private fun NowPlayingOverlay(
                             )
                         }
                         BasicText(
-                            "⠿",
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                            style = TextStyle(color = colors.secondaryText.copy(alpha = .62f), fontSize = 18.sp)
-                        )
-                        BasicText(
                             "×",
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { player.removeMediaItem(index) }.padding(9.dp),
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(CircleShape).clickable { player.removeMediaItem(index) }.padding(9.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 20.sp)
                         )
                     }
@@ -2036,12 +1956,13 @@ private fun NowPlayingOverlay(
                 if (queueTracks.isNotEmpty()) {
                     BasicText(
                         "Clear queue",
-                        modifier = Modifier.align(Alignment.End).clickable { player.clearMediaItems() }.sizeIn(minHeight = 48.dp).padding(12.dp),
+                        modifier = Modifier.align(Alignment.End).clickable { player.clearMediaItems() }
+                            .sizeIn(minHeight = 48.dp).padding(12.dp),
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     )
                 }
             }
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(26.dp))
         }
     }
 }
