@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -1917,20 +1919,29 @@ private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean
     } else {
         val position by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (checked) 1f else 0f,
-            animationSpec = spring(dampingRatio = .82f, stiffness = 620f),
+            animationSpec = spring(dampingRatio = .84f, stiffness = 620f),
             label = "toggle-position"
         )
-        val trackColor = if (checked) accent else LocalJuicedColors.current.secondaryText.copy(alpha = .32f)
+        val colors = LocalJuicedColors.current
+        val trackColor = if (checked) accent else colors.secondaryText.copy(alpha = .30f)
         Box(
-            Modifier.width(51.dp).height(31.dp).clip(CircleShape)
-                .background(trackColor)
-                .clickable { onCheckedChange(!checked) }
-                .padding(2.dp),
+            Modifier.size(64.dp, 40.dp).toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            ),
             contentAlignment = Alignment.CenterStart
         ) {
             Box(
-                Modifier.offset(x = 20.dp * position)
-                    .size(27.dp).clip(CircleShape)
+                Modifier.align(Alignment.Center)
+                    .width(58.dp).height(32.dp)
+                    .clip(CircleShape)
+                    .background(trackColor)
+            )
+            Box(
+                Modifier.offset(x = 2.dp + 22.dp * position)
+                    .size(36.dp, 28.dp)
+                    .clip(CircleShape)
                     .background(Color.White)
                     .graphicsLayer {
                         shadowElevation = 2.5.dp.toPx()
@@ -1939,7 +1950,6 @@ private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean
                     }
             )
         }
-    }
 }
 
 @Composable
