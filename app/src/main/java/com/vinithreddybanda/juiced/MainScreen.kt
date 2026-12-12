@@ -1234,13 +1234,14 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
     suspend fun playTrackList(
         tracks: List<Track>,
         title: String,
-        playlistId: String,
+        playlistId: String?,
         playlistType: PlaylistType,
         index: Int = 0
     ) {
         if (tracks.isEmpty()) return
         val safeIndex = index.coerceIn(tracks.indices)
         val firstTrack = tracks[safeIndex]
+        mediaPlayerHandler.reset()
         mediaPlayerHandler.setQueueData(
             QueueData.Data(
                 listTracks = tracks,
@@ -1321,6 +1322,14 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                         detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
                         detailTracks = data.tracks
                         detailPlaylistId = data.audioPlaylistId
+                        if (!data.audioPlaylistId.isNullOrBlank()) {
+                            val fullAlbum = playlistRepository.getFullPlaylistData(data.audioPlaylistId, "Song").first()
+                            if (requestId != detailRequestId) return@launch
+                            if (fullAlbum is Resource.Success && !fullAlbum.data?.tracks.isNullOrEmpty()) {
+                                detailTracks = fullAlbum.data!!.tracks
+                                detailPlaylistId = fullAlbum.data.id
+                            }
+                        }
                     } else {
                         errorMessage = "Album details are unavailable."
                     }
@@ -1608,7 +1617,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                     playTrackList(
                                         detailTracks,
                                         detailTitle.orEmpty(),
-                                        detailPlaylistId ?: "RDAMVM${detailTracks.first().videoId}",
+                                        detailPlaylistId,
                                         detailPlaylistType
                                     )
                                 }
@@ -1711,7 +1720,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     BasicText(
-                        if (detailArtistChannelId != null) "Top songs" else "Tracks",
+                        if (detailArtistChannelId != null) "Songs" else "Tracks",
                         style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     )
                     Spacer(Modifier.weight(1f))
@@ -1727,7 +1736,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                 playTrackList(
                                     detailTracks,
                                     detailTitle.orEmpty(),
-                                    detailPlaylistId ?: "RDAMVM${track.videoId}",
+                                    detailPlaylistId,
                                     detailPlaylistType,
                                     index
                                 )
