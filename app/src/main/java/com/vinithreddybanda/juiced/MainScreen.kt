@@ -93,6 +93,12 @@ import kotlinx.coroutines.flow.first
 import com.maxrave.domain.data.model.mood.MoodSection
 import com.maxrave.domain.data.model.mood.moodmoments.MoodsMomentObject
 import com.maxrave.domain.repository.PlaylistRepository
+import com.maxrave.domain.data.model.browse.album.AlbumBrowse
+import com.maxrave.domain.data.model.browse.artist.ArtistBrowse
+import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
+import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
+import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
+import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
 import org.koin.core.context.GlobalContext
 
 @Composable
@@ -1163,137 +1169,438 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
     val colors = LocalJuicedColors.current
     val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
     val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val albumRepository = remember { GlobalContext.get().get<AlbumRepository>() }
+    val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
+    val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
     val scope = rememberCoroutineScope()
+
     var query by remember { mutableStateOf(initialQuery) }
-    var results by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
+    var category by remember { mutableStateOf("Songs") }
+    var songs by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
+    var artists by remember { mutableStateOf<List<ArtistsResult>>(emptyList()) }
+    var albums by remember { mutableStateOf<List<AlbumsResult>>(emptyList()) }
+    var playlists by remember { mutableStateOf<List<PlaylistsResult>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    var detailTitle by remember { mutableStateOf<String?>(null) }
+    var detailSubtitle by remember { mutableStateOf("") }
+    var detailArtwork by remember { mutableStateOf<String?>(null) }
+    var detailTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var detailPlaylistId by remember { mutableStateOf<String?>(null) }
+    var detailPlaylistType by remember { mutableStateOf(PlaylistType.PLAYLIST) }
+    var detailIsLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialQuery) {
         if (initialQuery.isNotBlank()) query = initialQuery
     }
 
-    LaunchedEffect(query) {
+    LaunchedEffect(query, category) {
         val term = query.trim()
         if (term.length < 2) {
-            results = emptyList()
+            songs = emptyList()
+            artists = emptyList()
+            albums = emptyList()
+            playlists = emptyList()
             isLoading = false
             errorMessage = null
             return@LaunchedEffect
         }
-        delay(400)
+        delay(320)
         isLoading = true
         errorMessage = null
-        searchRepository.getSearchDataSong(term).collect { response ->
-            when (response) {
-                is Resource.Success -> {
-                    results = response.data.orEmpty()
-                    isLoading = false
+        when (category) {
+            "Songs" -> searchRepository.getSearchDataSong(term).collect { response ->
+                when (response) {
+                    is Resource.Success -> { songs = response.data.orEmpty(); isLoading = false }
+                    is Resource.Error -> { songs = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
                 }
-                is Resource.Error -> {
-                    results = response.data.orEmpty()
-                    errorMessage = response.message
-                    isLoading = false
+            }
+            "Artists" -> searchRepository.getSearchDataArtist(term).collect { response ->
+                when (response) {
+                    is Resource.Success -> { artists = response.data.orEmpty(); isLoading = false }
+                    is Resource.Error -> { artists = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
+                }
+            }
+            "Albums" -> searchRepository.getSearchDataAlbum(term).collect { response ->
+                when (response) {
+                    is Resource.Success -> { albums = response.data.orEmpty(); isLoading = false }
+                    is Resource.Error -> { albums = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
+                }
+            }
+            else -> searchRepository.getSearchDataPlaylist(term).collect { response ->
+                when (response) {
+                    is Resource.Success -> { playlists = response.data.orEmpty(); isLoading = false }
+                    is Resource.Error -> { playlists = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
                 }
             }
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 38.dp, bottom = 18.dp)
+    suspend fun playTrackList(
+        tracks: List<Track>,
+        title: String,
+        playlistId: String,
+        playlistType: PlaylistType,
+        index: Int = 0
     ) {
-        BasicText("Find your", style = TextStyle(color = colors.text, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
-        BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
-        Spacer(Modifier.height(26.dp))
-        GlassSurface(
-            colors = colors,
-            modifier = Modifier.fillMaxWidth().height(58.dp),
-            radius = 22.dp
-        ) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconGlyph(IconKind.Search, colors.secondaryText, Modifier.size(19.dp))
-                Spacer(Modifier.width(12.dp))
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    cursorBrush = SolidColor(palette.accent),
-                    textStyle = TextStyle(color = colors.text, fontSize = 15.sp),
-                    decorationBox = { inner ->
-                        if (query.isEmpty()) {
-                            BasicText("Tracks, artists, albums...", style = TextStyle(color = colors.secondaryText, fontSize = 15.sp))
-                        }
-                        inner()
-                    }
+        if (tracks.isEmpty()) return
+        val safeIndex = index.coerceIn(tracks.indices)
+        val firstTrack = tracks[safeIndex]
+        mediaPlayerHandler.setQueueData(
+            QueueData.Data(
+                listTracks = tracks,
+                firstPlayedTrack = firstTrack,
+                playlistId = playlistId,
+                playlistName = title,
+                playlistType = playlistType
+            )
+        )
+        val clickType = if (playlistType == PlaylistType.ALBUM) Config.ALBUM_CLICK else Config.PLAYLIST_CLICK
+        mediaPlayerHandler.loadMediaItem(firstTrack, clickType, safeIndex)
+    }
+
+    fun openTrackRadio(song: SongsResult, source: List<SongsResult>) {
+        val track = song.toTrack()
+        val tracks = source.map { it.toTrack() }
+        scope.launch {
+            mediaPlayerHandler.reset()
+            mediaPlayerHandler.setQueueData(
+                QueueData.Data(
+                    listTracks = tracks,
+                    firstPlayedTrack = track,
+                    playlistId = "RDAMVM${track.videoId}",
+                    playlistName = "\"$query\" in search",
+                    playlistType = PlaylistType.RADIO
                 )
-                if (query.isNotEmpty()) {
-                    BasicText(
-                        "×",
-                        modifier = Modifier.clip(CircleShape).clickable { query = "" }.padding(horizontal = 7.dp, vertical = 2.dp),
-                        style = TextStyle(color = colors.secondaryText, fontSize = 22.sp)
-                    )
+            )
+            mediaPlayerHandler.loadMediaItem(track, Config.SONG_CLICK, tracks.indexOfFirst { it.videoId == track.videoId }.coerceAtLeast(0))
+        }
+    }
+
+    fun openAlbum(album: AlbumsResult) {
+        scope.launch {
+            detailIsLoading = true
+            detailTitle = album.title
+            detailSubtitle = album.artists.joinToString { it.name }
+            detailArtwork = album.thumbnails.lastOrNull()?.url
+            detailTracks = emptyList()
+            val response = albumRepository.getAlbumData(album.browseId).first()
+            if (response is Resource.Success) {
+                val data: AlbumBrowse? = response.data
+                if (data != null) {
+                    detailTitle = data.title
+                    detailSubtitle = listOfNotNull(data.year, data.type, data.artists.joinToString { it.name }).joinToString(" · ")
+                    detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
+                    detailTracks = data.tracks
+                    detailPlaylistId = data.audioPlaylistId
+                    detailPlaylistType = PlaylistType.ALBUM
+                }
+            } else if (response is Resource.Error) {
+                errorMessage = response.message
+            }
+            detailIsLoading = false
+        }
+    }
+
+    fun openArtist(artist: ArtistsResult) {
+        scope.launch {
+            detailIsLoading = true
+            detailTitle = artist.artist
+            detailSubtitle = "Artist"
+            detailArtwork = artist.thumbnails.lastOrNull()?.url
+            detailTracks = emptyList()
+            val response = artistRepository.getArtistData(artist.browseId).first()
+            if (response is Resource.Success) {
+                val data: ArtistBrowse? = response.data
+                if (data != null) {
+                    detailTitle = data.name
+                    detailSubtitle = data.subscribers ?: "Artist"
+                    detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
+                    detailTracks = data.songs?.results.orEmpty().map { item ->
+                        val seconds = item.durationSeconds
+                        Track(
+                            album = item.album,
+                            artists = item.artists,
+                            duration = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
+                            durationSeconds = seconds,
+                            isAvailable = item.isAvailable,
+                            isExplicit = item.isExplicit,
+                            likeStatus = item.likeStatus,
+                            thumbnails = item.thumbnails,
+                            title = item.title,
+                            videoId = item.videoId,
+                            videoType = item.videoType,
+                            category = null,
+                            feedbackTokens = null,
+                            resultType = null
+                        )
+                    }
+                    detailPlaylistId = data.channelId ?: artist.browseId
+                    detailPlaylistType = PlaylistType.RADIO
+                }
+            } else if (response is Resource.Error) {
+                errorMessage = response.message
+            }
+            detailIsLoading = false
+        }
+    }
+
+    fun openPlaylist(playlist: PlaylistsResult) {
+        scope.launch {
+            detailIsLoading = true
+            detailTitle = playlist.title
+            detailSubtitle = playlist.author
+            detailArtwork = playlist.thumbnails.lastOrNull()?.url
+            detailTracks = emptyList()
+            val response = playlistRepository.getPlaylistData(playlist.browseId, "Song").first()
+            if (response is Resource.Success) {
+                val data: PlaylistBrowse? = response.data?.first
+                if (data != null) {
+                    detailTitle = data.title
+                    detailSubtitle = listOf(data.author.name, data.trackCount.toString() + " songs").filter { it.isNotBlank() }.joinToString(" · ")
+                    detailArtwork = data.thumbnails.lastOrNull()?.url ?: detailArtwork
+                    detailTracks = data.tracks
+                    detailPlaylistId = data.id
+                    detailPlaylistType = PlaylistType.PLAYLIST
+                }
+            } else if (response is Resource.Error) {
+                errorMessage = response.message
+            }
+            detailIsLoading = false
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp, bottom = 18.dp)
+    ) {
+        if (detailTitle != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(IconKind.Home, "Back to search", colors) {
+                    detailTitle = null
+                    detailSubtitle = ""
+                    detailArtwork = null
+                    detailTracks = emptyList()
+                    detailPlaylistId = null
+                }
+                Spacer(Modifier.width(12.dp))
+                BasicText(detailTitle ?: "", maxLines = 1, style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold))
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(
+                    model = detailArtwork,
+                    contentDescription = detailTitle,
+                    modifier = Modifier.size(104.dp).clip(RoundedCornerShape(19.dp))
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(detailTitle ?: "", maxLines = 3, style = TextStyle(color = colors.text, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(6.dp))
+                    BasicText(detailSubtitle, maxLines = 2, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 17.sp))
                 }
             }
-        }
-        Spacer(Modifier.height(18.dp))
-        when {
-            isLoading -> BasicText("Searching YouTube Music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-            errorMessage != null && results.isEmpty() -> BasicText(errorMessage ?: "Search failed", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-            query.trim().length < 2 -> BasicText("Search millions of tracks.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-            results.isEmpty() -> BasicText("No tracks found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-        }
-        Spacer(Modifier.height(10.dp))
-        results.take(20).forEach { song ->
+            Spacer(Modifier.height(18.dp))
+            if (detailTracks.isNotEmpty()) {
+                GlassSurface(
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(15.dp))
+                        .clickable {
+                            scope.launch {
+                                playTrackList(
+                                    detailTracks,
+                                    detailTitle.orEmpty(),
+                                    detailPlaylistId ?: "RDAMVM${detailTracks.first().videoId}",
+                                    detailPlaylistType
+                                )
+                            }
+                        },
+                    radius = 15.dp,
+                    tint = palette.accent.copy(alpha = .12f)
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        BasicText("▶  Play all", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                    }
+                }
+                Spacer(Modifier.height(15.dp))
+                detailTracks.forEachIndexed { index, track ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
+                            scope.launch {
+                                playTrackList(
+                                    detailTracks,
+                                    detailTitle.orEmpty(),
+                                    detailPlaylistId ?: "RDAMVM${track.videoId}",
+                                    detailPlaylistType,
+                                    index
+                                )
+                            }
+                        }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AsyncImage(
+                            model = track.thumbnails?.lastOrNull()?.url,
+                            contentDescription = track.title,
+                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(11.dp))
+                        )
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f)) {
+                            BasicText(track.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                            Spacer(Modifier.height(3.dp))
+                            BasicText(track.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                        }
+                        BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 12.sp))
+                    }
+                }
+            } else if (detailIsLoading) {
+                BasicText("Loading tracks…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+            } else {
+                LibraryEmptyState("No tracks available", errorMessage ?: "This catalogue entry did not return any playable tracks.", colors) {
+                    detailTitle?.let { query = it; category = "Songs"; detailTitle = null }
+                }
+            }
+        } else {
+            BasicText("Find your", style = TextStyle(color = colors.text, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
+            BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
+            Spacer(Modifier.height(24.dp))
             GlassSurface(
                 colors = colors,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                    .clickable {
-                        val track = song.toTrack()
-                        val tracks = results.map { it.toTrack() }
-                        scope.launch {
-                            mediaPlayerHandler.reset()
-                            mediaPlayerHandler.setQueueData(
-                                QueueData.Data(
-                                    listTracks = tracks,
-                                    firstPlayedTrack = track,
-                                    playlistId = "RDAMVM${track.videoId}",
-                                    playlistName = "\"$query\" in search",
-                                    playlistType = PlaylistType.RADIO
-                                )
-                            )
-                            mediaPlayerHandler.loadMediaItem(track, Config.SONG_CLICK, tracks.indexOfFirst { it.videoId == track.videoId }.coerceAtLeast(0))
-                        }
-                    },
-                radius = 18.dp,
-                contentPadding = 9.dp
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                radius = 20.dp
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AsyncImage(
-                        model = song.thumbnails?.lastOrNull()?.url,
-                        contentDescription = song.title,
-                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp))
-                    )
+                Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconGlyph(IconKind.Search, colors.secondaryText, Modifier.size(19.dp))
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        cursorBrush = SolidColor(palette.accent),
+                        textStyle = TextStyle(color = colors.text, fontSize = 15.sp),
+                        decorationBox = { inner ->
+                            if (query.isEmpty()) BasicText("Songs, artists, albums or playlists…", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+                            inner()
+                        }
+                    )
+                    if (query.isNotEmpty()) {
                         BasicText(
-                            song.title ?: "Unknown track",
-                            maxLines = 1,
-                            style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        BasicText(
-                            song.artists.orEmpty().joinToString { it.name },
-                            maxLines = 1,
-                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
+                            "×",
+                            modifier = Modifier.clip(CircleShape).clickable { query = "" }.padding(horizontal = 7.dp, vertical = 2.dp),
+                            style = TextStyle(color = colors.secondaryText, fontSize = 22.sp)
                         )
                     }
-                    BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 15.sp))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                listOf("Songs", "Artists", "Albums", "Playlists").forEach { item ->
+                    GlassSurface(
+                        colors = colors,
+                        modifier = Modifier.clip(RoundedCornerShape(13.dp)).clickable { category = item },
+                        radius = 13.dp,
+                        tint = if (category == item) palette.accent.copy(alpha = .14f) else Color.Transparent,
+                        contentPadding = 11.dp
+                    ) {
+                        BasicText(
+                            item,
+                            style = TextStyle(color = if (category == item) colors.text else colors.secondaryText, fontSize = 12.sp, fontWeight = if (category == item) FontWeight.Bold else FontWeight.Medium)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            when {
+                isLoading -> BasicText("Searching YouTube Music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                errorMessage != null && songs.isEmpty() && artists.isEmpty() && albums.isEmpty() && playlists.isEmpty() -> BasicText(errorMessage ?: "Search failed", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                query.trim().length < 2 -> BasicText("Search the catalogue by track, artist, album or playlist.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                else -> when (category) {
+                    "Songs" -> {
+                        if (songs.isEmpty()) BasicText("No songs found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        songs.take(30).forEach { song ->
+                            GlassSurface(
+                                colors = colors,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                                    .clickable { openTrackRadio(song, songs) },
+                                radius = 17.dp,
+                                contentPadding = 9.dp
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    AsyncImage(model = song.thumbnails?.lastOrNull()?.url, contentDescription = song.title, modifier = Modifier.size(50.dp).clip(RoundedCornerShape(11.dp)))
+                                    Spacer(Modifier.width(11.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        BasicText(song.title ?: "Unknown track", maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                        Spacer(Modifier.height(3.dp))
+                                        BasicText(song.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                    }
+                                    BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 13.sp))
+                                }
+                            }
+                        }
+                    }
+                    "Artists" -> {
+                        if (artists.isEmpty()) BasicText("No artists found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        artists.take(30).forEach { artist ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable { openArtist(artist) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(model = artist.thumbnails.lastOrNull()?.url, contentDescription = artist.artist, modifier = Modifier.size(52.dp).clip(CircleShape))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(artist.artist, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                    BasicText("Artist", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                }
+                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+                            }
+                        }
+                    }
+                    "Albums" -> {
+                        if (albums.isEmpty()) BasicText("No albums found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        albums.take(30).forEach { album ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable { openAlbum(album) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(model = album.thumbnails.lastOrNull()?.url, contentDescription = album.title, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(11.dp)))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                    BasicText(listOf(album.artists.joinToString { it.name }, album.year).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                }
+                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+                            }
+                        }
+                    }
+                    else -> {
+                        if (playlists.isEmpty()) BasicText("No playlists found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        playlists.take(30).forEach { playlist ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable { openPlaylist(playlist) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(model = playlist.thumbnails.lastOrNull()?.url, contentDescription = playlist.title, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(11.dp)))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(playlist.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                    BasicText(listOf(playlist.author, playlist.itemCount).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                }
+                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
+
 
 @Composable
 private fun MiniPlayer(
