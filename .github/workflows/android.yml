@@ -28,13 +28,6 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android API 37.1 platform
-        run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" --update
-          "$SDKMANAGER" "platforms;android-37"
-
       - name: Restore persistent debug signing key
         uses: actions/cache@v4
         with:
