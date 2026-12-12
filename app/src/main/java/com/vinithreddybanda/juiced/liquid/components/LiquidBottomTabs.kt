@@ -46,12 +46,13 @@ fun LiquidBottomTabs(
     onTabSelected: (index: Int) -> Unit,
     backdrop: Backdrop,
     tabsCount: Int,
+    dark: Boolean = isSystemInDarkTheme(),
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
     if (tabsCount <= 0) return
 
-    val isDark = isSystemInDarkTheme()
+    val isDark = dark
     val containerColor = if (isDark) Color(0x99121214) else Color(0x99FAFAFC)
     val puckColor = if (isDark) Color(0x2EFFFFFF) else Color(0x33000000)
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
