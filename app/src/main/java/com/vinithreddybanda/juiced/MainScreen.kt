@@ -50,6 +50,9 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -1869,7 +1872,7 @@ private fun NowPlayingOverlay(
                     style = TextStyle(color = colors.secondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
                 )
                 Spacer(Modifier.weight(1f))
-                GlassIconButton(IconKind.Chart, "Queue", colors, { showQueue = !showQueue })
+                PlayerActionButton("≡", "Queue", showQueue, colors, palette.accent) { showQueue = !showQueue }
             }
             AsyncImage(
                 model = artwork,
@@ -1892,10 +1895,12 @@ private fun NowPlayingOverlay(
                         style = TextStyle(color = colors.secondaryText, fontSize = 15.sp)
                     )
                 }
-                GlassIconButton(
-                    IconKind.Account,
+                PlayerActionButton(
+                    if (controls.isLiked) "♥" else "♡",
                     if (controls.isLiked) "Unlike" else "Like",
-                    colors
+                    controls.isLiked,
+                    colors,
+                    palette.accent
                 ) {
                     scope.launch { player.onPlayerEvent(PlayerEvent.ToggleLike) }
                 }
@@ -1934,17 +1939,17 @@ private fun NowPlayingOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(IconKind.Chart, "Shuffle", colors) {
+                PlayerActionButton("⤨", "Shuffle", controls.isShuffle, colors, palette.accent) {
                     scope.launch { player.onPlayerEvent(PlayerEvent.Shuffle) }
                 }
-                GlassIconButton(IconKind.Library, "Previous track", colors) {
+                PlayerActionButton("|‹", "Previous track", false, colors, palette.accent) {
                     scope.launch { player.onPlayerEvent(PlayerEvent.Previous) }
                 }
                 GlassSurface(
                     colors = colors,
-                    modifier = Modifier.size(68.dp).clip(CircleShape).clickable {
-                        scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) }
-                    },
+                    modifier = Modifier.size(68.dp).clip(CircleShape)
+                        .clickable(onClick = { scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } }, role = Role.Button)
+                        .semantics { contentDescription = if (controls.isPlaying) "Pause" else "Play" },
                     radius = 34.dp,
                     tint = palette.accent.copy(alpha = .14f)
                 ) {
@@ -1955,10 +1960,20 @@ private fun NowPlayingOverlay(
                         )
                     }
                 }
-                GlassIconButton(IconKind.Library, "Next track", colors) {
+                PlayerActionButton("›|", "Next track", false, colors, palette.accent) {
                     scope.launch { player.onPlayerEvent(PlayerEvent.Next) }
                 }
-                GlassIconButton(IconKind.Chart, "Repeat", colors) {
+                PlayerActionButton(
+                    when (controls.repeatState) {
+                        RepeatState.One -> "1↻"
+                        RepeatState.All -> "↻"
+                        RepeatState.None -> "↻"
+                    },
+                    "Repeat",
+                    controls.repeatState != RepeatState.None,
+                    colors,
+                    palette.accent
+                ) {
                     scope.launch { player.onPlayerEvent(PlayerEvent.Repeat) }
                 }
             }
@@ -2095,6 +2110,12 @@ private fun GlassDock(
             repeat(4) { index ->
                 LiquidBottomTab(
                     selected = selectedTab == index,
+                    description = when (index) {
+                        0 -> "Home"
+                        1 -> "Library"
+                        2 -> "Search"
+                        else -> "Browse"
+                    },
                     onClick = { onTabSelected(index) }
                 ) {
                     IconGlyph(
@@ -2154,19 +2175,57 @@ private fun GlassIconButton(
         LiquidButton(
             onClick = onClick,
             backdrop = backdrop,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(48.dp).semantics {
+                contentDescription = description
+                role = Role.Button
+            }
         ) {
             IconGlyph(kind, colors.text, Modifier.size(19.dp))
         }
     } else {
         GlassSurface(
             colors = colors,
-            modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick),
+            modifier = Modifier.size(48.dp).clip(CircleShape)
+                .clickable(onClick = onClick, role = Role.Button)
+                .semantics { contentDescription = description },
             radius = 24.dp
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 IconGlyph(kind, colors.text, Modifier.size(19.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun PlayerActionButton(
+    symbol: String,
+    description: String,
+    selected: Boolean,
+    colors: JuicedColors,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    GlassSurface(
+        colors = colors,
+        modifier = Modifier.size(48.dp).clip(CircleShape)
+            .clickable(onClick = onClick, role = Role.Button)
+            .semantics {
+                contentDescription = description
+                stateDescription = if (selected) "On" else "Off"
+            },
+        radius = 24.dp,
+        tint = if (selected) accent.copy(alpha = .13f) else Color.Transparent
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            BasicText(
+                symbol,
+                style = TextStyle(
+                    color = if (selected) accent else colors.text,
+                    fontSize = if (symbol.length > 1) 16.sp else 22.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            )
         }
     }
 }
