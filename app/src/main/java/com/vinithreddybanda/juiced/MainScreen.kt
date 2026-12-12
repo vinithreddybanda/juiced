@@ -1246,7 +1246,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
         )
         val clickType = when (playlistType) {
             PlaylistType.ALBUM -> Config.ALBUM_CLICK
-            PlaylistType.RADIO -> Config.SONG_CLICK
+            PlaylistType.RADIO -> Config.RADIO_CLICK
             else -> Config.PLAYLIST_CLICK
         }
         mediaPlayerHandler.loadMediaItem(firstTrack, clickType, safeIndex)
@@ -2145,6 +2145,7 @@ private fun NowPlayingOverlay(
 ) {
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
     val streamRepository = remember { GlobalContext.get().get<StreamRepository>() }
     val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
     val controls by player.controlState.collectAsStateWithLifecycle()
@@ -2153,6 +2154,11 @@ private fun NowPlayingOverlay(
     val currentIndex by player.currentSongIndex.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var radioLoading by remember { mutableStateOf(false) }
+    var radioError by remember { mutableStateOf<String?>(null) }
+    var volumePreview by remember(track.mediaId) { mutableFloatStateOf(controls.volume) }
+    var isVolumeSeeking by remember(track.mediaId) { mutableStateOf(false) }
+    val displayVolume = if (isVolumeSeeking) volumePreview else controls.volume
     BackHandler(enabled = true) {
         if (showQueue) showQueue = false else onDismiss()
     }
@@ -2206,8 +2212,54 @@ private fun NowPlayingOverlay(
     val queueTracks = queue?.data?.listTracks.orEmpty()
     val backdrop = LocalJuicedBackdrop.current
 
-    BackHandler(enabled = true) {
-        if (showQueue) showQueue = false else onDismiss()
+    LaunchedEffect(controls.volume, isVolumeSeeking) {
+        if (!isVolumeSeeking) volumePreview = controls.volume
+    }
+
+    fun startSongRadio() {
+        val videoId = nowPlaying.track?.videoId
+            ?: nowPlaying.songEntity?.videoId
+            ?: track.mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
+        if (videoId.isBlank()) {
+            radioError = "This track has no YouTube Music video ID."
+            return
+        }
+        scope.launch {
+            radioLoading = true
+            radioError = null
+            try {
+                val endpoint = YouTubeWatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")
+                val response = songRepository.getRadioFromEndpoint(endpoint).first()
+                if (response is Resource.Success) {
+                    val data = response.data
+                    val radioTracks = data?.first.orEmpty()
+                    if (radioTracks.isNotEmpty()) {
+                        player.reset()
+                        player.setQueueData(
+                            QueueData.Data(
+                                listTracks = radioTracks,
+                                firstPlayedTrack = radioTracks.first(),
+                                playlistId = "RDAMVM$videoId",
+                                playlistName = "$title Radio",
+                                playlistType = PlaylistType.RADIO,
+                                continuation = data?.second
+                            )
+                        )
+                        player.loadMediaItem(radioTracks.first(), Config.RADIO_CLICK, 0)
+                    } else {
+                        radioError = "YouTube Music returned no radio tracks."
+                    }
+                } else {
+                    radioError = response.message ?: "Could not start radio."
+                }
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                radioError = exception.message ?: "Could not start radio."
+            } finally {
+                radioLoading = false
+            }
+        }
     }
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
@@ -2242,8 +2294,13 @@ private fun NowPlayingOverlay(
                     style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 )
                 Spacer(Modifier.weight(1f))
-                PlayerActionButton(IconKind.Queue, "Queue", showQueue, colors, palette.accent) {
-                    showQueue = !showQueue
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlayerActionButton(IconKind.Radio, if (radioLoading) "Building radio" else "Start song radio", radioLoading, colors, palette.accent) {
+                        if (!radioLoading) startSongRadio()
+                    }
+                    PlayerActionButton(IconKind.Queue, "Queue", showQueue, colors, palette.accent) {
+                        showQueue = !showQueue
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -2339,6 +2396,19 @@ private fun NowPlayingOverlay(
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
                 )
             }
+            if (radioError != null) {
+                BasicText(
+                    radioError!!,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, textAlign = TextAlign.Center)
+                )
+            } else if (radioLoading) {
+                BasicText(
+                    "Building a YouTube Music radio…",
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, textAlign = TextAlign.Center)
+                )
+            }
             if (audioQualityLabel != null) {
                 BasicText(
                     audioQualityLabel!!,
@@ -2391,6 +2461,55 @@ private fun NowPlayingOverlay(
                     scope.launch { player.onPlayerEvent(PlayerEvent.Repeat) }
                 }
             }
+            Spacer(Modifier.height(15.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BasicText("Volume", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                Spacer(Modifier.weight(1f))
+                BasicText(
+                    "${(displayVolume.coerceIn(0f, 1f) * 100f).roundToInt()}%",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
+                )
+            }
+            Spacer(Modifier.height(5.dp))
+            if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                LiquidSlider(
+                    value = { displayVolume },
+                    onValueChange = { value ->
+                        volumePreview = value
+                        isVolumeSeeking = true
+                    },
+                    onValueChangeFinished = {
+                        val target = volumePreview.coerceIn(0f, 1f)
+                        isVolumeSeeking = false
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateVolume(target)) }
+                    },
+                    valueRange = 0f..1f,
+                    visibilityThreshold = .001f,
+                    backdrop = backdrop,
+                    dark = colors.isDark,
+                    accent = colors.text,
+                    modifier = Modifier.fillMaxWidth().height(26.dp)
+                )
+            } else {
+                SeekTrack(
+                    progress = displayVolume,
+                    accent = colors.text,
+                    trackColor = colors.secondaryText.copy(alpha = .24f),
+                    onSeek = { value ->
+                        volumePreview = value
+                        isVolumeSeeking = true
+                    },
+                    onSeekFinished = {
+                        val target = volumePreview.coerceIn(0f, 1f)
+                        isVolumeSeeking = false
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateVolume(target)) }
+                    }
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             if (showQueue) {
                 Spacer(Modifier.height(22.dp))
                 Row(
@@ -2790,7 +2909,7 @@ private fun AppearanceSheet(
 }
 
 private enum class IconKind {
-    Home, Browse, Search, Library, Tune,
+    Home, Browse, Search, Library, Tune, Radio,
     Heart, HeartFilled, Queue, Shuffle, Previous, Next, Play, Pause,
     Repeat, RepeatOne, ChevronDown, ChevronLeft, ChevronRight, Plus, Check, Close
 }
@@ -2910,6 +3029,11 @@ private fun IconGlyph(
                 drawCircle(color, s * .115f, Offset(cx - s * .12f, cy - s * .25f))
                 drawCircle(color, s * .115f, Offset(cx + s * .19f, cy))
                 drawCircle(color, s * .115f, Offset(cx - s * .22f, cy + s * .25f))
+            }
+            IconKind.Radio -> {
+                drawCircle(color, s * .095f, Offset(cx, cy))
+                drawCircle(color, s * .25f, Offset(cx, cy), style = stroke)
+                drawCircle(color, s * .42f, Offset(cx, cy), style = stroke)
             }
             IconKind.Heart, IconKind.HeartFilled -> {
                 val path = Path().apply {
