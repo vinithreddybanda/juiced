@@ -529,11 +529,6 @@ private fun LibraryPage(
                     activePlaylist?.title ?: "Library",
                     style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
                 )
-                Spacer(Modifier.height(5.dp))
-                BasicText(
-                    if (activePlaylist != null) "${playlistTracks.size} songs" else "Your saved music, in one place.",
-                    style = TextStyle(color = colors.secondaryText, fontSize = 13.sp)
-                )
             }
             if (activePlaylist == null) {
                 GlassIconButton(IconKind.Search, "Find music", colors) { onSearchClick("") }
@@ -897,11 +892,6 @@ private fun BrowsePage(
                 BasicText(
                     selectedTitle ?: "Browse",
                     style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
-                )
-                Spacer(Modifier.height(5.dp))
-                BasicText(
-                    if (selectedTitle == null) "Moods, moments and genres." else "A collection for this sound.",
-                    style = TextStyle(color = colors.secondaryText, fontSize = 13.sp)
                 )
             }
         }
@@ -1354,9 +1344,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                 }
             }
         } else {
-            BasicText("Find your", style = TextStyle(color = colors.text, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
-            BasicText("frequency.", style = TextStyle(color = palette.accent, fontSize = 33.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.8).sp))
-            Spacer(Modifier.height(24.dp))
+            BasicText("Search", style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp))
+            Spacer(Modifier.height(20.dp))
             GlassSurface(
                 colors = colors,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
