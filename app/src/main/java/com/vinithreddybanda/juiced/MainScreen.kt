@@ -2387,6 +2387,8 @@ private fun SeekTrack(
                     if (!cancelled) {
                         if (!dragged) latestOnSeek((lastX / width).coerceIn(0f, 1f))
                         latestOnSeekFinished()
+                    } else {
+                        latestOnSeekCancelled()
                     }
                 }
             },
@@ -2756,7 +2758,20 @@ private fun NowPlayingOverlay(
                         val target = seekProgress.coerceIn(0f, 1f)
                         isSeeking = false
                         pendingSeekProgress = target
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(target * 100f)) }
+                        scope.launch {
+                            try {
+                                player.onPlayerEvent(PlayerEvent.UpdateProgress(target * 100f))
+                            } catch (exception: kotlinx.coroutines.CancellationException) {
+                                throw exception
+                            } catch (exception: Exception) {
+                                pendingSeekProgress = null
+                                seekProgress = progress
+                            }
+                        }
+                    },
+                    onSeekCancelled = {
+                        isSeeking = false
+                        seekProgress = progress
                     }
                 )
             }
