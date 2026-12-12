@@ -1444,7 +1444,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     Spacer(Modifier.width(12.dp))
                     BasicTextField(
                         value = query,
-                        onValueChange = { query = it; onQueryChanged(it) },
+                        onValueChange = onQueryChanged,
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         cursorBrush = SolidColor(palette.accent),
