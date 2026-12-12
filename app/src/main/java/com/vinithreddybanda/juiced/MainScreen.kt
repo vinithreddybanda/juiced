@@ -833,24 +833,51 @@ private fun AppearanceSheet(
                     Spacer(Modifier.height(22.dp))
                     BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp))
                     Spacer(Modifier.height(14.dp))
-                    ThemeMode.entries.forEach { mode ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .clickable { onThemeModeChanged(mode) }
-                                .padding(vertical = 13.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
-                            if (themeMode == mode) {
-                                BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                    val backdrop = LocalJuicedBackdrop.current
+                    ThemeMode.entries.filter { it != ThemeMode.Song }.forEach { mode ->
+                        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            LiquidButton(
+                                onClick = { onThemeModeChanged(mode) },
+                                backdrop = backdrop,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                surfaceColor = if (themeMode == mode) colors.text.copy(alpha = .08f) else Color.Transparent
+                            ) {
+                                BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
+                                if (themeMode == mode) {
+                                    BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                                }
+                            }
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .clickable { onThemeModeChanged(mode) }
+                                    .padding(vertical = 13.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
+                                if (themeMode == mode) {
+                                    BasicText("✓", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                                }
                             }
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    BasicText(
-                        "Song Dynamic uses the current track artwork when a music source is connected.",
-                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
-                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            BasicText("Song Dynamic", style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+                            Spacer(Modifier.height(3.dp))
+                            BasicText("Use the current track artwork for the accent.", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                        }
+                        IosToggle(
+                            checked = themeMode == ThemeMode.Song,
+                            accent = colors.text,
+                            onCheckedChange = { enabled ->
+                                onThemeModeChanged(if (enabled) ThemeMode.Song else ThemeMode.Dark)
+                            }
+                        )
+                    }
                     Spacer(Modifier.height(18.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .16f)))
                     Spacer(Modifier.height(16.dp))
