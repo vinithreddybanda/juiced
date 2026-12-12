@@ -143,8 +143,8 @@ fun MainScreen(
                 modifier = Modifier.weight(1f)
             ) { tab ->
                 when (tab) {
-                    0 -> HomePage(activePalette)
-                    1 -> LibraryPage(activePalette)
+                    0 -> HomePage(activePalette) { onTabSelected(2) }
+                    1 -> LibraryPage(activePalette) { onTabSelected(2) }
                     2 -> SearchPage(activePalette)
                     3 -> ChartsPage(activePalette)
                     else -> AccountPage(activePalette, themeMode, onThemeModeChanged)
@@ -261,46 +261,111 @@ private fun Atmosphere(palette: AccentPalette, darkMode: Boolean) {
 }
 
 @Composable
-private fun HomePage(palette: AccentPalette) {
+private fun HomePage(palette: AccentPalette, onSearchClick: () -> Unit) {
     val colors = LocalJuicedColors.current
-    val scroll = rememberScrollState()
+    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val nowPlaying by player.nowPlayingState.collectAsState()
+    val controls by player.controlState.collectAsState()
+    val scope = rememberCoroutineScope()
+    val title = nowPlaying.mediaItem.metadata.title
+    val artist = nowPlaying.mediaItem.metadata.artist
+    val artwork = nowPlaying.mediaItem.metadata.artworkUri
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 16.dp, bottom = 16.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
     ) {
         BasicText(
-            "A little more",
-            style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2.1).sp)
+            "Listen Now",
+            style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
         )
+        Spacer(Modifier.height(5.dp))
         BasicText(
-            "you in every note.",
-            style = TextStyle(color = palette.accent, fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2.1).sp)
+            "Your music, ready when you are.",
+            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 20.sp)
         )
-        Spacer(Modifier.height(13.dp))
-        BasicText(
-            "Your music. Your mood. Your own frequency.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp)
-        )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(26.dp))
 
-        GlassSurface(
-            colors = colors,
-            modifier = Modifier.fillMaxWidth().height(212.dp),
-            radius = 28.dp,
-            tint = palette.accent.copy(alpha = if (colors.isDark) .055f else .10f)
-        ) {
-            SoundArtwork(palette, colors.isDark, Modifier.fillMaxSize())
+        if (nowPlaying.isNotEmpty() && !title.isNullOrBlank()) {
+            BasicText(
+                "PICK UP WHERE YOU LEFT OFF",
+                style = TextStyle(color = colors.secondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+            )
+            Spacer(Modifier.height(12.dp))
+            GlassSurface(
+                colors = colors,
+                modifier = Modifier.fillMaxWidth(),
+                radius = 25.dp,
+                contentPadding = 12.dp
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AsyncImage(
+                        model = artwork,
+                        contentDescription = title,
+                        modifier = Modifier.size(76.dp).clip(RoundedCornerShape(17.dp))
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        BasicText(title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp))
+                        Spacer(Modifier.height(4.dp))
+                        BasicText(artist ?: "Unknown artist", maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                    }
+                    GlassIconButton(
+                        kind = if (controls.isPlaying) IconKind.Tune else IconKind.Home,
+                        description = if (controls.isPlaying) "Pause" else "Resume",
+                        colors = colors,
+                        onClick = { scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } }
+                    )
+                }
+            }
+        } else {
+            GlassSurface(
+                colors = colors,
+                modifier = Modifier.fillMaxWidth().height(210.dp),
+                radius = 27.dp,
+                tint = palette.accent.copy(alpha = if (colors.isDark) .07f else .06f),
+                contentPadding = 22.dp
+            ) {
+                Column(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        BasicText("A library of your own.", style = TextStyle(color = colors.text, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp))
+                        Spacer(Modifier.height(7.dp))
+                        BasicText("Find a song, artist or album and start building your listening space.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp))
+                    }
+                    LiquidButton(
+                        onClick = onSearchClick,
+                        backdrop = LocalJuicedBackdrop.current,
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        BasicText("Explore music", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                    }
+                }
+            }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(30.dp))
+        BasicText("Made for listening", style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp))
+        Spacer(Modifier.height(7.dp))
         BasicText(
-            "Your sound, your space.",
-            style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-        )
-        Spacer(Modifier.height(8.dp))
-        BasicText(
-            "A quieter place for louder feelings. Your music will find its way here when a source is connected.",
+            "Search for tracks to start a radio session. Your active session will appear here while you listen.",
             style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp)
         )
+        Spacer(Modifier.height(22.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onSearchClick).padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconGlyph(IconKind.Search, palette.accent, Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                BasicText("Find something new", style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+                Spacer(Modifier.height(3.dp))
+                BasicText("Songs, artists and albums", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+            }
+            BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 25.sp))
+        }
     }
 }
 
@@ -345,14 +410,76 @@ private fun SoundArtwork(palette: AccentPalette, darkMode: Boolean, modifier: Mo
 }
 
 @Composable
-private fun LibraryPage(palette: AccentPalette) {
-    EmptyExperience(
-        title = "Your library",
-        subtitle = "The music you keep close, all in one place.",
-        message = "Nothing saved yet",
-        symbol = IconKind.Library,
-        palette = palette
+private fun LibraryPage(palette: AccentPalette, onSearchClick: () -> Unit) {
+    val colors = LocalJuicedColors.current
+    val destinations = listOf(
+        "Playlists" to "Your collections",
+        "Artists" to "Artists you follow",
+        "Albums" to "Full albums",
+        "Songs" to "Your saved tracks",
+        "Downloaded" to "Available offline"
     )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
+    ) {
+        BasicText("Library", style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp))
+        Spacer(Modifier.height(6.dp))
+        BasicText("Everything you choose to keep.", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+        Spacer(Modifier.height(22.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            LiquidButton(
+                onClick = onSearchClick,
+                backdrop = LocalJuicedBackdrop.current,
+                modifier = Modifier.height(42.dp)
+            ) {
+                BasicText("＋ Add music", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        destinations.forEachIndexed { index, destination ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(43.dp).clip(RoundedCornerShape(13.dp)).background(colors.secondaryText.copy(alpha = .10f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconGlyph(
+                        when (index) {
+                            0 -> IconKind.Library
+                            1 -> IconKind.Account
+                            2 -> IconKind.Home
+                            3 -> IconKind.Search
+                            else -> IconKind.Chart
+                        },
+                        palette.accent,
+                        Modifier.size(19.dp)
+                    )
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(destination.first, style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+                    Spacer(Modifier.height(3.dp))
+                    BasicText(destination.second, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                }
+                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+            }
+            if (index != destinations.lastIndex) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .10f)))
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        GlassSurface(colors, Modifier.fillMaxWidth(), radius = 22.dp, contentPadding = 18.dp) {
+            Column {
+                BasicText("Your library is ready", style = TextStyle(color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                Spacer(Modifier.height(6.dp))
+                BasicText("Search and play music to get started. Saved playlists and library management will appear here as their local storage features are connected.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp))
+                Spacer(Modifier.height(13.dp))
+                BasicText("Browse music  ›", modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearchClick).padding(vertical = 7.dp, horizontal = 2.dp), style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+            }
+        }
+    }
 }
 
 @Composable
