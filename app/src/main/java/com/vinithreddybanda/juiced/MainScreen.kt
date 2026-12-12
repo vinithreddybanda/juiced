@@ -1,6 +1,7 @@
 package com.vinithreddybanda.juiced
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -1872,6 +1873,10 @@ private fun NowPlayingOverlay(
     val queueTracks = queue?.data?.listTracks.orEmpty()
     val backdrop = LocalJuicedBackdrop.current
 
+    BackHandler(enabled = true) {
+        if (showQueue) showQueue = false else onDismiss()
+    }
+
     Box(Modifier.fillMaxSize().background(colors.background)) {
         AsyncImage(
             model = artwork,
@@ -2054,7 +2059,7 @@ private fun NowPlayingOverlay(
                     Spacer(Modifier.weight(1f))
                     BasicText("${queueTracks.size} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                 }
-                val queueRowHeightPx = with(LocalDensity.current) { 64.dp.toPx() }
+                val queueRowHeightPx = with(LocalDensity.current) { 56.dp.toPx() }
                 queueTracks.forEachIndexed { index, item ->
                     var dragOffset by remember(item.videoId) { mutableFloatStateOf(0f) }
                     Row(
@@ -2132,6 +2137,7 @@ private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean
             selected = { checked },
             onSelect = onCheckedChange,
             backdrop = backdrop,
+            accent = accent,
             dark = LocalJuicedColors.current.isDark,
             modifier = Modifier
         )
@@ -2186,6 +2192,7 @@ private fun GlassDock(
             onTabSelected = onTabSelected,
             backdrop = backdrop,
             tabsCount = 4,
+            accentColor = palette.accent,
             dark = colors.isDark,
             modifier = Modifier.fillMaxWidth().height(64.dp)
         ) {
