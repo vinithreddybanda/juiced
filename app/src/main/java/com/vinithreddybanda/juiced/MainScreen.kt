@@ -1851,12 +1851,6 @@ private fun NowPlayingOverlay(
             if (kotlin.math.abs(actualMs - targetMs) <= 750L) pendingSeekProgress = null
         }
     }
-    LaunchedEffect(pendingSeekProgress) {
-        if (pendingSeekProgress != null) {
-            delay(4_000)
-            pendingSeekProgress = null
-        }
-    }
     var audioQualityLabel by remember(track.mediaId) { mutableStateOf<String?>(null) }
     val formatMediaId = track.mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
     LaunchedEffect(streamRepository, formatMediaId) {
@@ -1960,7 +1954,14 @@ private fun NowPlayingOverlay(
                         val target = seekProgress.coerceIn(0f, 1f)
                         isSeeking = false
                         pendingSeekProgress = target
-                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(target)) }
+                        scope.launch {
+                            try {
+                                player.onPlayerEvent(PlayerEvent.UpdateProgress(target))
+                            } catch (exception: Exception) {
+                                pendingSeekProgress = null
+                                seekProgress = progress
+                            }
+                        }
                     },
                     valueRange = 0f..1f,
                     visibilityThreshold = .001f,
