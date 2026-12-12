@@ -7,6 +7,7 @@ import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -29,9 +30,15 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import com.maxrave.media3.di.startService as startMusicService
 import androidx.media3.common.util.UnstableApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import com.maxrave.common.QUALITY
+import com.maxrave.domain.manager.DataStoreManager
+import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
     private var serviceBindingRequested = false
+    private var startupJob: Job? = null
     private val musicServiceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             serviceBindingRequested = true
@@ -43,11 +50,18 @@ class MainActivity : ComponentActivity() {
     @OptIn(UnstableApi::class)
     override fun onStart() {
         super.onStart()
-        startMusicService(this, musicServiceConnection)
-        serviceBindingRequested = true
+        startupJob?.cancel()
+        startupJob = lifecycleScope.launch {
+            GlobalContext.get().get<DataStoreManager>()
+                .setQuality(QUALITY.items[2].toString())
+            startMusicService(this@MainActivity, musicServiceConnection)
+            serviceBindingRequested = true
+        }
     }
 
     override fun onStop() {
+        startupJob?.cancel()
+        startupJob = null
         if (serviceBindingRequested) {
             runCatching { unbindService(musicServiceConnection) }
             serviceBindingRequested = false
