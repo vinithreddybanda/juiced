@@ -38,7 +38,7 @@ fun Modifier.juicedGlass(
     lensAmount: Float = 0.78f,
     chromaticAberration: Boolean = true,
 ): Modifier {
-    val base = if (dark) Color(0x331A211E) else Color(0x38FFFFFF)
+    val base = if (dark) Color(0x2DFFFFFF) else Color(0x4AFFFFFF)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         return clip(shape)
             .background(base)
