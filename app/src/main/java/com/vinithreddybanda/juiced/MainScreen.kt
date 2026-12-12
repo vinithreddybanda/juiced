@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -2015,10 +2017,34 @@ private fun NowPlayingOverlay(
             }
             if (showQueue) {
                 Spacer(Modifier.height(12.dp))
+                val queueRowHeightPx = with(LocalDensity.current) { 64.dp.toPx() }
                 queueTracks.forEachIndexed { index, item ->
+                    var dragOffset by remember(item.videoId) { mutableFloatStateOf(0f) }
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                             .clickable { player.playMediaItemInMediaSource(index) }
+                            .pointerInput(index, queueTracks.size) {
+                                var dragDistance = 0f
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        dragDistance = 0f
+                                        dragOffset = 0f
+                                    },
+                                    onDragEnd = {
+                                        val shift = (dragDistance / queueRowHeightPx).roundToInt()
+                                        val destination = (index + shift).coerceIn(0, queueTracks.lastIndex)
+                                        dragOffset = 0f
+                                        if (destination != index) {
+                                            scope.launch { player.swap(index, destination) }
+                                        }
+                                    },
+                                    onDragCancel = { dragOffset = 0f }
+                                ) { _, dragAmount ->
+                                    dragDistance += dragAmount.y
+                                    dragOffset = dragDistance
+                                }
+                            }
+                            .graphicsLayer { translationY = dragOffset }
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2040,6 +2066,11 @@ private fun NowPlayingOverlay(
                                 style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
                             )
                         }
+                        BasicText(
+                            "⠿",
+                            modifier = Modifier.padding(horizontal = 6.dp),
+                            style = TextStyle(color = colors.secondaryText.copy(alpha = .62f), fontSize = 18.sp)
+                        )
                         BasicText(
                             "×",
                             modifier = Modifier.clip(CircleShape).clickable { player.removeMediaItem(index) }.padding(9.dp),
