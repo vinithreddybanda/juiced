@@ -60,6 +60,10 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.roundToInt
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTab
+import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTabs
+import com.vinithreddybanda.juiced.liquid.components.LiquidButton
+import com.vinithreddybanda.juiced.liquid.components.LiquidToggle
 import coil3.compose.AsyncImage
 import com.maxrave.common.Config
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
@@ -602,29 +606,39 @@ private fun AccountPage(
 
 @Composable
 private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean) -> Unit) {
-    val position by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = spring(dampingRatio = .82f, stiffness = 620f),
-        label = "toggle-position"
-    )
-    val trackColor = if (checked) accent else LocalJuicedColors.current.secondaryText.copy(alpha = .32f)
-    Box(
-        Modifier.width(51.dp).height(31.dp).clip(CircleShape)
-            .background(trackColor)
-            .clickable { onCheckedChange(!checked) }
-            .padding(2.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(
-            Modifier.offset(x = 20.dp * position)
-                .size(27.dp).clip(CircleShape)
-                .background(Color.White)
-                .graphicsLayer {
-                    shadowElevation = 2.5.dp.toPx()
-                    shape = CircleShape
-                    clip = true
-                }
+    val backdrop = LocalJuicedBackdrop.current
+    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        LiquidToggle(
+            selected = { checked },
+            onSelect = onCheckedChange,
+            backdrop = backdrop,
+            modifier = Modifier
         )
+    } else {
+        val position by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (checked) 1f else 0f,
+            animationSpec = spring(dampingRatio = .82f, stiffness = 620f),
+            label = "toggle-position"
+        )
+        val trackColor = if (checked) accent else LocalJuicedColors.current.secondaryText.copy(alpha = .32f)
+        Box(
+            Modifier.width(51.dp).height(31.dp).clip(CircleShape)
+                .background(trackColor)
+                .clickable { onCheckedChange(!checked) }
+                .padding(2.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                Modifier.offset(x = 20.dp * position)
+                    .size(27.dp).clip(CircleShape)
+                    .background(Color.White)
+                    .graphicsLayer {
+                        shadowElevation = 2.5.dp.toPx()
+                        shape = CircleShape
+                        clip = true
+                    }
+            )
+        }
     }
 }
 
@@ -635,92 +649,19 @@ private fun GlassDock(
     palette: AccentPalette,
     colors: JuicedColors
 ) {
-    val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    var isDragging by remember { mutableStateOf(false) }
-    var isSettling by remember { mutableStateOf(false) }
-    var dragPosition by remember { mutableFloatStateOf(selectedTab.toFloat()) }
-    var dragVelocity by remember { mutableFloatStateOf(0f) }
-    val indicatorPosition = remember { Animatable(selectedTab.toFloat()) }
+    val backdrop = LocalJuicedBackdrop.current
+    if (backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
 
-    // Programmatic tab changes settle with the same physical spring as a finger release.
-    LaunchedEffect(selectedTab) {
-        if (!isDragging && !isSettling) {
-            indicatorPosition.animateTo(
-                selectedTab.toFloat(),
-                spring(dampingRatio = .62f, stiffness = 300f)
-            )
-        }
-    }
-
-    BoxWithConstraints(Modifier.fillMaxWidth().height(58.dp)) {
-        val tabWidth = maxWidth / 5
-        val visualPosition = if (isDragging) dragPosition else indicatorPosition.value
-        val dockBackdrop = LocalJuicedBackdrop.current
-        val bubbleScale by androidx.compose.animation.core.animateFloatAsState(
-            targetValue = if (isDragging) 1.20f else 1f,
-            animationSpec = spring(dampingRatio = .60f, stiffness = 250f),
-            label = "dock-liquid-press"
-        )
-
-        GlassSurface(
-            colors = colors,
-            modifier = Modifier.fillMaxSize(),
-            radius = 23.dp,
-            tint = palette.accent.copy(alpha = if (colors.isDark) .045f else .025f)
-        ) {}
-
-        // The puck is positioned by one continuous Animatable. During a drag it is
-        // snapped to the pointer; only release/tap invokes a spring. This prevents
-        // the old selected-tab animation from pulling it back to the source slot.
-        Box(
-            Modifier.offset(x = tabWidth * visualPosition + (tabWidth - 50.dp) / 2)
-                .align(Alignment.CenterStart)
-                .size(50.dp)
-                .graphicsLayer {
-                    scaleX = bubbleScale + abs(dragVelocity) * 0.035f
-                    scaleY = bubbleScale - abs(dragVelocity) * 0.018f
-                    rotationZ = (dragVelocity * 1.35f).coerceIn(-5f, 5f)
-                    shadowElevation = if (isDragging) 12.dp.toPx() else 3.dp.toPx()
-                    shape = CircleShape
-                    clip = true
-                }
-                .then(
-                    if (dockBackdrop != null) {
-                        Modifier.juicedGlass(
-                            backdrop = dockBackdrop,
-                            dark = colors.isDark,
-                            shape = CircleShape,
-                            tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
-                            blurRadius = 8f,
-                            lensAmount = if (isDragging) 1.55f else 1.02f,
-                            chromaticAberration = true
-                        )
-                    } else {
-                        Modifier.background(
-                            Brush.linearGradient(
-                                listOf(
-                                    palette.accent.copy(alpha = if (colors.isDark) .34f else .20f),
-                                    palette.accent.copy(alpha = if (colors.isDark) .15f else .09f)
-                                )
-                            ),
-                            CircleShape
-                        )
-                    }
-                )
-        ) {}
-
+    LiquidBottomTabs(
+        selectedTabIndex = { selectedTab },
+        onTabSelected = onTabSelected,
+        backdrop = backdrop,
+        tabsCount = 5,
+        modifier = Modifier.fillMaxWidth().height(64.dp)
+    ) {
         repeat(5) { index ->
-            val iconScale by androidx.compose.animation.core.animateFloatAsState(
-                targetValue = if (selectedTab == index) 1.08f else .96f,
-                animationSpec = spring(dampingRatio = .72f, stiffness = 500f),
-                label = "dock-icon-scale-$index"
-            )
-            Box(
-                Modifier.offset(x = tabWidth * index + (tabWidth - 44.dp) / 2)
-                    .align(Alignment.CenterStart)
-                    .size(44.dp),
-                contentAlignment = Alignment.Center
+            LiquidBottomTab(
+                onClick = { onTabSelected(index) }
             ) {
                 IconGlyph(
                     kind = when (index) {
@@ -730,85 +671,11 @@ private fun GlassDock(
                         3 -> IconKind.Chart
                         else -> IconKind.Account
                     },
-                    color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .78f),
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }.size(22.dp)
+                    color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
-
-        Box(
-            Modifier.fillMaxSize()
-                .pointerInput(selectedTab) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val velocityTracker = VelocityTracker()
-                        velocityTracker.addPosition(down.uptimeMillis, down.position)
-                        val startPosition = (down.position.x / size.width.toFloat() * 5f - .5f)
-                            .coerceIn(0f, 4f)
-                        val drag = awaitTouchSlopOrCancellation(down.id) { change, _ ->
-                            change.consume()
-                        }
-
-                        if (drag == null) {
-                            val target = startPosition.roundToInt().coerceIn(0, 4)
-                            isSettling = true
-                            scope.launch {
-                                indicatorPosition.animateTo(
-                                    target.toFloat(),
-                                    spring(dampingRatio = .62f, stiffness = 300f)
-                                )
-                                isSettling = false
-                            }
-                            if (target != selectedTab) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onTabSelected(target)
-                            }
-                        } else {
-                            isDragging = true
-                            // Keep the pointer as the single source of truth throughout
-                            // the gesture. No Animatable coroutine is queued per frame.
-                            dragPosition = (drag.position.x / size.width.toFloat() * 5f - .5f)
-                                .coerceIn(0f, 4f)
-                            velocityTracker.addPosition(drag.uptimeMillis, drag.position)
-                            horizontalDrag(drag.id) { change ->
-                                velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                dragPosition = (change.position.x / size.width.toFloat() * 5f - .5f)
-                                    .coerceIn(0f, 4f)
-                                change.consume()
-                            }
-                            val velocityPxPerSecond = velocityTracker.calculateVelocity().x
-                            val slotWidthPx = size.width.toFloat() / 5f
-                            dragVelocity = (velocityPxPerSecond / size.width.toFloat()).coerceIn(-2.8f, 2.8f)
-                            val projectedPosition = (
-                                dragPosition + velocityPxPerSecond / slotWidthPx * 0.12f
-                            ).coerceIn(0f, 4f)
-                            val target = projectedPosition.roundToInt().coerceIn(0, 4)
-                            isSettling = true
-                            scope.launch {
-                                // Carry the finger's final position into a velocity-aware
-                                // spring. A quick flick can cross a slot; a slow release settles
-                                // into the nearest one without the indicator snapping backward.
-                                indicatorPosition.snapTo(dragPosition)
-                                isDragging = false
-                                indicatorPosition.animateTo(
-                                    target.toFloat(),
-                                    spring(dampingRatio = .58f, stiffness = 260f),
-                                    initialVelocity = (velocityPxPerSecond / slotWidthPx).coerceIn(-12f, 12f)
-                                )
-                                dragVelocity = 0f
-                                isSettling = false
-                            }
-                            if (target != selectedTab) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onTabSelected(target)
-                            }
-                        }
-                    }
-                }
-        )
     }
 }
 
@@ -819,13 +686,24 @@ private fun GlassIconButton(
     colors: JuicedColors,
     onClick: () -> Unit
 ) {
-    GlassSurface(
-        colors = colors,
-        modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick),
-        radius = 24.dp
-    ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val backdrop = LocalJuicedBackdrop.current
+    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        LiquidButton(
+            onClick = onClick,
+            backdrop = backdrop,
+            modifier = Modifier.size(44.dp)
+        ) {
             IconGlyph(kind, colors.text, Modifier.size(19.dp))
+        }
+    } else {
+        GlassSurface(
+            colors = colors,
+            modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick),
+            radius = 24.dp
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                IconGlyph(kind, colors.text, Modifier.size(19.dp))
+            }
         }
     }
 }
