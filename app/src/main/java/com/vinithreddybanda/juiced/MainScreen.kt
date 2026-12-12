@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -16,10 +14,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,11 +42,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -63,9 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.sin
 import kotlin.math.roundToInt
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTab
@@ -178,13 +168,12 @@ fun MainScreen(
             ) { tab ->
                 when (tab) {
                     0 -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
-                    1 -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
-                    2 -> SearchPage(activePalette, searchSeed)
-                    3 -> BrowsePage(activePalette) { term ->
+                    1 -> BrowsePage(activePalette) { term ->
                         searchSeed = term
                         onTabSelected(2)
                     }
-                    else -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
+                    2 -> SearchPage(activePalette, searchSeed)
+                    else -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
                 }
             }
             Spacer(Modifier.height(68.dp))
@@ -212,7 +201,7 @@ fun MainScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-                val nowPlaying by player.nowPlayingState.collectAsState()
+                val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
                 val controls by player.controlState.collectAsState()
                 val playbackState by player.simpleMediaState.collectAsState()
                 val playerScope = rememberCoroutineScope()
@@ -553,46 +542,6 @@ private fun HomeContent.toTrackOrNull(): Track? {
         feedbackTokens = null,
         resultType = null
     )
-}
-
-@Composable
-private fun SoundArtwork(palette: AccentPalette, darkMode: Boolean, modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "sound-art")
-    val phase by motion.animateFloat(0f, (2f * PI).toFloat(), infiniteRepeatable(tween(7200)), label = "wave-phase")
-    Canvas(modifier) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val base = minOf(size.width, size.height) * .28f
-        for (i in 0..3) {
-            val r = base + i * 19.dp.toPx()
-            drawCircle(
-                color = palette.accent.copy(alpha = .11f - i * .018f),
-                radius = r,
-                center = center,
-                style = Stroke(width = 1.dp.toPx())
-            )
-        }
-        drawCircle(
-            Brush.radialGradient(
-                listOf(palette.accent.copy(alpha = if (darkMode) .38f else .28f), palette.soft.copy(alpha = .10f), Color.Transparent),
-                center,
-                base * 1.9f
-            ),
-            radius = base * 1.9f,
-            center = center
-        )
-        val wave = Path()
-        val amplitude = 15.dp.toPx()
-        val width = size.width * .64f
-        val left = center.x - width / 2f
-        for (step in 0..100) {
-            val x = left + width * step / 100f
-            val normalized = step / 100f
-            val envelope = sin(normalized * PI).toFloat()
-            val y = center.y + sin(normalized * 5.2 * PI + phase).toFloat() * amplitude * envelope
-            if (step == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
-        }
-        drawPath(wave, palette.accent.copy(alpha = .88f), style = Stroke(width = 2.dp.toPx()))
-    }
 }
 
 @Composable
@@ -1153,38 +1102,6 @@ private fun BrowsePage(
     }
 }
 
-
-@Composable
-private fun EmptyExperience(
-    title: String,
-    subtitle: String,
-    message: String,
-    symbol: IconKind,
-    palette: AccentPalette
-) {
-    val colors = LocalJuicedColors.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp)) {
-        BasicText(title, style = TextStyle(color = colors.text, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp))
-        Spacer(Modifier.height(10.dp))
-        BasicText(subtitle, style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp))
-        Spacer(Modifier.height(30.dp))
-        Box(
-            Modifier.fillMaxWidth().height(250.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(Modifier.size(180.dp)) {
-                drawCircle(palette.accent.copy(alpha = .07f), radius = size.minDimension * .48f)
-                drawCircle(palette.accent.copy(alpha = .12f), radius = size.minDimension * .36f, style = Stroke(width = 1.dp.toPx()))
-                drawCircle(palette.accent.copy(alpha = .22f), radius = size.minDimension * .24f, style = Stroke(width = 1.dp.toPx()))
-            }
-            IconGlyph(symbol, palette.accent.copy(alpha = .88f), Modifier.size(34.dp))
-        }
-        Spacer(Modifier.height(20.dp))
-        BasicText(message, modifier = Modifier.fillMaxWidth(), style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
-        Spacer(Modifier.height(8.dp))
-        BasicText("This space is intentionally empty until you add music.", modifier = Modifier.fillMaxWidth(), style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, textAlign = TextAlign.Center))
-    }
-}
 
 @Composable
 private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
@@ -2160,18 +2077,18 @@ private fun GlassDock(
                     selected = selectedTab == index,
                     description = when (index) {
                         0 -> "Home"
-                        1 -> "Library"
+                        1 -> "Browse"
                         2 -> "Search"
-                        else -> "Browse"
+                        else -> "Library"
                     },
                     onClick = { onTabSelected(index) }
                 ) {
                     IconGlyph(
                         kind = when (index) {
                             0 -> IconKind.Home
-                            1 -> IconKind.Library
+                            1 -> IconKind.Browse
                             2 -> IconKind.Search
-                            else -> IconKind.Browse
+                            else -> IconKind.Library
                         },
                         color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
                         modifier = Modifier.size(22.dp)
@@ -2186,33 +2103,47 @@ private fun GlassDock(
             radius = 32.dp,
             contentPadding = 4.dp
         ) {
-            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                repeat(4) { index ->
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight()
-                            .clip(CircleShape)
-                            .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
-                            .semantics {
-                                contentDescription = when (index) {
-                                    0 -> "Home"
-                                    1 -> "Library"
-                                    2 -> "Search"
-                                    else -> "Browse"
-                                }
-                                stateDescription = if (selectedTab == index) "Selected" else "Not selected"
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconGlyph(
-                            kind = when (index) {
-                                0 -> IconKind.Home
-                                1 -> IconKind.Library
-                                2 -> IconKind.Search
-                                else -> IconKind.Browse
-                            },
-                            color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
-                            modifier = Modifier.size(22.dp)
-                        )
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val tabWidth = maxWidth / 4f
+                val selectedOffset by animateDpAsState(
+                    targetValue = tabWidth * selectedTab.coerceIn(0, 3),
+                    animationSpec = spring(dampingRatio = .86f, stiffness = 680f),
+                    label = "fallback-dock-selection"
+                )
+                Box(
+                    Modifier.offset(x = selectedOffset)
+                        .width(tabWidth).fillMaxHeight()
+                        .padding(4.dp).clip(CircleShape)
+                        .background(palette.accent.copy(alpha = if (colors.isDark) .16f else .09f))
+                )
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(4) { index ->
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .clip(CircleShape)
+                                .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
+                                .semantics {
+                                    contentDescription = when (index) {
+                                        0 -> "Home"
+                                        1 -> "Browse"
+                                        2 -> "Search"
+                                        else -> "Library"
+                                    }
+                                    stateDescription = if (selectedTab == index) "Selected" else "Not selected"
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconGlyph(
+                                kind = when (index) {
+                                    0 -> IconKind.Home
+                                    1 -> IconKind.Browse
+                                    2 -> IconKind.Search
+                                    else -> IconKind.Library
+                                },
+                                color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
             }
