@@ -45,27 +45,27 @@ fun JuicedTheme(
 ) {
     val colors = when (mode) {
         ThemeMode.Dark -> JuicedColors(
-            background = Color(0xFF000000),
-            text = Color(0xFFFFFFFF),
-            secondaryText = Color(0xFF8E8E93),
-            sheet = Color(0xFF1C1C1E),
-            outline = Color(0xFF38383A),
+            background = Color(0xFF101114),
+            text = Color(0xFFF5F5F7),
+            secondaryText = Color(0xFF96979E),
+            sheet = Color(0xFF1B1C21),
+            outline = Color(0xFF34363D),
             isDark = true
         )
         ThemeMode.Light -> JuicedColors(
-            background = Color(0xFFFFFFFF),
-            text = Color(0xFF111111),
-            secondaryText = Color(0xFF77777D),
-            sheet = Color(0xFFF5F5F7),
-            outline = Color(0xFFD1D1D6),
+            background = Color(0xFFF4F5F7),
+            text = Color(0xFF17181B),
+            secondaryText = Color(0xFF73757D),
+            sheet = Color(0xFFFFFFFF),
+            outline = Color(0xFFDCDDE2),
             isDark = false
         )
         ThemeMode.Song -> JuicedColors(
-            background = if (true) Color(0xFF080A10) else Color(0xFFF7F8FC),
-            text = Color(0xFFF5F6FA),
-            secondaryText = Color(0xFF9DA4B3),
-            sheet = Color(0xFF171B27),
-            outline = Color(0xFF343B4C),
+            background = Color(0xFF111318),
+            text = Color(0xFFF5F6F8),
+            secondaryText = Color(0xFF9DA1AA),
+            sheet = Color(0xFF1C1F26),
+            outline = Color(0xFF363A44),
             isDark = true
         )
     }
