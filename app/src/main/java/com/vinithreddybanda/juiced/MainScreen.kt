@@ -1950,6 +1950,7 @@ private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean
                     }
             )
         }
+    }
 }
 
 @Composable
