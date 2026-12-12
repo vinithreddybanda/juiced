@@ -1092,21 +1092,21 @@ private fun BrowsePage(
                                             if (!item.videoId.isNullOrBlank()) {
                                                 onSearch(item.title)
                                             } else {
-                                                playlistRepository.getPlaylistData(item.playlistBrowseId, "Song").collect { response ->
-                                                    if (response is Resource.Success) {
-                                                        val playlist = response.data?.first ?: return@collect
-                                                        val first = playlist.tracks.firstOrNull() ?: return@collect
-                                                        player.setQueueData(
-                                                            QueueData.Data(
-                                                                listTracks = playlist.tracks,
-                                                                firstPlayedTrack = first,
-                                                                playlistId = playlist.id,
-                                                                playlistName = playlist.title,
-                                                                playlistType = PlaylistType.PLAYLIST
-                                                            )
+                                                val response = playlistRepository.getFullPlaylistData(item.playlistBrowseId, "Song").first()
+                                                if (response is Resource.Success) {
+                                                    val playlist = response.data ?: return@launch
+                                                    val first = playlist.tracks.firstOrNull() ?: return@launch
+                                                    player.reset()
+                                                    player.setQueueData(
+                                                        QueueData.Data(
+                                                            listTracks = playlist.tracks,
+                                                            firstPlayedTrack = first,
+                                                            playlistId = playlist.id,
+                                                            playlistName = playlist.title,
+                                                            playlistType = PlaylistType.PLAYLIST
                                                         )
-                                                        player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
-                                                    }
+                                                    )
+                                                    player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
                                                 }
                                             }
                                         }
