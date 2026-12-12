@@ -486,7 +486,7 @@ private fun LibraryPage(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (activePlaylist != null) {
-                GlassIconButton(IconKind.Home, "Back to library", colors) { activePlaylistId = null }
+                GlassIconButton(IconKind.ChevronLeft, "Back to library", colors) { activePlaylistId = null }
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -856,7 +856,7 @@ private fun BrowsePage(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (selectedTitle != null) {
-                GlassIconButton(IconKind.Home, "Back to Browse", colors) {
+                GlassIconButton(IconKind.ChevronLeft, "Back to Browse", colors) {
                     selectedTitle = null
                     selectedParams = null
                     selectedMood = null
@@ -908,8 +908,7 @@ private fun BrowsePage(
                                             maxLines = 2,
                                             style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
                                         )
-                                        BasicText("Collection", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
-                                    }
+                                                        }
                                 }
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
