@@ -134,28 +134,12 @@ fun MainScreen(
         // Capture the actual scene, including its ambient artwork and page content.
         // Glass controls are composed afterwards so they never sample themselves.
         Box(Modifier.fillMaxSize().then(backdropModifier)) {
-            Atmosphere(activePalette, themeMode == ThemeMode.Song)
             Column(
                 Modifier.fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .padding(horizontal = 15.dp)
             ) {
-            Box(
-                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                BasicText(
-                    "juiced",
-                    style = TextStyle(
-                        color = colors.text,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-1.5).sp
-                    )
-                )
-            }
-
             AnimatedContent(
                 targetState = activeTab,
                 transitionSpec = {
