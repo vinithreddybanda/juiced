@@ -1067,6 +1067,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     is Resource.Error -> { playlists = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
                 }
             }
+            }
         } catch (exception: kotlinx.coroutines.CancellationException) {
             throw exception
         } catch (exception: Exception) {
