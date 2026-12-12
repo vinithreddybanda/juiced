@@ -694,8 +694,7 @@ private fun GlassDock(
                             tint = palette.accent.copy(alpha = if (colors.isDark) .16f else .12f),
                             blurRadius = 8f,
                             lensAmount = if (isDragging) 1.55f else 1.02f,
-                            chromaticAberration = true,
-                            chromaticAberrationAmount = if (isDragging) .38f else .26f
+                            chromaticAberration = true
                         )
                     } else {
                         Modifier.background(
