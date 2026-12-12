@@ -1014,7 +1014,7 @@ private fun BrowsePage(
                     "Browse is unavailable",
                     error ?: "Music categories could not be loaded right now.",
                     colors,
-                    onSearch = { onSearch("") }
+                    action = { onSearch("") }
                 )
                 else -> sections.forEach { section ->
                     BasicText(
@@ -1061,7 +1061,7 @@ private fun BrowsePage(
                     "Collection unavailable",
                     error ?: "This category could not be loaded.",
                     colors,
-                    onSearch = { onSearch(selectedTitle.orEmpty()) }
+                    action = { onSearch(selectedTitle.orEmpty()) }
                 )
                 else -> selectedMood!!.items.forEach { group ->
                     BasicText(
