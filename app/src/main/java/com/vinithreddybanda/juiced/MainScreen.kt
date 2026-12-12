@@ -1817,6 +1817,9 @@ private fun NowPlayingOverlay(
     val currentIndex by player.currentSongIndex.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = true) {
+        if (showQueue) showQueue = false else onDismiss()
+    }
     val duration = when (val state = playbackState) {
         is SimpleMediaState.Ready -> state.duration
         is SimpleMediaState.Loading -> state.duration
