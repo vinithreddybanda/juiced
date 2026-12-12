@@ -15,6 +15,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -1651,6 +1653,45 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
 
 
 @Composable
+private fun SeekTrack(
+    progress: Float,
+    accent: Color,
+    trackColor: Color,
+    onSeek: (Float) -> Unit
+) {
+    Box(
+        Modifier.fillMaxWidth().height(28.dp)
+            .pointerInput(onSeek) {
+                detectTapGestures { offset ->
+                    onSeek((offset.x / size.width).coerceIn(0f, 1f))
+                }
+            }
+            .pointerInput(onSeek) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        onSeek((offset.x / size.width).coerceIn(0f, 1f))
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        onSeek((change.position.x / size.width).coerceIn(0f, 1f))
+                    }
+                )
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
+                .background(trackColor)
+        )
+        Box(
+            Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp)
+                .clip(CircleShape).background(accent)
+        )
+    }
+}
+
+@Composable
+@Composable
 private fun MiniPlayer(
     title: String,
     artist: String,
@@ -1847,18 +1888,14 @@ private fun NowPlayingOverlay(
                     modifier = Modifier.fillMaxWidth().height(28.dp)
                 )
             } else {
-                Box(
-                    Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
-                        .background(colors.secondaryText.copy(alpha = .22f))
-                        .clickable {
-                            scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(.5f)) }
-                        }
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth(progress).fillMaxHeight()
-                            .background(palette.accent, CircleShape)
-                    )
-                }
+                SeekTrack(
+                    progress = progress,
+                    accent = palette.accent,
+                    trackColor = colors.secondaryText.copy(alpha = .22f),
+                    onSeek = { value ->
+                        scope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) }
+                    }
+                )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 BasicText(formatPlaybackTime(position), style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
