@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -78,6 +79,7 @@ import com.maxrave.domain.mediaservice.handler.SimpleMediaState
 import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.repository.SearchRepository
+import com.maxrave.domain.repository.StreamRepository
 import com.maxrave.domain.utils.Resource
 import com.maxrave.domain.utils.toTrack
 import com.maxrave.domain.utils.toSongEntity
@@ -1696,6 +1698,7 @@ private fun NowPlayingOverlay(
 ) {
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val streamRepository = remember { GlobalContext.get().get<StreamRepository>() }
     val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
     val controls by player.controlState.collectAsStateWithLifecycle()
     val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
@@ -1716,6 +1719,18 @@ private fun NowPlayingOverlay(
     val position = if (duration > 0L) rawPosition.coerceAtMost(duration) else rawPosition
     val progress = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f
     val track = nowPlaying.mediaItem
+    var audioQualityLabel by remember(track.mediaId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(streamRepository, track.mediaId) {
+        audioQualityLabel = null
+        streamRepository.getFormatFlow(track.mediaId).collectLatest { format ->
+            audioQualityLabel = format?.let {
+                listOfNotNull(
+                    it.bitrate?.takeIf { bitrate -> bitrate > 0 }?.let { bitrate -> "${(bitrate / 1000.0).roundToInt()} kbps" },
+                    it.sampleRate?.takeIf { rate -> rate > 0 }?.let { rate -> "${(rate / 1000.0).roundToInt()} kHz" }
+                ).joinToString(" · ").takeIf(String::isNotBlank)
+            }
+        }
+    }
     val title = track.metadata.title ?: "Unknown track"
     val artist = track.metadata.artist ?: "Unknown artist"
     val artwork = track.metadata.artworkUri
@@ -1826,6 +1841,13 @@ private fun NowPlayingOverlay(
                 BasicText(
                     if (duration > 0L) "-${formatPlaybackTime((duration - position).coerceAtLeast(0L))}" else "--:--",
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
+                )
+            }
+            if (audioQualityLabel != null) {
+                BasicText(
+                    audioQualityLabel!!,
+                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                    style = TextStyle(color = colors.secondaryText.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
                 )
             }
             Spacer(Modifier.height(19.dp))
