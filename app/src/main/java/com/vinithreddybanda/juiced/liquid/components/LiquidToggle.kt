@@ -2,6 +2,7 @@ package com.vinithreddybanda.juiced.liquid.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,10 +80,12 @@ fun LiquidToggle(
                     fraction = if (targetValue >= 0.5f) 1f else 0f
                     onSelect(fraction == 1f)
                     didDrag = false
-                } else {
-                    fraction = if (selected()) 0f else 1f
-                    onSelect(fraction == 1f)
                 }
+            },
+            onDragCancelled = {
+                didDrag = false
+                fraction = if (selected()) 1f else 0f
+                updateValue(fraction)
             },
             onDrag = { _, dragAmount ->
                 if (!didDrag) {
@@ -115,7 +118,11 @@ fun LiquidToggle(
     val trackBackdrop = rememberLayerBackdrop()
 
     Box(
-        modifier,
+        modifier.toggleable(
+            value = selected(),
+            role = Role.Switch,
+            onValueChange = onSelect
+        ),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
@@ -137,9 +144,6 @@ fun LiquidToggle(
                     translationX =
                         if (isLtr) lerp(padding, padding + dragWidth, fraction)
                         else lerp(-padding, -(padding + dragWidth), fraction)
-                }
-                .semantics {
-                    role = Role.Switch
                 }
                 .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
