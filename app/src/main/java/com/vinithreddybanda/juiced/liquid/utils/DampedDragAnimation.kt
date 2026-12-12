@@ -24,6 +24,7 @@ class DampedDragAnimation(
     val pressedScale: Float,
     val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
     val onDragStopped: DampedDragAnimation.() -> Unit,
+    val onDragCancelled: DampedDragAnimation.() -> Unit = {},
     val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
 ) {
 
@@ -72,6 +73,7 @@ class DampedDragAnimation(
                 release()
             },
             onDragCancel = {
+                onDragCancelled()
                 release()
             }
         ) { change, dragAmount ->
