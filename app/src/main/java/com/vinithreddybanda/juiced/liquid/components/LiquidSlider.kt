@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun LiquidSlider(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit = {},
     valueRange: ClosedFloatingPointRange<Float>,
     visibilityThreshold: Float,
     backdrop: Backdrop,
@@ -84,6 +85,8 @@ fun LiquidSlider(
                 onDragStopped = {
                     if (didDrag) {
                         onValueChange(targetValue)
+                        onValueChangeFinished()
+                        didDrag = false
                     }
                 },
                 onDrag = { _, dragAmount ->
@@ -121,6 +124,7 @@ fun LiquidSlider(
                                     .coerceIn(valueRange)
                             dampedDragAnimation.animateToValue(targetValue)
                             onValueChange(targetValue)
+                            onValueChangeFinished()
                         }
                     }
                     .height(6f.dp)
