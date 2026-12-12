@@ -217,7 +217,6 @@ fun MainScreen(
                         artwork = nowPlaying.mediaItem.metadata.artworkUri,
                         isPlaying = controls.isPlaying,
                         progress = playbackProgress,
-                        onSeek = { value -> playerScope.launch { player.onPlayerEvent(PlayerEvent.UpdateProgress(value)) } },
                         onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
                         onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
                         colors = colors,
@@ -1189,7 +1188,6 @@ private fun MiniPlayer(
     artwork: String?,
     isPlaying: Boolean,
     progress: Float,
-    onSeek: (Float) -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     colors: JuicedColors,
@@ -1198,26 +1196,35 @@ private fun MiniPlayer(
     val backdrop = LocalJuicedBackdrop.current
     GlassSurface(
         colors = colors,
-        modifier = Modifier.fillMaxWidth().height(96.dp).clickable(onClick = onOpen),
-        radius = 23.dp,
+        modifier = Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onOpen),
+        radius = 22.dp,
         tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
         contentPadding = 8.dp
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().weight(1f),
+                Modifier.fillMaxSize().padding(bottom = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AsyncImage(
                     model = artwork,
                     contentDescription = title,
-                    modifier = Modifier.size(50.dp).clip(RoundedCornerShape(15.dp))
+                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(13.dp))
                 )
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                    BasicText(
+                        title,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    )
                     Spacer(Modifier.height(3.dp))
-                    BasicText(artist, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                    BasicText(
+                        artist,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
+                    )
                 }
                 if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     LiquidButton(onClick = onPlayPause, backdrop = backdrop, modifier = Modifier.size(40.dp)) {
@@ -1235,25 +1242,14 @@ private fun MiniPlayer(
                     }
                 }
             }
-            if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                LiquidSlider(
-                    value = { progress },
-                    onValueChange = onSeek,
-                    valueRange = 0f..1f,
-                    visibilityThreshold = 0.001f,
-                    backdrop = backdrop,
-                    modifier = Modifier.fillMaxWidth().height(24.dp)
-                )
-            } else {
+            Box(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)
+                    .clip(CircleShape).background(colors.secondaryText.copy(alpha = .16f))
+            ) {
                 Box(
-                    Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)
-                        .background(colors.secondaryText.copy(alpha = .18f))
-                ) {
-                    Box(
-                        Modifier.fillMaxWidth(progress).fillMaxHeight()
-                            .background(colors.text.copy(alpha = .72f), CircleShape)
-                    )
-                }
+                    Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
+                        .background(colors.text.copy(alpha = .78f), CircleShape)
+                )
             }
         }
     }
