@@ -78,8 +78,6 @@ import com.maxrave.domain.utils.Resource
 import com.maxrave.domain.utils.toTrack
 import org.koin.core.context.GlobalContext
 
-private enum class JuicedTab { Home, Library, Search, Charts, Account }
-
 @Composable
 fun MainScreen(
     selectedTab: Int,
@@ -91,6 +89,7 @@ fun MainScreen(
     var showAppearance by remember { mutableStateOf(false) }
     var showNowPlaying by remember { mutableStateOf(false) }
     var searchSeed by remember { mutableStateOf("") }
+    val activeTab = selectedTab.coerceIn(0, 3)
     val activePalette = when (themeMode) {
         ThemeMode.Light -> AccentPalette.MonochromeLight
         ThemeMode.Dark -> AccentPalette.MonochromeDark
@@ -129,7 +128,7 @@ fun MainScreen(
             }
 
             AnimatedContent(
-                targetState = selectedTab,
+                targetState = activeTab,
                 transitionSpec = {
                     (fadeIn(tween(260)) + slideInHorizontally(
                         animationSpec = spring(dampingRatio = 0.9f, stiffness = 360f),
@@ -152,7 +151,7 @@ fun MainScreen(
                         searchSeed = term
                         onTabSelected(2)
                     }
-                    else -> AccountPage(activePalette, themeMode, onThemeModeChanged)
+                    else -> HomePage(activePalette) { onTabSelected(2) }
                 }
             }
             Spacer(Modifier.height(68.dp))
@@ -213,7 +212,7 @@ fun MainScreen(
                     Spacer(Modifier.height(10.dp))
                 }
                 GlassDock(
-                    selectedTab = selectedTab,
+                    selectedTab = activeTab,
                     onTabSelected = onTabSelected,
                     palette = activePalette,
                     colors = colors
@@ -1064,52 +1063,6 @@ private fun NowPlayingOverlay(
 
 @Composable
 @Composable
-private fun AccountPage(
-    palette: AccentPalette,
-    themeMode: ThemeMode,
-    onThemeModeChanged: (ThemeMode) -> Unit
-) {
-    val colors = LocalJuicedColors.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp, bottom = 18.dp)) {
-        BasicText("Your space", style = TextStyle(color = colors.text, fontSize = 33.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.7).sp))
-        Spacer(Modifier.height(8.dp))
-        BasicText("Make it feel like yours.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-        Spacer(Modifier.height(32.dp))
-        GlassSurface(colors, Modifier.fillMaxWidth(), radius = 26.dp, contentPadding = 18.dp) {
-            Column {
-                BasicText("Appearance", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
-                Spacer(Modifier.height(18.dp))
-                ThemeMode.entries.forEachIndexed { index, mode ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .clickable { onThemeModeChanged(mode) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BasicText(mode.label, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp))
-                        if (themeMode == mode) {
-                            Box(Modifier.size(20.dp).clip(CircleShape).background(palette.accent), contentAlignment = Alignment.Center) {
-                                BasicText("✓", style = TextStyle(color = if (mode == ThemeMode.Light) Color.White else Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-                            }
-                        } else {
-                            Box(Modifier.size(20.dp).clip(CircleShape).background(colors.secondaryText.copy(alpha = .12f)))
-                        }
-                    }
-                    if (index != ThemeMode.entries.lastIndex) Spacer(Modifier.height(2.dp))
-                }
-                Spacer(Modifier.height(8.dp))
-                BasicText(
-                    "Song Dynamic picks its accent from the active track artwork when playback is connected.",
-                    style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
-                )
-            }
-        }
-        Spacer(Modifier.height(22.dp))
-        BasicText("A quieter place for louder feelings.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-    }
-}
-
-@Composable
 private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean) -> Unit) {
     val backdrop = LocalJuicedBackdrop.current
     if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -1155,30 +1108,59 @@ private fun GlassDock(
     colors: JuicedColors
 ) {
     val backdrop = LocalJuicedBackdrop.current
-    if (backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-
-    LiquidBottomTabs(
-        selectedTabIndex = { selectedTab },
-        onTabSelected = onTabSelected,
-        backdrop = backdrop,
-        tabsCount = 5,
-        modifier = Modifier.fillMaxWidth().height(64.dp)
-    ) {
-        repeat(5) { index ->
-            LiquidBottomTab(
-                onClick = { onTabSelected(index) }
-            ) {
-                IconGlyph(
-                    kind = when (index) {
-                        0 -> IconKind.Home
-                        1 -> IconKind.Library
-                        2 -> IconKind.Search
-                        3 -> IconKind.Browse
-                        else -> IconKind.Account
-                    },
-                    color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
-                    modifier = Modifier.size(22.dp)
-                )
+    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        LiquidBottomTabs(
+            selectedTabIndex = { selectedTab },
+            onTabSelected = onTabSelected,
+            backdrop = backdrop,
+            tabsCount = 4,
+            modifier = Modifier.fillMaxWidth().height(64.dp)
+        ) {
+            repeat(4) { index ->
+                LiquidBottomTab(
+                    selected = selectedTab == index,
+                    onClick = { onTabSelected(index) }
+                ) {
+                    IconGlyph(
+                        kind = when (index) {
+                            0 -> IconKind.Home
+                            1 -> IconKind.Library
+                            2 -> IconKind.Search
+                            else -> IconKind.Browse
+                        },
+                        color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+    } else {
+        GlassSurface(
+            colors = colors,
+            modifier = Modifier.fillMaxWidth().height(64.dp),
+            radius = 32.dp,
+            contentPadding = 4.dp
+        ) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                repeat(4) { index ->
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clip(CircleShape)
+                            .clickable { onTabSelected(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconGlyph(
+                            kind = when (index) {
+                                0 -> IconKind.Home
+                                1 -> IconKind.Library
+                                2 -> IconKind.Search
+                                else -> IconKind.Browse
+                            },
+                            color = if (selectedTab == index) palette.accent else colors.text.copy(alpha = .82f),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
             }
         }
     }
