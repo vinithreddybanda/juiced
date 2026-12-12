@@ -75,6 +75,7 @@ import com.maxrave.common.Config
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.domain.mediaservice.handler.PlayerEvent
+import com.maxrave.domain.mediaservice.handler.RepeatState
 import com.maxrave.domain.mediaservice.handler.SimpleMediaState
 import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
@@ -1750,7 +1751,8 @@ private fun MiniPlayer(
     GlassSurface(
         colors = colors,
         modifier = Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onOpen),
+            .clickable(onClick = onOpen, role = Role.Button)
+            .semantics { contentDescription = "Open Now Playing" },
         radius = 22.dp,
         tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
         contentPadding = 8.dp
@@ -1780,17 +1782,31 @@ private fun MiniPlayer(
                     )
                 }
                 if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    LiquidButton(onClick = onPlayPause, backdrop = backdrop, modifier = Modifier.size(48.dp)) {
+                    LiquidButton(
+                        onClick = onPlayPause,
+                        backdrop = backdrop,
+                        modifier = Modifier.size(48.dp).semantics {
+                            contentDescription = if (isPlaying) "Pause" else "Play"
+                        }
+                    ) {
                         BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Medium))
                     }
-                    LiquidButton(onClick = onNext, backdrop = backdrop, modifier = Modifier.size(48.dp)) {
+                    LiquidButton(
+                        onClick = onNext,
+                        backdrop = backdrop,
+                        modifier = Modifier.size(48.dp).semantics { contentDescription = "Next track" }
+                    ) {
                         BasicText("»", style = TextStyle(color = colors.text, fontSize = 21.sp))
                     }
                 } else {
-                    Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onPlayPause), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clip(CircleShape)
+                        .clickable(onClick = onPlayPause, role = Role.Button)
+                        .semantics { contentDescription = if (isPlaying) "Pause" else "Play" }, contentAlignment = Alignment.Center) {
                         BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
                     }
-                    Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onNext), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clip(CircleShape)
+                        .clickable(onClick = onNext, role = Role.Button)
+                        .semantics { contentDescription = "Next track" }, contentAlignment = Alignment.Center) {
                         BasicText("»", style = TextStyle(color = colors.text, fontSize = 23.sp))
                     }
                 }
@@ -2143,7 +2159,16 @@ private fun GlassDock(
                     Box(
                         Modifier.weight(1f).fillMaxHeight()
                             .clip(CircleShape)
-                            .clickable { onTabSelected(index) },
+                            .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
+                            .semantics {
+                                contentDescription = when (index) {
+                                    0 -> "Home"
+                                    1 -> "Library"
+                                    2 -> "Search"
+                                    else -> "Browse"
+                                }
+                                stateDescription = if (selectedTab == index) "Selected" else "Not selected"
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         IconGlyph(
