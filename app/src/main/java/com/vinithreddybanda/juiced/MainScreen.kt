@@ -1596,7 +1596,6 @@ private fun SeekTrack(
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit
 ) {
-    val latestProgress by rememberUpdatedState(progress)
     val latestOnSeek by rememberUpdatedState(onSeek)
     val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
     BoxWithConstraints(
@@ -1612,7 +1611,12 @@ private fun SeekTrack(
                     var pressed = true
                     while (pressed) {
                         val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null) {
+                            cancelled = true
+                            pressed = false
+                            continue
+                        }
                         lastX = change.position.x
                         val horizontalDistance = kotlin.math.abs(lastX - startX)
                         if (horizontalDistance > viewConfiguration.touchSlop) dragged = true
@@ -1626,8 +1630,6 @@ private fun SeekTrack(
                     if (!cancelled) {
                         if (!dragged) latestOnSeek((lastX / width).coerceIn(0f, 1f))
                         latestOnSeekFinished()
-                    } else {
-                        latestOnSeek(latestProgress)
                     }
                 }
             },
