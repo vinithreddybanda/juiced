@@ -2017,6 +2017,7 @@ private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean
             selected = { checked },
             onSelect = onCheckedChange,
             backdrop = backdrop,
+            dark = LocalJuicedColors.current.isDark,
             modifier = Modifier
         )
     } else {
@@ -2070,6 +2071,7 @@ private fun GlassDock(
             onTabSelected = onTabSelected,
             backdrop = backdrop,
             tabsCount = 4,
+            dark = colors.isDark,
             modifier = Modifier.fillMaxWidth().height(64.dp)
         ) {
             repeat(4) { index ->
