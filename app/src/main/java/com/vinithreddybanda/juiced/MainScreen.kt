@@ -602,6 +602,7 @@ private fun LibraryPage(
     val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
 
     val likedSongs by songRepository.getLikedSongs().collectAsState(initial = emptyList())
+    val mostPlayedSongs by songRepository.getMostPlayedSongs().collectAsState(initial = emptyList())
     val downloadedSongs by songRepository.getDownloadedSongs().collectAsState(initial = emptyList())
     val playlists by playlistRepository.getAllLocalPlaylists().collectAsState(initial = emptyList())
     val albums by albumRepository.getLikedAlbums().collectAsState(initial = emptyList())
@@ -693,7 +694,7 @@ private fun LibraryPage(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Songs", "Playlists", "Albums", "Artists", "Downloaded").forEach { item ->
+                listOf("Songs", "Most played", "Playlists", "Albums", "Artists", "Downloaded").forEach { item ->
                     GlassSurface(
                         colors = colors,
                         modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { section = item },
@@ -721,6 +722,17 @@ private fun LibraryPage(
                         LibraryEmptyState("No liked songs yet", "Like a track while listening and it will appear here.", colors) { onSearchClick("") }
                     } else {
                         likedSongs.forEach { song ->
+                            LibrarySongRow(song, colors, palette) { scope.launch { playSong(song) } }
+                        }
+                    }
+                }
+                "Most played" -> {
+                    BasicText("Most played", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    if (mostPlayedSongs.isEmpty()) {
+                        LibraryEmptyState("No listening history yet", "Your most played tracks will build up as you listen.", colors) { onSearchClick("") }
+                    } else {
+                        mostPlayedSongs.forEach { song ->
                             LibrarySongRow(song, colors, palette) { scope.launch { playSong(song) } }
                         }
                     }
@@ -1195,6 +1207,8 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
     var detailTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
     var detailPlaylistId by remember { mutableStateOf<String?>(null) }
     var detailPlaylistType by remember { mutableStateOf(PlaylistType.PLAYLIST) }
+    var detailArtistChannelId by remember { mutableStateOf<String?>(null) }
+    var detailArtistFollowed by remember { mutableStateOf(false) }
     var detailIsLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialQuery) {
@@ -1319,6 +1333,8 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
             detailTitle = artist.artist
             detailSubtitle = "Artist"
             detailArtwork = artist.thumbnails.lastOrNull()?.url
+            detailArtistChannelId = artist.browseId
+            detailArtistFollowed = false
             detailTracks = emptyList()
             val response = artistRepository.getArtistData(artist.browseId).first()
             if (response is Resource.Success) {
@@ -1327,6 +1343,8 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                     detailTitle = data.name
                     detailSubtitle = data.subscribers ?: "Artist"
                     detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
+                    detailArtistChannelId = data.channelId ?: artist.browseId
+                    detailArtistFollowed = artistRepository.getArtistById(detailArtistChannelId!!).first()?.followed == true
                     detailTracks = data.songs?.results.orEmpty().map { item ->
                         val seconds = item.durationSeconds
                         Track(
@@ -1392,6 +1410,8 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                     detailArtwork = null
                     detailTracks = emptyList()
                     detailPlaylistId = null
+                    detailArtistChannelId = null
+                    detailArtistFollowed = false
                 }
                 Spacer(Modifier.width(12.dp))
                 BasicText(detailTitle ?: "", maxLines = 1, style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold))
@@ -1409,6 +1429,28 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                     Spacer(Modifier.height(6.dp))
                     BasicText(detailSubtitle, maxLines = 2, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 17.sp))
                 }
+            }
+            if (detailArtistChannelId != null) {
+                GlassSurface(
+                    colors = colors,
+                    modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable {
+                        val channelId = detailArtistChannelId ?: return@clickable
+                        scope.launch {
+                            val next = !detailArtistFollowed
+                            artistRepository.updateFollowedStatus(channelId, if (next) 1 else 0)
+                            detailArtistFollowed = next
+                        }
+                    },
+                    radius = 14.dp,
+                    tint = if (detailArtistFollowed) palette.accent.copy(alpha = .14f) else Color.Transparent,
+                    contentPadding = 12.dp
+                ) {
+                    BasicText(
+                        if (detailArtistFollowed) "✓ Following" else "＋ Follow artist",
+                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
             }
             Spacer(Modifier.height(18.dp))
             if (detailTracks.isNotEmpty()) {
