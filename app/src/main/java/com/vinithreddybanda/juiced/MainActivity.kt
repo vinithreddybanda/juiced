@@ -86,7 +86,7 @@ private fun JuicedApp() {
     val themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeName } ?: ThemeMode.Song
 
     LaunchedEffect(Unit) {
-        delay(1650)
+        delay(520)
         showSplash = false
     }
 
@@ -114,7 +114,7 @@ private fun JuicedApp() {
 private fun SplashScreen() {
     var reveal by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(100)
+        delay(60)
         reveal = true
     }
     Box(
@@ -127,8 +127,8 @@ private fun SplashScreen() {
             visible = reveal,
             enter = androidx.compose.animation.slideInVertically(
                 initialOffsetY = { it / 2 },
-                animationSpec = tween(780, easing = FastOutSlowInEasing)
-            ) + fadeIn(tween(720))
+                animationSpec = tween(300, easing = FastOutSlowInEasing)
+            ) + fadeIn(tween(280))
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 BasicText(
@@ -138,16 +138,6 @@ private fun SplashScreen() {
                         fontSize = 54.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-3).sp
-                    )
-                )
-                Spacer(Modifier.height(8.dp))
-                BasicText(
-                    "YOUR SOUND. YOUR SPACE.",
-                    style = TextStyle(
-                        color = Color(0xFF8E8E93),
-                        fontSize = 10.sp,
-                        letterSpacing = 3.2.sp,
-                        fontWeight = FontWeight.Medium
                     )
                 )
             }
