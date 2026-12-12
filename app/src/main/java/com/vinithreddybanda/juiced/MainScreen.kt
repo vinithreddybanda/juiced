@@ -255,40 +255,6 @@ fun MainScreen(
 }
 
 @Composable
-private fun Atmosphere(palette: AccentPalette, darkMode: Boolean) {
-    if (!darkMode) return
-    val motion = rememberInfiniteTransition(label = "ambient-motion")
-    val drift by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(11000)),
-        label = "ambient-drift"
-    )
-    Canvas(Modifier.fillMaxSize()) {
-        val tint = palette.accent
-        val radius = size.minDimension * .76f
-        drawCircle(
-            Brush.radialGradient(
-                listOf(tint.copy(alpha = if (darkMode) .13f else .10f), Color.Transparent),
-                center = Offset(size.width * (.82f - drift * .12f), size.height * .20f),
-                radius = radius
-            ),
-            radius = radius,
-            center = Offset(size.width * (.82f - drift * .12f), size.height * .20f)
-        )
-        drawCircle(
-            Brush.radialGradient(
-                listOf(palette.soft.copy(alpha = if (darkMode) .11f else .07f), Color.Transparent),
-                center = Offset(size.width * (.08f + drift * .10f), size.height * .82f),
-                radius = radius * .82f
-            ),
-            radius = radius * .82f,
-            center = Offset(size.width * (.08f + drift * .10f), size.height * .82f)
-        )
-    }
-}
-
-@Composable
 private fun HomePage(
     palette: AccentPalette,
     onSearchClick: (String) -> Unit,
@@ -362,9 +328,9 @@ private fun HomePage(
                         ) {
                             items.take(6).forEach { item ->
                                 val track = item.toTrackOrNull()
-                                GlassSurface(
-                                    colors = colors,
-                                    modifier = Modifier.width(148.dp).clip(RoundedCornerShape(19.dp))
+                                Column(
+                                    Modifier.width(140.dp)
+                                        .clip(RoundedCornerShape(16.dp))
                                         .clickable {
                                             if (track != null) {
                                                 val tracks = items.mapNotNull { it.toTrackOrNull() }
@@ -385,30 +351,28 @@ private fun HomePage(
                                             } else {
                                                 onSearchClick(item.title)
                                             }
-                                        },
-                                    radius = 19.dp,
-                                    contentPadding = 9.dp
+                                        }
+                                        .padding(bottom = 4.dp)
                                 ) {
-                                    Column {
-                                        AsyncImage(
-                                            model = item.thumbnails.lastOrNull()?.url,
-                                            contentDescription = item.title,
-                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-                                                .clip(RoundedCornerShape(13.dp))
-                                        )
-                                        Spacer(Modifier.height(9.dp))
-                                        BasicText(
-                                            item.title,
-                                            maxLines = 2,
-                                            style = TextStyle(color = colors.text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        BasicText(
-                                            item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description ?: "Explore" },
-                                            maxLines = 1,
-                                            style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
-                                        )
-                                    }
+                                    AsyncImage(
+                                        model = item.thumbnails.lastOrNull()?.url,
+                                        contentDescription = item.title,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                                            .clip(RoundedCornerShape(15.dp)),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    )
+                                    Spacer(Modifier.height(9.dp))
+                                    BasicText(
+                                        item.title,
+                                        maxLines = 2,
+                                        style = TextStyle(color = colors.text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    BasicText(
+                                        item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description.orEmpty() },
+                                        maxLines = 1,
+                                        style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
+                                    )
                                 }
                             }
                         }
@@ -435,7 +399,7 @@ private fun HomePage(
                         )
                         Spacer(Modifier.height(12.dp))
                         BasicText(
-                            "Explore music  ›",
+                            "Explore music",
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { onSearchClick("") }.padding(vertical = 8.dp),
                             style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         )
@@ -643,7 +607,7 @@ private fun LibraryPage(
                                     Spacer(Modifier.height(3.dp))
                                     BasicText("${playlist.tracks?.size ?: 0} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
-                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+                                IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
@@ -683,7 +647,7 @@ private fun LibraryPage(
                                     BasicText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
                                     BasicText(album.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
-                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+                                IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
@@ -703,7 +667,7 @@ private fun LibraryPage(
                                 AsyncImage(model = artist.thumbnails, contentDescription = artist.name, modifier = Modifier.size(54.dp).clip(CircleShape))
                                 Spacer(Modifier.width(12.dp))
                                 BasicText(artist.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+                                IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
@@ -800,7 +764,7 @@ private fun LibrarySongRow(
             Spacer(Modifier.height(3.dp))
             BasicText(song.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
         }
-        BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 13.sp))
+        IconGlyph(IconKind.Play, palette.accent, Modifier.size(15.dp))
     }
 }
 
@@ -818,7 +782,7 @@ private fun LibraryEmptyState(
             BasicText(message, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp))
             Spacer(Modifier.height(10.dp))
             BasicText(
-                "Explore music  ›",
+                "Explore music",
                 modifier = Modifier.clickable(onClick = action).sizeIn(minHeight = 48.dp).padding(vertical = 5.dp),
                 style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             )
@@ -935,7 +899,7 @@ private fun BrowsePage(
                                             maxLines = 2,
                                             style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
                                         )
-                                        BasicText("Open collection  ›", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                        BasicText("Collection", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                                     }
                                 }
                             }
@@ -1237,8 +1201,24 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp, bottom = 18.dp)
     ) {
         if (detailTitle != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(IconKind.Home, "Back to search", colors) {
+            Box(
+                Modifier.fillMaxWidth().height(244.dp)
+                    .clip(RoundedCornerShape(22.dp))
+            ) {
+                AsyncImage(
+                    model = detailArtwork,
+                    contentDescription = detailTitle,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = .04f), Color.Black.copy(alpha = .18f), Color.Black.copy(alpha = .82f))
+                        )
+                    )
+                )
+                GlassIconButton(IconKind.ChevronLeft, "Back to search", colors) {
                     detailTitle = null
                     detailSubtitle = ""
                     detailArtwork = null
@@ -1247,23 +1227,45 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     detailArtistChannelId = null
                     detailArtistFollowed = false
                 }
-                Spacer(Modifier.width(12.dp))
-                BasicText(detailTitle ?: "", maxLines = 1, style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold))
-            }
-            Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = detailArtwork,
-                    contentDescription = detailTitle,
-                    modifier = Modifier.size(104.dp).clip(RoundedCornerShape(19.dp))
-                )
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    BasicText(detailTitle ?: "", maxLines = 3, style = TextStyle(color = colors.text, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold))
-                    Spacer(Modifier.height(6.dp))
-                    BasicText(detailSubtitle, maxLines = 2, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 17.sp))
+                Column(
+                    Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 84.dp, bottom = 19.dp)
+                ) {
+                    BasicText(
+                        detailTitle.orEmpty(),
+                        maxLines = 2,
+                        style = TextStyle(color = Color.White, fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp)
+                    )
+                    if (detailSubtitle.isNotBlank()) {
+                        Spacer(Modifier.height(5.dp))
+                        BasicText(
+                            detailSubtitle,
+                            maxLines = 2,
+                            style = TextStyle(color = Color.White.copy(alpha = .82f), fontSize = 12.sp, lineHeight = 16.sp)
+                        )
+                    }
+                }
+                if (detailTracks.isNotEmpty()) {
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 19.dp)
+                            .size(52.dp).clip(CircleShape)
+                            .background(Color.White)
+                            .clickable {
+                                scope.launch {
+                                    playTrackList(
+                                        detailTracks,
+                                        detailTitle.orEmpty(),
+                                        detailPlaylistId ?: "RDAMVM${detailTracks.first().videoId}",
+                                        detailPlaylistType
+                                    )
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconGlyph(IconKind.Play, Color.Black, Modifier.size(23.dp))
+                    }
                 }
             }
+            Spacer(Modifier.height(18.dp))
             if (detailArtistChannelId != null) {
                 GlassSurface(
                     colors = colors,
@@ -1288,27 +1290,20 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             }
             Spacer(Modifier.height(18.dp))
             if (detailTracks.isNotEmpty()) {
-                GlassSurface(
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(15.dp))
-                        .clickable {
-                            scope.launch {
-                                playTrackList(
-                                    detailTracks,
-                                    detailTitle.orEmpty(),
-                                    detailPlaylistId ?: "RDAMVM${detailTracks.first().videoId}",
-                                    detailPlaylistType
-                                )
-                            }
-                        },
-                    radius = 15.dp,
-                    tint = palette.accent.copy(alpha = .12f)
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        BasicText("▶  Play all", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
-                    }
+                    BasicText(
+                        if (detailArtistChannelId != null) "Top songs" else "Tracks",
+                        style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(Modifier.weight(1f))
+                    BasicText(
+                        "${detailTracks.size} songs",
+                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
+                    )
                 }
-                Spacer(Modifier.height(15.dp))
                 detailTracks.forEachIndexed { index, track ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
@@ -1335,7 +1330,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                             Spacer(Modifier.height(3.dp))
                             BasicText(track.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                         }
-                        BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 12.sp))
+                        IconGlyph(IconKind.Play, palette.accent, Modifier.size(15.dp))
                     }
                 }
             } else if (detailIsLoading) {
@@ -1371,8 +1366,8 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     if (query.isNotEmpty()) {
                         BasicText(
                             "×",
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).clickable { onQueryChanged("") }.padding(horizontal = 7.dp, vertical = 2.dp),
-                            style = TextStyle(color = colors.secondaryText, fontSize = 22.sp)
+                            modifier = Modifier.size(44.dp).clip(CircleShape).clickable { onQueryChanged("") },
+                            style = TextStyle(color = colors.secondaryText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         )
                     }
                 }
@@ -1406,36 +1401,45 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                     "Songs" -> {
                         if (songs.isEmpty()) BasicText("No songs found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                         songs.take(30).forEach { song ->
-                            GlassSurface(
-                                colors = colors,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                                    .clickable { openTrackRadio(song, songs) },
-                                radius = 17.dp,
-                                contentPadding = 9.dp
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                    .clickable { openTrackRadio(song, songs) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    AsyncImage(model = song.thumbnails?.lastOrNull()?.url, contentDescription = song.title, modifier = Modifier.size(50.dp).clip(RoundedCornerShape(11.dp)))
-                                    Spacer(Modifier.width(11.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        BasicText(song.title ?: "Unknown track", maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                                        Spacer(Modifier.height(3.dp))
-                                        BasicText(song.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
-                                    }
-                                    GlassSurface(
-                                        colors = colors,
-                                        modifier = Modifier.size(48.dp).clip(CircleShape)
-                                            .clickable { songForPlaylist = song },
-                                        radius = 18.dp
-                                    ) {
-                                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                            BasicText("＋", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
-                                        }
-                                    }
-                                    Spacer(Modifier.width(5.dp))
-                                    BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 13.sp))
+                                AsyncImage(
+                                    model = song.thumbnails?.lastOrNull()?.url,
+                                    contentDescription = song.title,
+                                    modifier = Modifier.size(50.dp).clip(RoundedCornerShape(12.dp)),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(
+                                        song.title ?: "Unknown track",
+                                        maxLines = 1,
+                                        style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    BasicText(
+                                        song.artists.orEmpty().joinToString { it.name },
+                                        maxLines = 1,
+                                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
+                                    )
                                 }
+                                Box(
+                                    Modifier.size(44.dp).clip(CircleShape)
+                                        .clickable { songForPlaylist = song },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    IconGlyph(IconKind.Plus, colors.secondaryText, Modifier.size(18.dp))
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                IconGlyph(IconKind.Play, palette.accent, Modifier.size(17.dp))
                             }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .10f)))
                         }
+
                     }
                     "Artists" -> {
                         if (artists.isEmpty()) BasicText("No artists found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
@@ -1451,7 +1455,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                     BasicText(artist.artist, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
                                     BasicText("Artist", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
-                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+                                IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
@@ -1469,7 +1473,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                     BasicText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
                                     BasicText(listOf(album.artists.joinToString { it.name }, album.year).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
-                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+                                IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
@@ -1487,7 +1491,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                     BasicText(playlist.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
                                     BasicText(listOf(playlist.author, playlist.itemCount).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
-                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+                                IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
@@ -1544,7 +1548,7 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
                                         maxLines = 1,
                                         style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                     )
-                                    BasicText("＋", style = TextStyle(color = palette.accent, fontSize = 18.sp))
+                                    IconGlyph(IconKind.Plus, palette.accent, Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -2353,7 +2357,7 @@ private fun AppearanceSheet(
 private enum class IconKind {
     Home, Browse, Search, Library, Tune,
     Heart, HeartFilled, Queue, Shuffle, Previous, Next, Play, Pause,
-    Repeat, RepeatOne, ChevronDown, ChevronRight, Plus, Close
+    Repeat, RepeatOne, ChevronDown, ChevronLeft, ChevronRight, Plus, Close
 }
 
 @Composable
@@ -2569,6 +2573,14 @@ private fun IconGlyph(
                     moveTo(cx - s * .25f, cy - s * .10f)
                     lineTo(cx, cy + s * .16f)
                     lineTo(cx + s * .25f, cy - s * .10f)
+                }
+                drawPath(path, color, style = stroke)
+            }
+            IconKind.ChevronLeft -> {
+                val path = Path().apply {
+                    moveTo(cx + s * .10f, cy - s * .25f)
+                    lineTo(cx - s * .16f, cy)
+                    lineTo(cx + s * .10f, cy + s * .25f)
                 }
                 drawPath(path, color, style = stroke)
             }
