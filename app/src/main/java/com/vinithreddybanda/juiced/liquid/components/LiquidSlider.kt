@@ -75,6 +75,7 @@ fun LiquidSlider(
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
         var didDrag by remember { mutableStateOf(false) }
+        val latestValue by rememberUpdatedState(value)
         val latestOnValueChange by rememberUpdatedState(onValueChange)
         val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
         val latestOnValueChangeCancelled by rememberUpdatedState(onValueChangeCancelled)
@@ -111,7 +112,7 @@ fun LiquidSlider(
             )
         }
         LaunchedEffect(dampedDragAnimation) {
-            snapshotFlow { value() }
+            snapshotFlow { latestValue() }
                 .collectLatest { value ->
                     if (dampedDragAnimation.targetValue != value) {
                         dampedDragAnimation.updateValue(value)
@@ -125,7 +126,7 @@ fun LiquidSlider(
                 .height(28.dp)
                 .pointerInput(animationScope, valueRange, isLtr) {
                     detectTapGestures { position ->
-                        val delta = (valueRange.endInclusive - valueRange.start) * (position.x / size.width.coerceAtLeast(1).toFloat())
+                        val delta = (valueRange.endInclusive - valueRange.start) * (position.x / size.width.coerceAtLeast(1f))
                         val targetValue =
                             (if (isLtr) valueRange.start + delta else valueRange.endInclusive - delta)
                                 .coerceIn(valueRange)
