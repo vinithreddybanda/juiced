@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -63,10 +64,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun JuicedApp() {
-    var showSplash by remember { mutableStateOf(true) }
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var palette by remember { mutableStateOf(AccentPalette.Dynamic) }
-    var themeMode by remember { mutableStateOf(ThemeMode.Song) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var paletteName by rememberSaveable { mutableStateOf(AccentPalette.Dynamic.name) }
+    var themeModeName by rememberSaveable { mutableStateOf(ThemeMode.Song.name) }
+    val palette = AccentPalette.entries.firstOrNull { it.name == paletteName } ?: AccentPalette.Dynamic
+    val themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeName } ?: ThemeMode.Song
 
     LaunchedEffect(Unit) {
         delay(1650)
@@ -87,7 +90,7 @@ private fun JuicedApp() {
                 onTabSelected = { selectedTab = it },
                 palette = palette,
                 themeMode = themeMode,
-                onThemeModeChanged = { themeMode = it }
+                onThemeModeChanged = { themeModeName = it.name }
             )
         }
     }
