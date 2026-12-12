@@ -1,9 +1,13 @@
 package com.vinithreddybanda.juiced
 
+import android.app.Activity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 enum class ThemeMode(val label: String) {
     Light("Light"),
@@ -68,6 +72,15 @@ fun JuicedTheme(
             outline = Color(0xFF363A44),
             isDark = true
         )
+    }
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !colors.isDark
+            controller.isAppearanceLightNavigationBars = !colors.isDark
+        }
     }
     CompositionLocalProvider(LocalJuicedColors provides colors, content = content)
 }
