@@ -761,7 +761,7 @@ private fun LibraryPage(
                     BasicText("Saved albums", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     if (albums.isEmpty()) {
-                        LibraryEmptyState("No saved albums", "Albums you add to your library will appear here.", colors, onSearchClick)
+                        LibraryEmptyState("No saved albums", "Albums you add to your library will appear here.", colors) { onSearchClick("") }
                     } else {
                         albums.forEach { album ->
                             Row(
@@ -1256,7 +1256,11 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                 playlistType = playlistType
             )
         )
-        val clickType = if (playlistType == PlaylistType.ALBUM) Config.ALBUM_CLICK else Config.PLAYLIST_CLICK
+        val clickType = when (playlistType) {
+            PlaylistType.ALBUM -> Config.ALBUM_CLICK
+            PlaylistType.RADIO -> Config.SONG_CLICK
+            else -> Config.PLAYLIST_CLICK
+        }
         mediaPlayerHandler.loadMediaItem(firstTrack, clickType, safeIndex)
     }
 
