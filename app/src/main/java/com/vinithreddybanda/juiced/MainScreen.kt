@@ -309,12 +309,17 @@ private fun HomePage(palette: AccentPalette, onSearchClick: () -> Unit) {
                         Spacer(Modifier.height(4.dp))
                         BasicText(artist ?: "Unknown artist", maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
                     }
-                    GlassIconButton(
-                        kind = if (controls.isPlaying) IconKind.Tune else IconKind.Home,
-                        description = if (controls.isPlaying) "Pause" else "Resume",
+                    GlassSurface(
                         colors = colors,
-                        onClick = { scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } }
-                    )
+                        modifier = Modifier.size(44.dp).clip(CircleShape).clickable {
+                            scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) }
+                        },
+                        radius = 22.dp
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            BasicText(if (controls.isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                        }
+                    }
                 }
             }
         } else {
@@ -334,12 +339,15 @@ private fun HomePage(palette: AccentPalette, onSearchClick: () -> Unit) {
                         Spacer(Modifier.height(7.dp))
                         BasicText("Find a song, artist or album and start building your listening space.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp))
                     }
-                    LiquidButton(
-                        onClick = onSearchClick,
-                        backdrop = LocalJuicedBackdrop.current,
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    GlassSurface(
+                        colors = colors,
+                        modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onSearchClick),
+                        radius = 16.dp,
+                        tint = palette.accent.copy(alpha = .10f)
                     ) {
-                        BasicText("Explore music", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            BasicText("Explore music", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                        }
                     }
                 }
             }
@@ -427,12 +435,16 @@ private fun LibraryPage(palette: AccentPalette, onSearchClick: () -> Unit) {
         BasicText("Everything you choose to keep.", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
         Spacer(Modifier.height(22.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            LiquidButton(
-                onClick = onSearchClick,
-                backdrop = LocalJuicedBackdrop.current,
-                modifier = Modifier.height(42.dp)
+            GlassSurface(
+                colors = colors,
+                modifier = Modifier.height(42.dp).clip(RoundedCornerShape(15.dp)).clickable(onClick = onSearchClick),
+                radius = 15.dp,
+                contentPadding = 12.dp,
+                tint = palette.accent.copy(alpha = .08f)
             ) {
-                BasicText("＋ Add music", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    BasicText("＋ Add music", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                }
             }
         }
         Spacer(Modifier.height(24.dp))
