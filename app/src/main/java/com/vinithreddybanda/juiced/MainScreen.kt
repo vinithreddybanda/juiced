@@ -59,7 +59,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.roundToInt
-import com.vinithreddybanda.juiced.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
 import coil3.compose.AsyncImage
 import com.maxrave.common.Config
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
