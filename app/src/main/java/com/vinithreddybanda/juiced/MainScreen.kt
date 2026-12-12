@@ -76,6 +76,20 @@ import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.repository.SearchRepository
 import com.maxrave.domain.utils.Resource
 import com.maxrave.domain.utils.toTrack
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.window.Dialog
+import com.maxrave.common.LOCAL_PLAYLIST_ID
+import com.maxrave.domain.data.entities.LocalPlaylistEntity
+import com.maxrave.domain.data.entities.SongEntity
+import com.maxrave.domain.data.model.browse.album.Track
+import com.maxrave.domain.data.model.home.Content as HomeContent
+import com.maxrave.domain.data.model.home.HomeItem
+import com.maxrave.domain.repository.AlbumRepository
+import com.maxrave.domain.repository.ArtistRepository
+import com.maxrave.domain.repository.HomeRepository
+import com.maxrave.domain.repository.LocalPlaylistRepository
+import com.maxrave.domain.repository.SongRepository
+import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
 
 @Composable
@@ -272,120 +286,255 @@ private fun Atmosphere(palette: AccentPalette, darkMode: Boolean) {
 }
 
 @Composable
-private fun HomePage(palette: AccentPalette, onSearchClick: () -> Unit) {
+private fun HomePage(
+    palette: AccentPalette,
+    onSearchClick: () -> Unit,
+    onOpenPlayer: () -> Unit
+) {
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
     val nowPlaying by player.nowPlayingState.collectAsState()
     val controls by player.controlState.collectAsState()
     val scope = rememberCoroutineScope()
-    val title = nowPlaying.mediaItem.metadata.title
-    val artist = nowPlaying.mediaItem.metadata.artist
-    val artwork = nowPlaying.mediaItem.metadata.artworkUri
+    var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(homeRepository) {
+        homeRepository.getHomeData(viewString = "View all", songString = "Song").collect { response ->
+            when (response) {
+                is Resource.Success -> {
+                    shelves = response.data?.second.orEmpty()
+                    isLoading = false
+                    loadError = null
+                }
+                is Resource.Error -> {
+                    isLoading = false
+                    loadError = response.message
+                }
+            }
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
     ) {
-        BasicText(
-            "Listen Now",
-            style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
-        )
-        Spacer(Modifier.height(5.dp))
-        BasicText(
-            "Your music, ready when you are.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 20.sp)
-        )
-        Spacer(Modifier.height(26.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(
+                    "Listen Now",
+                    style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
+                )
+                Spacer(Modifier.height(5.dp))
+                BasicText(
+                    "A little more of what you love.",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 14.sp, lineHeight = 20.sp)
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
 
-        if (nowPlaying.isNotEmpty() && !title.isNullOrBlank()) {
-            BasicText(
-                "PICK UP WHERE YOU LEFT OFF",
-                style = TextStyle(color = colors.secondaryText, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-            )
-            Spacer(Modifier.height(12.dp))
+        if (nowPlaying.isNotEmpty()) {
             GlassSurface(
                 colors = colors,
-                modifier = Modifier.fillMaxWidth(),
-                radius = 25.dp,
-                contentPadding = 12.dp
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(onClick = onOpenPlayer),
+                radius = 24.dp,
+                contentPadding = 12.dp,
+                tint = palette.accent.copy(alpha = if (colors.isDark) .08f else .04f)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AsyncImage(
-                        model = artwork,
-                        contentDescription = title,
-                        modifier = Modifier.size(76.dp).clip(RoundedCornerShape(17.dp))
+                        model = nowPlaying.mediaItem.metadata.artworkUri,
+                        contentDescription = nowPlaying.mediaItem.metadata.title,
+                        modifier = Modifier.size(66.dp).clip(RoundedCornerShape(17.dp))
                     )
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(13.dp))
                     Column(Modifier.weight(1f)) {
-                        BasicText(title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, lineHeight = 20.sp))
-                        Spacer(Modifier.height(4.dp))
-                        BasicText(artist ?: "Unknown artist", maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                        BasicText(
+                            "CONTINUE LISTENING",
+                            style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        BasicText(
+                            nowPlaying.mediaItem.metadata.title ?: "Unknown track",
+                            maxLines = 1,
+                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        BasicText(
+                            nowPlaying.mediaItem.metadata.artist ?: "Unknown artist",
+                            maxLines = 1,
+                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
+                        )
                     }
                     GlassSurface(
                         colors = colors,
-                        modifier = Modifier.size(44.dp).clip(CircleShape).clickable {
+                        modifier = Modifier.size(46.dp).clip(CircleShape).clickable {
                             scope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) }
                         },
-                        radius = 22.dp
+                        radius = 24.dp
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            BasicText(if (controls.isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                            BasicText(
+                                if (controls.isPlaying) "Ⅱ" else "▶",
+                                style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            )
                         }
                     }
                 }
             }
-        } else {
-            GlassSurface(
-                colors = colors,
-                modifier = Modifier.fillMaxWidth().height(210.dp),
-                radius = 27.dp,
-                tint = palette.accent.copy(alpha = if (colors.isDark) .07f else .06f),
-                contentPadding = 22.dp
-            ) {
-                Column(
-                    Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        BasicText("A library of your own.", style = TextStyle(color = colors.text, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp))
-                        Spacer(Modifier.height(7.dp))
-                        BasicText("Find a song, artist or album and start building your listening space.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp))
-                    }
-                    GlassSurface(
-                        colors = colors,
-                        modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onSearchClick),
-                        radius = 16.dp,
-                        tint = palette.accent.copy(alpha = .10f)
-                    ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            BasicText("Explore music", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                        }
-                    }
-                }
-            }
+            Spacer(Modifier.height(26.dp))
         }
 
-        Spacer(Modifier.height(30.dp))
-        BasicText("Made for listening", style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp))
-        Spacer(Modifier.height(7.dp))
-        BasicText(
-            "Search for tracks to start a radio session. Your active session will appear here while you listen.",
-            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, lineHeight = 19.sp)
-        )
-        Spacer(Modifier.height(22.dp))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onSearchClick).padding(vertical = 12.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onSearchClick)
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconGlyph(IconKind.Search, palette.accent, Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
+            IconGlyph(IconKind.Search, palette.accent, Modifier.size(21.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                BasicText("Find something new", style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
-                Spacer(Modifier.height(3.dp))
-                BasicText("Songs, artists and albums", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                BasicText("Find something to play", style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+                BasicText("Search songs, artists, albums and playlists", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
             }
-            BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 25.sp))
+            BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+        }
+        Spacer(Modifier.height(26.dp))
+
+        when {
+            shelves.isNotEmpty() -> {
+                shelves.forEach { shelf ->
+                    val items = shelf.contents.filterNotNull()
+                    if (items.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicText(
+                                shelf.title,
+                                modifier = Modifier.weight(1f),
+                                style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.55).sp)
+                            )
+                            if (shelf.moreEndpoint != null) {
+                                BasicText(
+                                    "See all",
+                                    modifier = Modifier.clickable { onSearchClick(shelf.title) }.padding(6.dp),
+                                    style = TextStyle(color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items.take(12).forEach { item ->
+                                val track = item.toTrackOrNull()
+                                GlassSurface(
+                                    colors = colors,
+                                    modifier = Modifier.width(148.dp).clip(RoundedCornerShape(19.dp))
+                                        .clickable {
+                                            if (track != null) {
+                                                val tracks = items.mapNotNull { it.toTrackOrNull() }
+                                                val selectedIndex = tracks.indexOfFirst { it.videoId == track.videoId }.coerceAtLeast(0)
+                                                scope.launch {
+                                                    player.reset()
+                                                    player.setQueueData(
+                                                        QueueData.Data(
+                                                            listTracks = tracks,
+                                                            firstPlayedTrack = track,
+                                                            playlistId = "RDAMVM${track.videoId}",
+                                                            playlistName = shelf.title,
+                                                            playlistType = PlaylistType.RADIO
+                                                        )
+                                                    )
+                                                    player.loadMediaItem(track, Config.SONG_CLICK, selectedIndex)
+                                                }
+                                            } else {
+                                                onSearchClick(item.title)
+                                            }
+                                        },
+                                    radius = 19.dp,
+                                    contentPadding = 9.dp
+                                ) {
+                                    Column {
+                                        AsyncImage(
+                                            model = item.thumbnails.lastOrNull()?.url,
+                                            contentDescription = item.title,
+                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                                                .clip(RoundedCornerShape(13.dp))
+                                        )
+                                        Spacer(Modifier.height(9.dp))
+                                        BasicText(
+                                            item.title,
+                                            maxLines = 2,
+                                            style = TextStyle(color = colors.text, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        BasicText(
+                                            item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description ?: "Explore" },
+                                            maxLines = 1,
+                                            style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(25.dp))
+                    }
+                }
+            }
+            isLoading -> {
+                BasicText("Finding your music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+            }
+            else -> {
+                GlassSurface(
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth(),
+                    radius = 22.dp,
+                    contentPadding = 20.dp
+                ) {
+                    Column {
+                        BasicText("Your listening space", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        Spacer(Modifier.height(7.dp))
+                        BasicText(
+                            loadError ?: "Your home feed is empty right now. Search for a track and start listening.",
+                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        BasicText(
+                            "Explore music  ›",
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearchClick).padding(vertical = 8.dp),
+                            style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+private fun HomeContent.toTrackOrNull(): Track? {
+    val id = videoId ?: return null
+    val seconds = durationSeconds ?: 0
+    val durationLabel = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    return Track(
+        album = album,
+        artists = artists,
+        duration = durationLabel,
+        durationSeconds = seconds,
+        isAvailable = true,
+        isExplicit = isExplicit ?: false,
+        likeStatus = null,
+        thumbnails = thumbnails,
+        title = title,
+        videoId = id,
+        videoType = videoType,
+        category = null,
+        feedbackTokens = null,
+        resultType = null
+    )
 }
 
 @Composable
@@ -429,78 +578,351 @@ private fun SoundArtwork(palette: AccentPalette, darkMode: Boolean, modifier: Mo
 }
 
 @Composable
-private fun LibraryPage(palette: AccentPalette, onSearchClick: () -> Unit) {
+private fun LibraryPage(
+    palette: AccentPalette,
+    onSearchClick: () -> Unit
+) {
     val colors = LocalJuicedColors.current
-    val destinations = listOf(
-        "Playlists" to "Your collections",
-        "Artists" to "Artists you follow",
-        "Albums" to "Full albums",
-        "Songs" to "Your saved tracks",
-        "Downloaded" to "Available offline"
-    )
+    val scope = rememberCoroutineScope()
+    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
+    val playlistRepository = remember { GlobalContext.get().get<LocalPlaylistRepository>() }
+    val albumRepository = remember { GlobalContext.get().get<AlbumRepository>() }
+    val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
+
+    val likedSongs by songRepository.getLikedSongs().collectAsState(initial = emptyList())
+    val downloadedSongs by songRepository.getDownloadedSongs().collectAsState(initial = emptyList())
+    val playlists by playlistRepository.getAllLocalPlaylists().collectAsState(initial = emptyList())
+    val albums by albumRepository.getLikedAlbums().collectAsState(initial = emptyList())
+    val artists by artistRepository.getFollowedArtists().collectAsState(initial = emptyList())
+
+    var section by remember { mutableStateOf("Songs") }
+    var activePlaylist by remember { mutableStateOf<LocalPlaylistEntity?>(null) }
+    var playlistTracks by remember { mutableStateOf<List<SongEntity>>(emptyList()) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var playlistName by remember { mutableStateOf("") }
+
+    LaunchedEffect(activePlaylist?.id) {
+        playlistTracks = activePlaylist?.let { playlistRepository.getFullPlaylistTracks(it.id) }.orEmpty()
+    }
+
+    suspend fun playSong(song: SongEntity) {
+        player.loadMediaItem(song, Config.SONG_CLICK)
+    }
+
+    suspend fun playPlaylist(playlist: LocalPlaylistEntity, tracks: List<SongEntity>) {
+        val converted = tracks.map { it.toTrack() }
+        val first = converted.firstOrNull() ?: return
+        player.setQueueData(
+            QueueData.Data(
+                listTracks = converted,
+                firstPlayedTrack = first,
+                playlistId = LOCAL_PLAYLIST_ID + playlist.id,
+                playlistName = playlist.title,
+                playlistType = PlaylistType.LOCAL_PLAYLIST
+            )
+        )
+        player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
     ) {
-        BasicText("Library", style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp))
-        Spacer(Modifier.height(6.dp))
-        BasicText("Everything you choose to keep.", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (activePlaylist != null) {
+                GlassIconButton(IconKind.Home, "Back to library", colors) { activePlaylist = null }
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                BasicText(
+                    activePlaylist?.title ?: "Library",
+                    style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
+                )
+                Spacer(Modifier.height(5.dp))
+                BasicText(
+                    if (activePlaylist != null) "${playlistTracks.size} songs" else "Your saved music, in one place.",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 13.sp)
+                )
+            }
+            if (activePlaylist == null) {
+                GlassIconButton(IconKind.Search, "Find music", colors, onSearchClick)
+            }
+        }
         Spacer(Modifier.height(22.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+
+        if (activePlaylist != null) {
             GlassSurface(
                 colors = colors,
-                modifier = Modifier.height(42.dp).clip(RoundedCornerShape(15.dp)).clickable(onClick = onSearchClick),
-                radius = 15.dp,
-                contentPadding = 12.dp,
-                tint = palette.accent.copy(alpha = .08f)
+                modifier = Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp))
+                    .clickable { scope.launch { playPlaylist(activePlaylist!!, playlistTracks) } },
+                radius = 16.dp,
+                tint = palette.accent.copy(alpha = .10f)
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    BasicText("＋ Add music", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                    BasicText("▶  Play playlist", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
                 }
             }
-        }
-        Spacer(Modifier.height(24.dp))
-        destinations.forEachIndexed { index, destination ->
+            Spacer(Modifier.height(16.dp))
+            if (playlistTracks.isEmpty()) {
+                LibraryEmptyState(
+                    title = "This playlist is empty",
+                    message = "Add songs from Search to start the collection.",
+                    colors = colors,
+                    action = onSearchClick
+                )
+            } else {
+                playlistTracks.forEach { song ->
+                    LibrarySongRow(song, colors, palette) {
+                        scope.launch { playSong(song) }
+                    }
+                }
+            }
+        } else {
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    Modifier.size(43.dp).clip(RoundedCornerShape(13.dp)).background(colors.secondaryText.copy(alpha = .10f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    IconGlyph(
-                        when (index) {
-                            0 -> IconKind.Library
-                            1 -> IconKind.Account
-                            2 -> IconKind.Home
-                            3 -> IconKind.Search
-                            else -> IconKind.Chart
-                        },
-                        palette.accent,
-                        Modifier.size(19.dp)
-                    )
+                listOf("Songs", "Playlists", "Albums", "Artists", "Downloaded").forEach { item ->
+                    GlassSurface(
+                        colors = colors,
+                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable { section = item },
+                        radius = 14.dp,
+                        tint = if (section == item) palette.accent.copy(alpha = .16f) else Color.Transparent,
+                        contentPadding = 12.dp
+                    ) {
+                        BasicText(
+                            item,
+                            style = TextStyle(
+                                color = if (section == item) colors.text else colors.secondaryText,
+                                fontSize = 12.sp,
+                                fontWeight = if (section == item) FontWeight.Bold else FontWeight.Medium
+                            )
+                        )
+                    }
                 }
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f)) {
-                    BasicText(destination.first, style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
-                    Spacer(Modifier.height(3.dp))
-                    BasicText(destination.second, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
-                }
-                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
             }
-            if (index != destinations.lastIndex) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .10f)))
+            Spacer(Modifier.height(19.dp))
+            when (section) {
+                "Songs" -> {
+                    BasicText("Liked songs", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    if (likedSongs.isEmpty()) {
+                        LibraryEmptyState("No liked songs yet", "Like a track while listening and it will appear here.", colors, onSearchClick)
+                    } else {
+                        likedSongs.forEach { song ->
+                            LibrarySongRow(song, colors, palette) { scope.launch { playSong(song) } }
+                        }
+                    }
+                }
+                "Playlists" -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText("Your playlists", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        BasicText(
+                            "＋ Create",
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { showCreatePlaylist = true }.padding(8.dp),
+                            style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                    Spacer(Modifier.height(9.dp))
+                    if (playlists.isEmpty()) {
+                        LibraryEmptyState("Make a playlist", "Create a collection and add music to it from your library.", colors) { showCreatePlaylist = true }
+                    } else {
+                        playlists.forEach { playlist ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { activePlaylist = playlist }
+                                    .padding(vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(
+                                    model = playlist.thumbnail,
+                                    contentDescription = playlist.title,
+                                    modifier = Modifier.size(54.dp).clip(RoundedCornerShape(13.dp))
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(playlist.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                    Spacer(Modifier.height(3.dp))
+                                    BasicText("${playlist.tracks?.size ?: 0} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                }
+                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+                            }
+                        }
+                    }
+                }
+                "Albums" -> {
+                    BasicText("Saved albums", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    if (albums.isEmpty()) {
+                        LibraryEmptyState("No saved albums", "Albums you add to your library will appear here.", colors, onSearchClick)
+                    } else {
+                        albums.forEach { album ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable {
+                                    scope.launch {
+                                        val response = albumRepository.getAlbumData(album.browseId).first()
+                                        if (response is Resource.Success) {
+                                            val tracks = response.data?.tracks.orEmpty()
+                                            val first = tracks.firstOrNull() ?: return@launch
+                                            player.setQueueData(
+                                                QueueData.Data(
+                                                    listTracks = tracks,
+                                                    firstPlayedTrack = first,
+                                                    playlistId = album.audioPlaylistId,
+                                                    playlistName = album.title,
+                                                    playlistType = PlaylistType.ALBUM
+                                                )
+                                            )
+                                            player.loadMediaItem(first, Config.ALBUM_CLICK, 0)
+                                        }
+                                    }
+                                }.padding(vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(model = album.thumbnails, contentDescription = album.title, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(13.dp)))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                    BasicText(album.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                }
+                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+                            }
+                        }
+                    }
+                }
+                "Artists" -> {
+                    BasicText("Followed artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    if (artists.isEmpty()) {
+                        LibraryEmptyState("No followed artists", "Follow artists as you discover music to keep them here.", colors, onSearchClick)
+                    } else {
+                        artists.forEach { artist ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onSearchClick(artist.name) }
+                                    .padding(vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AsyncImage(model = artist.thumbnails, contentDescription = artist.name, modifier = Modifier.size(54.dp).clip(CircleShape))
+                                Spacer(Modifier.width(12.dp))
+                                BasicText(artist.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 24.sp))
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    BasicText("Downloaded", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(10.dp))
+                    val downloaded = downloadedSongs.orEmpty()
+                    if (downloaded.isEmpty()) {
+                        LibraryEmptyState("Nothing downloaded", "Downloads will be available here for offline listening.", colors, onSearchClick)
+                    } else {
+                        downloaded.forEach { song ->
+                            LibrarySongRow(song, colors, palette) { scope.launch { playSong(song) } }
+                        }
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(24.dp))
-        GlassSurface(colors, Modifier.fillMaxWidth(), radius = 22.dp, contentPadding = 18.dp) {
-            Column {
-                BasicText("Your library is ready", style = TextStyle(color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                Spacer(Modifier.height(6.dp))
-                BasicText("Search and play music to get started. Saved playlists and library management will appear here as their local storage features are connected.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp))
-                Spacer(Modifier.height(13.dp))
-                BasicText("Browse music  ›", modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onSearchClick).padding(vertical = 7.dp, horizontal = 2.dp), style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+    }
+
+    if (showCreatePlaylist) {
+        Dialog(onDismissRequest = { showCreatePlaylist = false }) {
+            GlassSurface(colors, Modifier.fillMaxWidth(), radius = 26.dp, contentPadding = 20.dp) {
+                Column {
+                    BasicText("New playlist", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(12.dp))
+                    GlassSurface(colors, Modifier.fillMaxWidth().height(50.dp), radius = 14.dp, contentPadding = 12.dp) {
+                        BasicTextField(
+                            value = playlistName,
+                            onValueChange = { playlistName = it },
+                            singleLine = true,
+                            textStyle = TextStyle(color = colors.text, fontSize = 14.sp),
+                            decorationBox = { inner ->
+                                if (playlistName.isEmpty()) BasicText("Playlist name", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+                                inner()
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(
+                            "Cancel",
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { showCreatePlaylist = false }.padding(12.dp),
+                            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                        )
+                        GlassSurface(
+                            colors,
+                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).clickable {
+                                val title = playlistName.trim()
+                                if (title.isNotEmpty()) {
+                                    scope.launch {
+                                        playlistRepository.insertLocalPlaylist(
+                                            LocalPlaylistEntity(title = title),
+                                            successMessage = "Playlist created"
+                                        ).collect { }
+                                        playlistName = ""
+                                        showCreatePlaylist = false
+                                    }
+                                }
+                            },
+                            radius = 12.dp,
+                            tint = palette.accent.copy(alpha = .14f)
+                        ) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                BasicText("Create", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun LibrarySongRow(
+    song: SongEntity,
+    colors: JuicedColors,
+    palette: AccentPalette,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AsyncImage(
+            model = song.thumbnails,
+            contentDescription = song.title,
+            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(11.dp))
+        )
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) {
+            BasicText(song.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+            Spacer(Modifier.height(3.dp))
+            BasicText(song.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+        }
+        BasicText("▶", style = TextStyle(color = palette.accent, fontSize = 13.sp))
+    }
+}
+
+@Composable
+private fun LibraryEmptyState(
+    title: String,
+    message: String,
+    colors: JuicedColors,
+    action: () -> Unit
+) {
+    GlassSurface(colors, Modifier.fillMaxWidth(), radius = 20.dp, contentPadding = 17.dp) {
+        Column {
+            BasicText(title, style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            Spacer(Modifier.height(5.dp))
+            BasicText(message, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp))
+            Spacer(Modifier.height(10.dp))
+            BasicText(
+                "Explore music  ›",
+                modifier = Modifier.clickable(onClick = action).padding(vertical = 5.dp),
+                style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            )
         }
     }
 }
