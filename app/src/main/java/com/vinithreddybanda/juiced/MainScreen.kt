@@ -2156,9 +2156,6 @@ private fun NowPlayingOverlay(
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var radioLoading by remember { mutableStateOf(false) }
     var radioError by remember { mutableStateOf<String?>(null) }
-    var volumePreview by remember(track.mediaId) { mutableFloatStateOf(controls.volume) }
-    var isVolumeSeeking by remember(track.mediaId) { mutableStateOf(false) }
-    val displayVolume = if (isVolumeSeeking) volumePreview else controls.volume
     BackHandler(enabled = true) {
         if (showQueue) showQueue = false else onDismiss()
     }
@@ -2175,6 +2172,9 @@ private fun NowPlayingOverlay(
     val position = if (duration > 0L) rawPosition.coerceAtMost(duration) else rawPosition
     val progress = if (duration > 0L) position.toFloat() / duration.toFloat() else 0f
     val track = nowPlaying.mediaItem
+    var volumePreview by remember(track.mediaId) { mutableFloatStateOf(controls.volume) }
+    var isVolumeSeeking by remember(track.mediaId) { mutableStateOf(false) }
+    val displayVolume = if (isVolumeSeeking) volumePreview else controls.volume
     var seekProgress by remember(track.mediaId) { mutableFloatStateOf(progress) }
     var isSeeking by remember(track.mediaId) { mutableStateOf(false) }
     var pendingSeekProgress by remember(track.mediaId) { mutableStateOf<Float?>(null) }
