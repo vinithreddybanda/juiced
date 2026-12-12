@@ -11,14 +11,12 @@ import androidx.core.view.WindowCompat
 
 enum class ThemeMode(val label: String) {
     Light("Light"),
-    Dark("Dark"),
-    Song("Song Dynamic")
+    Dark("Dark")
 }
 
 enum class AccentPalette(val label: String, val accent: Color, val soft: Color) {
-    MonochromeLight("Monochrome", Color(0xFF171717), Color(0xFF777777)),
-    MonochromeDark("Monochrome", Color(0xFFF5F5F7), Color(0xFF85858B)),
-    Dynamic("Song", Color(0xFF0A84FF), Color(0xFF315F9C))
+    MonochromeLight("Monochrome", Color(0xFF17181B), Color(0xFF73757D)),
+    MonochromeDark("Monochrome", Color(0xFFF5F5F7), Color(0xFF96979E))
 }
 
 data class JuicedColors(
@@ -63,14 +61,6 @@ fun JuicedTheme(
             sheet = Color(0xFFFFFFFF),
             outline = Color(0xFFDCDDE2),
             isDark = false
-        )
-        ThemeMode.Song -> JuicedColors(
-            background = Color(0xFF111318),
-            text = Color(0xFFF5F6F8),
-            secondaryText = Color(0xFF9DA1AA),
-            sheet = Color(0xFF1C1F26),
-            outline = Color(0xFF363A44),
-            isDark = true
         )
     }
     val view = LocalView.current
