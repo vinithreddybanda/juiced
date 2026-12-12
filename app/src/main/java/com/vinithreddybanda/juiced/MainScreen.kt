@@ -90,6 +90,7 @@ fun MainScreen(
 ) {
     var showAppearance by remember { mutableStateOf(false) }
     var showNowPlaying by remember { mutableStateOf(false) }
+    var searchSeed by remember { mutableStateOf("") }
     val activePalette = when (themeMode) {
         ThemeMode.Light -> AccentPalette.MonochromeLight
         ThemeMode.Dark -> AccentPalette.MonochromeDark
@@ -146,8 +147,11 @@ fun MainScreen(
                 when (tab) {
                     0 -> HomePage(activePalette) { onTabSelected(2) }
                     1 -> LibraryPage(activePalette) { onTabSelected(2) }
-                    2 -> SearchPage(activePalette)
-                    3 -> ChartsPage(activePalette)
+                    2 -> SearchPage(activePalette, searchSeed)
+                    3 -> BrowsePage(activePalette) { term ->
+                        searchSeed = term
+                        onTabSelected(2)
+                    }
                     else -> AccountPage(activePalette, themeMode, onThemeModeChanged)
                 }
             }
@@ -503,14 +507,89 @@ private fun LibraryPage(palette: AccentPalette, onSearchClick: () -> Unit) {
 }
 
 @Composable
-private fun ChartsPage(palette: AccentPalette) {
-    EmptyExperience(
-        title = "Your listening story",
-        subtitle = "Your moments, patterns and favourites will take shape here.",
-        message = "Your story starts with a song",
-        symbol = IconKind.Chart,
-        palette = palette
+private fun BrowsePage(
+    palette: AccentPalette,
+    onSearch: (String) -> Unit
+) {
+    val colors = LocalJuicedColors.current
+    val moods = listOf(
+        "Focus" to "focus music instrumental",
+        "Chill" to "chill mellow music",
+        "Workout" to "workout high energy music",
+        "Late night" to "late night rnb",
+        "Feel good" to "feel good pop hits",
+        "Electronic" to "electronic dance music"
     )
+    val genres = listOf(
+        "Indie" to "indie music",
+        "Hip-hop" to "hip hop",
+        "R&B" to "rnb",
+        "Rock" to "rock",
+        "Tamil" to "Tamil songs",
+        "Telugu" to "Telugu songs"
+    )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
+    ) {
+        BasicText(
+            "Browse",
+            style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
+        )
+        Spacer(Modifier.height(6.dp))
+        BasicText(
+            "Find something that fits the moment.",
+            style = TextStyle(color = colors.secondaryText, fontSize = 14.sp)
+        )
+        Spacer(Modifier.height(28.dp))
+        BasicText(
+            "Moods",
+            style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
+        )
+        Spacer(Modifier.height(13.dp))
+        moods.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { item ->
+                    GlassSurface(
+                        colors = colors,
+                        modifier = Modifier.weight(1f).height(92.dp).clip(RoundedCornerShape(19.dp))
+                            .clickable { onSearch(item.second) },
+                        radius = 19.dp,
+                        tint = palette.accent.copy(alpha = .055f),
+                        contentPadding = 15.dp
+                    ) {
+                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                            BasicText(item.first, style = TextStyle(color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                            BasicText("Explore", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        BasicText(
+            "Genres & sounds",
+            style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
+        )
+        Spacer(Modifier.height(13.dp))
+        genres.forEach { item ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                    .clickable { onSearch(item.second) }
+                    .padding(vertical = 13.dp, horizontal = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BasicText(item.first, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+                BasicText("›", style = TextStyle(color = colors.secondaryText, fontSize = 23.sp))
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.secondaryText.copy(alpha = .10f)))
+        }
+        Spacer(Modifier.height(18.dp))
+        BasicText(
+            "Browse opens live song search for each mood or genre. Recommendations will appear here when a real discovery feed is connected.",
+            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp)
+        )
+    }
 }
 
 @Composable
@@ -546,15 +625,19 @@ private fun EmptyExperience(
 }
 
 @Composable
-private fun SearchPage(palette: AccentPalette) {
+private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
     val colors = LocalJuicedColors.current
     val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
     val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
     val scope = rememberCoroutineScope()
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initialQuery) }
     var results by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) query = initialQuery
+    }
 
     LaunchedEffect(query) {
         val term = query.trim()
