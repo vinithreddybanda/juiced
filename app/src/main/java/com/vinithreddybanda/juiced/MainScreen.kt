@@ -1957,6 +1957,8 @@ private fun NowPlayingOverlay(
                         scope.launch {
                             try {
                                 player.onPlayerEvent(PlayerEvent.UpdateProgress(target))
+                            } catch (exception: kotlinx.coroutines.CancellationException) {
+                                throw exception
                             } catch (exception: Exception) {
                                 pendingSeekProgress = null
                                 seekProgress = progress
