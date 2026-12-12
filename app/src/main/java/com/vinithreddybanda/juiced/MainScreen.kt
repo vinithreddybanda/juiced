@@ -1590,7 +1590,7 @@ private fun SearchPage(palette: AccentPalette, initialQuery: String = "") {
                                     }
                                     GlassSurface(
                                         colors = colors,
-                                        modifier = Modifier.size(36.dp).clip(CircleShape)
+                                        modifier = Modifier.size(44.dp).clip(CircleShape)
                                             .clickable { songForPlaylist = song },
                                         radius = 18.dp
                                     ) {
@@ -1777,17 +1777,17 @@ private fun MiniPlayer(
                     )
                 }
                 if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    LiquidButton(onClick = onPlayPause, backdrop = backdrop, modifier = Modifier.size(40.dp)) {
+                    LiquidButton(onClick = onPlayPause, backdrop = backdrop, modifier = Modifier.size(48.dp)) {
                         BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Medium))
                     }
-                    LiquidButton(onClick = onNext, backdrop = backdrop, modifier = Modifier.size(36.dp)) {
+                    LiquidButton(onClick = onNext, backdrop = backdrop, modifier = Modifier.size(48.dp)) {
                         BasicText("»", style = TextStyle(color = colors.text, fontSize = 21.sp))
                     }
                 } else {
-                    Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onPlayPause), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onPlayPause), contentAlignment = Alignment.Center) {
                         BasicText(if (isPlaying) "Ⅱ" else "▶", style = TextStyle(color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.Medium))
                     }
-                    Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onNext), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onNext), contentAlignment = Alignment.Center) {
                         BasicText("»", style = TextStyle(color = colors.text, fontSize = 23.sp))
                     }
                 }
@@ -2048,7 +2048,7 @@ private fun IosToggle(checked: Boolean, accent: Color, onCheckedChange: (Boolean
         val colors = LocalJuicedColors.current
         val trackColor = if (checked) accent else colors.secondaryText.copy(alpha = .30f)
         Box(
-            Modifier.size(64.dp, 40.dp).toggleable(
+            Modifier.size(64.dp, 48.dp).toggleable(
                 value = checked,
                 role = Role.Switch,
                 onValueChange = onCheckedChange
@@ -2154,14 +2154,14 @@ private fun GlassIconButton(
         LiquidButton(
             onClick = onClick,
             backdrop = backdrop,
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             IconGlyph(kind, colors.text, Modifier.size(19.dp))
         }
     } else {
         GlassSurface(
             colors = colors,
-            modifier = Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick),
+            modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick),
             radius = 24.dp
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
