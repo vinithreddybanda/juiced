@@ -423,9 +423,11 @@ private fun HomePage(
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                             .clickable {
+                                val playlistId = item.playlistId
+                                val browseId = item.browseId
                                 when {
-                                    !item.playlistId.isNullOrBlank() -> onOpenChartPlaylist(item.playlistId, item.title, false)
-                                    item.browseId?.startsWith("MPREb_") == true -> onOpenChartPlaylist(item.browseId, item.title, true)
+                                    !playlistId.isNullOrBlank() -> onOpenChartPlaylist(playlistId, item.title, false)
+                                    browseId?.startsWith("MPREb_") == true -> onOpenChartPlaylist(browseId, item.title, true)
                                     else -> playHomeItem(item, selectedShelfTitle.orEmpty())
                                 }
                             }
@@ -565,9 +567,11 @@ private fun HomePage(
                                     Column(
                                         Modifier.width(132.dp).clip(RoundedCornerShape(14.dp))
                                             .clickable {
+                                                val playlistId = item.playlistId
+                                                val browseId = item.browseId
                                                 when {
-                                                    !item.playlistId.isNullOrBlank() -> onOpenChartPlaylist(item.playlistId, item.title, false)
-                                                    item.browseId?.startsWith("MPREb_") == true -> onOpenChartPlaylist(item.browseId, item.title, true)
+                                                    !playlistId.isNullOrBlank() -> onOpenChartPlaylist(playlistId, item.title, false)
+                                                    browseId?.startsWith("MPREb_") == true -> onOpenChartPlaylist(browseId, item.title, true)
                                                     else -> playHomeItem(item, shelf.title)
                                                 }
                                             }
