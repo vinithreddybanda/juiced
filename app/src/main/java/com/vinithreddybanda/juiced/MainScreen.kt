@@ -133,6 +133,11 @@ fun MainScreen(
     val activeTab = selectedTab.coerceIn(0, 3)
     val activePalette = if (themeMode == ThemeMode.Light) AccentPalette.VibrantLight else AccentPalette.VibrantDark
     val colors = LocalJuicedColors.current
+    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
+    val controls by player.controlState.collectAsStateWithLifecycle()
+    val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
+    val playerScope = rememberCoroutineScope()
     val backdrop = rememberJuicedBackdrop(colors.background)
     val backdropModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.layerBackdrop(backdrop)
@@ -199,7 +204,7 @@ fun MainScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(68.dp))
+            Spacer(Modifier.height(if (nowPlaying.isNotEmpty()) 154.dp else 74.dp))
             }
         }
 
@@ -223,11 +228,6 @@ fun MainScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-                val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
-                val controls by player.controlState.collectAsStateWithLifecycle()
-                val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
-                val playerScope = rememberCoroutineScope()
                 val duration = when (val state = playbackState) {
                     is SimpleMediaState.Ready -> state.duration
                     is SimpleMediaState.Loading -> state.duration
@@ -418,7 +418,7 @@ private fun HomePage(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 24.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 72.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -870,7 +870,7 @@ private fun LibraryPage(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 72.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (activePlaylist != null) {
@@ -1878,7 +1878,7 @@ private fun SearchPage(palette: AccentPalette, query: String, initialCategory: S
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp, bottom = 18.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 72.dp, bottom = 18.dp)
     ) {
         if (detailTitle != null) {
             Box(
@@ -2330,48 +2330,87 @@ private fun GlassDock(
     palette: AccentPalette,
     colors: JuicedColors
 ) {
-    val backdrop = LocalJuicedBackdrop.current ?: return
-    LiquidBottomTabs(
-        selectedTabIndex = { selectedTab.coerceIn(0, 3) },
-        onTabSelected = onTabSelected,
-        backdrop = backdrop,
-        tabsCount = 4,
-        accentColor = palette.accent,
-        dark = colors.isDark,
-        surfaceColor = if (colors.isDark) {
-            Color(0xFF38245A).copy(alpha = .36f)
-        } else {
-            Color(0xFFFFFEFF).copy(alpha = .48f)
-        },
-        modifier = Modifier.fillMaxWidth().height(64.dp)
-    ) {
-        LiquidBottomTab(
-            selected = selectedTab == 0,
-            description = "Home",
-            onClick = { onTabSelected(0) }
+    val backdrop = LocalJuicedBackdrop.current
+    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        LiquidBottomTabs(
+            selectedTabIndex = { selectedTab.coerceIn(0, 3) },
+            onTabSelected = onTabSelected,
+            backdrop = backdrop,
+            tabsCount = 4,
+            accentColor = palette.accent,
+            dark = colors.isDark,
+            surfaceColor = if (colors.isDark) {
+                Color(0xFF38245A).copy(alpha = .36f)
+            } else {
+                Color(0xFFFFFEFF).copy(alpha = .48f)
+            },
+            modifier = Modifier.fillMaxWidth().height(64.dp)
         ) {
-            IconGlyph(IconKind.Home, if (selectedTab == 0) palette.accent else colors.text, Modifier.size(23.dp))
+            LiquidBottomTab(
+                selected = selectedTab == 0,
+                description = "Home",
+                onClick = { onTabSelected(0) }
+            ) {
+                IconGlyph(IconKind.Home, if (selectedTab == 0) palette.accent else colors.text, Modifier.size(23.dp))
+            }
+            LiquidBottomTab(
+                selected = selectedTab == 1,
+                description = "Browse",
+                onClick = { onTabSelected(1) }
+            ) {
+                IconGlyph(IconKind.Browse, if (selectedTab == 1) palette.accent else colors.text, Modifier.size(23.dp))
+            }
+            LiquidBottomTab(
+                selected = selectedTab == 2,
+                description = "Search",
+                onClick = { onTabSelected(2) }
+            ) {
+                IconGlyph(IconKind.Search, if (selectedTab == 2) palette.accent else colors.text, Modifier.size(23.dp))
+            }
+            LiquidBottomTab(
+                selected = selectedTab == 3,
+                description = "Library",
+                onClick = { onTabSelected(3) }
+            ) {
+                IconGlyph(IconKind.Library, if (selectedTab == 3) palette.accent else colors.text, Modifier.size(23.dp))
+            }
         }
-        LiquidBottomTab(
-            selected = selectedTab == 1,
-            description = "Browse",
-            onClick = { onTabSelected(1) }
+    } else {
+        val capsule = RoundedCornerShape(50.dp)
+        Row(
+            Modifier.fillMaxWidth().height(64.dp).clip(capsule)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            colors.accent.copy(alpha = .18f),
+                            colors.accentSecondary.copy(alpha = .13f),
+                            colors.accentTertiary.copy(alpha = .16f)
+                        )
+                    ),
+                    capsule
+                )
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            IconGlyph(IconKind.Browse, if (selectedTab == 1) palette.accent else colors.text, Modifier.size(23.dp))
-        }
-        LiquidBottomTab(
-            selected = selectedTab == 2,
-            description = "Search",
-            onClick = { onTabSelected(2) }
-        ) {
-            IconGlyph(IconKind.Search, if (selectedTab == 2) palette.accent else colors.text, Modifier.size(23.dp))
-        }
-        LiquidBottomTab(
-            selected = selectedTab == 3,
-            description = "Library",
-            onClick = { onTabSelected(3) }
-        ) {
-            IconGlyph(IconKind.Library, if (selectedTab == 3) palette.accent else colors.text, Modifier.size(23.dp))
+            listOf(
+                IconKind.Home to "Home",
+                IconKind.Browse to "Browse",
+                IconKind.Search to "Search",
+                IconKind.Library to "Library"
+            ).forEachIndexed { index, (kind, description) ->
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                        .background(if (selectedTab == index) colors.accent.copy(alpha = .18f) else Color.Transparent)
+                        .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
+                        .semantics {
+                            contentDescription = description
+                            stateDescription = if (selectedTab == index) "Selected" else "Not selected"
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconGlyph(kind, if (selectedTab == index) colors.accent else colors.text, Modifier.size(23.dp))
+                }
+            }
         }
     }
 }
@@ -2460,8 +2499,8 @@ private fun GlassSurface(
         Modifier.background(
             Brush.verticalGradient(
                 listOf(
-                    if (colors.isDark) Color(0xE82A2A2C) else Color(0xF5FFFFFF),
-                    if (colors.isDark) Color(0xD9161618) else Color(0xFFEDEEF2)
+                    if (colors.isDark) colors.sheet.copy(alpha = .94f) else Color(0xF8FFFFFF),
+                    if (colors.isDark) colors.background.copy(alpha = .92f) else Color(0xFFF0E5FF)
                 )
             ),
             shape
@@ -2518,7 +2557,7 @@ private fun AppearanceSheet(
                     )
                     Spacer(Modifier.height(5.dp))
                     BasicText(
-                        "A quiet, monochrome interface.",
+                        "Pick a mood. Keep the music moving.",
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
                     )
                     Spacer(Modifier.height(17.dp))
