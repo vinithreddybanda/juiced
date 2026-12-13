@@ -2415,6 +2415,266 @@ private fun MiniPlayer(
     }
 }
 
+@Composable
+private fun GlassIconButton(
+    kind: IconKind,
+    description: String,
+    colors: JuicedColors,
+    onClick: () -> Unit
+) {
+    val backdrop = LocalJuicedBackdrop.current
+    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        LiquidButton(
+            onClick = onClick,
+            backdrop = backdrop,
+            modifier = Modifier.size(48.dp).semantics {
+                contentDescription = description
+                role = Role.Button
+            }
+        ) {
+            IconGlyph(kind, colors.text, Modifier.size(19.dp))
+        }
+    } else {
+        GlassSurface(
+            colors = colors,
+            modifier = Modifier.size(48.dp).clip(CircleShape)
+                .clickable(onClick = onClick, role = Role.Button)
+                .semantics { contentDescription = description },
+            radius = 24.dp
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                IconGlyph(kind, colors.text, Modifier.size(19.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerActionButton(
+    kind: IconKind,
+    description: String,
+    selected: Boolean? = null,
+    colors: JuicedColors,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape)
+            .clickable(onClick = onClick, role = Role.Button)
+            .semantics {
+                contentDescription = description
+                if (selected != null) stateDescription = if (selected) "On" else "Off"
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        IconGlyph(
+            kind,
+            if (selected == true) accent else colors.text,
+            Modifier.size(21.dp)
+        )
+    }
+}
+
+@Composable
+private fun GlassSurface(
+    colors: JuicedColors,
+    modifier: Modifier = Modifier,
+    radius: androidx.compose.ui.unit.Dp = 24.dp,
+    tint: Color = Color.Transparent,
+    contentPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(radius)
+    val backdrop = LocalJuicedBackdrop.current
+    val glassModifier = if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.juicedGlass(
+            backdrop = backdrop,
+            dark = colors.isDark,
+            shape = shape,
+            tint = tint,
+            blurRadius = 7f,
+            lensAmount = 0.82f
+        )
+    } else {
+        Modifier.background(
+            if (colors.isDark) Color.White.copy(alpha = .035f) else Color.Black.copy(alpha = .025f),
+            shape
+        ).then(if (tint.alpha > 0f) Modifier.background(tint, shape) else Modifier)
+    }
+
+    Box(
+        modifier.then(glassModifier).padding(contentPadding),
+        content = content
+    )
+}
+
+@Composable
+private fun SeekTrack(
+    progress: Float,
+    accent: Color,
+    trackColor: Color,
+    onSeek: (Float) -> Unit,
+    onSeekFinished: () -> Unit,
+    onSeekCancelled: () -> Unit = {}
+) {
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
+    val latestOnSeekCancelled by rememberUpdatedState(onSeekCancelled)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(32.dp)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val width = size.width.toFloat().coerceAtLeast(1f)
+                    val startX = down.position.x
+                    var lastX = startX
+                    var dragged = false
+                    var cancelled = false
+                    var pressed = true
+                    while (pressed) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null) {
+                            cancelled = true
+                            pressed = false
+                            continue
+                        }
+                        lastX = change.position.x
+                        val horizontalDistance = kotlin.math.abs(lastX - startX)
+                        if (horizontalDistance > viewConfiguration.touchSlop) dragged = true
+                        if (change.isConsumed && !dragged) cancelled = true
+                        if (dragged && !cancelled) {
+                            latestOnSeek((lastX / width).coerceIn(0f, 1f))
+                            change.consume()
+                        }
+                        pressed = change.pressed
+                    }
+                    if (!cancelled) {
+                        if (!dragged) latestOnSeek((lastX / width).coerceIn(0f, 1f))
+                        latestOnSeekFinished()
+                    } else {
+                        latestOnSeekCancelled()
+                    }
+                }
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        val clamped = progress.coerceIn(0f, 1f)
+        Box(
+            Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
+                .background(trackColor)
+        )
+        Box(
+            Modifier.fillMaxWidth(clamped).height(4.dp)
+                .clip(CircleShape).background(accent)
+        )
+        Box(
+            Modifier.offset(x = (maxWidth - 12.dp) * clamped)
+                .size(12.dp).clip(CircleShape)
+                .background(accent)
+        )
+    }
+}
+
+@Composable
+private fun MiniPlayer(
+    title: String,
+    artist: String,
+    artwork: String?,
+    isPlaying: Boolean,
+    progress: Float,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    colors: JuicedColors,
+    palette: AccentPalette,
+    onOpen: () -> Unit
+) {
+    val backdrop = LocalJuicedBackdrop.current
+    GlassSurface(
+        colors = colors,
+        modifier = Modifier.fillMaxWidth().height(74.dp).clip(RoundedCornerShape(22.dp))
+            .clickable(onClick = onOpen, role = Role.Button)
+            .semantics { contentDescription = "Open Now Playing" },
+        radius = 22.dp,
+        tint = palette.accent.copy(alpha = if (colors.isDark) .11f else .08f),
+        contentPadding = 8.dp
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxSize().padding(bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AsyncImage(
+                    model = artwork,
+                    contentDescription = title,
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(
+                        title,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    BasicText(
+                        artist,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
+                    )
+                }
+                if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    LiquidButton(
+                        onClick = onPlayPause,
+                        backdrop = backdrop,
+                        tint = palette.accent.copy(alpha = .10f),
+                        modifier = Modifier.size(44.dp).semantics {
+                            contentDescription = if (isPlaying) "Pause" else "Play"
+                        }
+                    ) {
+                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
+                    }
+                    LiquidButton(
+                        onClick = onNext,
+                        backdrop = backdrop,
+                        tint = palette.soft.copy(alpha = .10f),
+                        modifier = Modifier.size(44.dp).semantics { contentDescription = "Next track" }
+                    ) {
+                        IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
+                    }
+                } else {
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape)
+                            .clickable(onClick = onPlayPause, role = Role.Button)
+                            .semantics { contentDescription = if (isPlaying) "Pause" else "Play" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.accent, Modifier.size(19.dp))
+                    }
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape)
+                            .clickable(onClick = onNext, role = Role.Button)
+                            .semantics { contentDescription = "Next track" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconGlyph(IconKind.Next, colors.accentSecondary, Modifier.size(20.dp))
+                    }
+                }
+            }
+            Box(
+                Modifier.align(Alignment.BottomCenter).width(50.dp).height(3.dp)
+                    .clip(CircleShape).background(colors.accentTertiary.copy(alpha = .30f))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
+                        .background(Brush.horizontalGradient(listOf(palette.accent, palette.soft)), CircleShape)
+                )
+            }
+        }
+    }
+}
+
 private fun formatPlaybackTime(milliseconds: Long): String {
     val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L).toInt()
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
@@ -2820,7 +3080,7 @@ private fun NowPlayingOverlay(
                     progress = displayVolume,
                     accent = colors.text,
                     trackColor = colors.secondaryText.copy(alpha = .24f),
-                    onSeek = { value ->
+                    onSeek = { value: Float ->
                         volumePreview = value
                         isVolumeSeeking = true
                     },
