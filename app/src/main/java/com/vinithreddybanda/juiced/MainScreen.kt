@@ -559,7 +559,7 @@ private fun HomePage(
                         listOf("ZZ" to "Global", "IN" to "India", "US" to "US").forEach { (code, label) ->
                             val selected = chartRegion == code
                             Box(
-                                Modifier.clip(CircleShape)
+                                Modifier.heightIn(min = 48.dp).clip(CircleShape)
                                     .background(
                                         if (selected) colors.accent.copy(alpha = .20f)
                                         else colors.accentTertiary.copy(alpha = .10f)
@@ -604,27 +604,17 @@ private fun HomePage(
                                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                chartShelf.playlists.forEachIndexed { index, playlist ->
+                                chartShelf.playlists.forEach { playlist ->
                                     Column(
                                         Modifier.width(145.dp).clip(RoundedCornerShape(16.dp))
                                             .clickable { playChartPlaylist(playlist.id, playlist.title) }
                                     ) {
-                                        Box {
-                                            AsyncImage(
-                                                model = playlist.thumbnails.lastOrNull()?.url,
-                                                contentDescription = playlist.title,
-                                                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(15.dp)),
-                                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                            )
-                                            Box(
-                                                Modifier.align(Alignment.TopStart).padding(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.accent.copy(alpha = .91f))
-                                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                                            ) {
-                                                BasicText("#${index + 1}", style = TextStyle(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold))
-                                            }
-                                        }
+                                        AsyncImage(
+                                            model = playlist.thumbnails.lastOrNull()?.url,
+                                            contentDescription = playlist.title,
+                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(15.dp)),
+                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                        )
                                         Spacer(Modifier.height(8.dp))
                                         BasicText(playlist.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
                                         BasicText(playlist.author, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
