@@ -664,6 +664,7 @@ private fun ChartsSection(
 ) {
     val colors = LocalJuicedColors.current
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
+    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
     val dataStore = remember { GlobalContext.get().get<DataStoreManager>() }
     val region by dataStore.chartKey.collectAsStateWithLifecycle(initialValue = "ZZ")
     var chart by remember { mutableStateOf<Chart?>(null) }
@@ -708,6 +709,50 @@ private fun ChartsSection(
         when {
             loading -> BasicText("Loading charts…", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
             chart != null -> {
+                chart!!.songShelves.forEach { shelf ->
+                    if (shelf.tracks.isNotEmpty()) {
+                        BasicText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        Spacer(Modifier.height(8.dp))
+                        shelf.tracks.forEachIndexed { index, track ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        scope.launch {
+                                            val first = shelf.tracks.getOrNull(index) ?: return@launch
+                                            player.reset()
+                                            player.setQueueData(
+                                                QueueData.Data(
+                                                    listTracks = shelf.tracks,
+                                                    firstPlayedTrack = first,
+                                                    playlistId = null,
+                                                    playlistName = shelf.title,
+                                                    playlistType = PlaylistType.PLAYLIST
+                                                )
+                                            )
+                                            player.loadMediaItem(first, Config.PLAYLIST_CLICK, index)
+                                        }
+                                    }
+                                    .padding(vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText((index + 1).toString(), modifier = Modifier.width(25.dp), style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                                AsyncImage(
+                                    model = track.thumbnails?.lastOrNull()?.url,
+                                    contentDescription = track.title,
+                                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(9.dp)),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    BasicText(track.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                                    BasicText(track.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                }
+                                BasicText(track.duration.orEmpty(), style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                            }
+                        }
+                        Spacer(Modifier.height(20.dp))
+                    }
+                }
                 chart!!.listChartItem.forEach { shelf ->
                     if (shelf.playlists.isNotEmpty()) {
                         BasicText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
