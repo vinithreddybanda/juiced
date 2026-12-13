@@ -1,6 +1,7 @@
 package com.vinithreddybanda.juiced
 
 import android.os.Bundle
+import android.graphics.Color as AndroidColor
 import android.content.ComponentName
 import android.content.ServiceConnection
 import android.os.IBinder
@@ -72,6 +73,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.navigationBarColor = AndroidColor.TRANSPARENT
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         setContent { JuicedApp() }
     }
 }
