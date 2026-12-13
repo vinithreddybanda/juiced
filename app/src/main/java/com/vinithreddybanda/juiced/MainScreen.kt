@@ -115,6 +115,14 @@ import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
 import org.koin.core.context.GlobalContext
 
+private data class PendingMediaDetail(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val artwork: String?,
+    val isAlbum: Boolean
+)
+
 @Composable
 fun MainScreen(
     selectedTab: Int,
@@ -126,6 +134,7 @@ fun MainScreen(
     var showAppearance by remember { mutableStateOf(false) }
     var showNowPlaying by remember { mutableStateOf(false) }
     var searchSeed by rememberSaveable { mutableStateOf("") }
+    var pendingMediaDetail by remember { mutableStateOf<PendingMediaDetail?>(null) }
     val tabStateHolder = rememberSaveableStateHolder()
     val activeTab = selectedTab.coerceIn(0, 3)
     BackHandler(enabled = showAppearance || activeTab != 0) {
@@ -170,13 +179,27 @@ fun MainScreen(
             ) { tab ->
                 tabStateHolder.SaveableStateProvider(tab) {
                     when (tab) {
-                        0 -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
+                        0 -> HomePage(
+                            activePalette,
+                            { term -> searchSeed = term; onTabSelected(2) },
+                            { showNowPlaying = true },
+                            { id, title -> pendingMediaDetail = PendingMediaDetail(id, title, "", null, false); onTabSelected(2) }
+                        )
                         1 -> BrowsePage(activePalette) { term ->
                             searchSeed = term
                             onTabSelected(2)
                         }
-                        2 -> SearchPage(activePalette, searchSeed) { searchSeed = it }
-                        else -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
+                        2 -> SearchPage(activePalette, searchSeed, pendingMediaDetail) { 
+                            pendingMediaDetail = null
+                        }
+                        else -> LibraryPage(
+                            activePalette,
+                            { term -> searchSeed = term; onTabSelected(2) },
+                            { id, title, artist, artwork ->
+                                pendingMediaDetail = PendingMediaDetail(id, title, artist, artwork, true)
+                                onTabSelected(2)
+                            }
+                        )
                     }
                 }
             }
@@ -297,7 +320,8 @@ private suspend fun startYouTubeQueue(
 private fun HomePage(
     palette: AccentPalette,
     onSearchClick: (String) -> Unit,
-    onOpenPlayer: () -> Unit
+    onOpenPlayer: () -> Unit,
+    onOpenChartPlaylist: (String, String) -> Unit
 ) {
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
@@ -408,7 +432,7 @@ private fun HomePage(
                 }
             }
         } else {
-            ChartsSection(onSearchClick)
+            ChartsSection(onSearchClick, onOpenChartPlaylist)
             Spacer(Modifier.height(20.dp))
             if (mostPlayed.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -586,13 +610,13 @@ private val chartCountries = listOf(
 )
 
 @Composable
-private fun ChartsSection(onSearchClick: (String) -> Unit) {
+private fun ChartsSection(
+    onSearchClick: (String) -> Unit,
+    onOpenPlaylist: (String, String) -> Unit
+) {
     val colors = LocalJuicedColors.current
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
-    val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
     val dataStore = remember { GlobalContext.get().get<DataStoreManager>() }
-    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val scope = rememberCoroutineScope()
     val region by dataStore.chartKey.collectAsStateWithLifecycle(initialValue = "ZZ")
     var chart by remember { mutableStateOf<Chart?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -617,34 +641,6 @@ private fun ChartsSection(onSearchClick: (String) -> Unit) {
         }
     }
 
-    fun playChartPlaylist(id: String, title: String) {
-        scope.launch {
-            try {
-                val response = playlistRepository.getFullPlaylistData(id, "Song").first()
-                if (response is Resource.Success) {
-                    val data = response.data ?: return@launch
-                    val first = data.tracks.firstOrNull() ?: return@launch
-                    player.reset()
-                    player.setQueueData(
-                        QueueData.Data(
-                            listTracks = data.tracks,
-                            firstPlayedTrack = first,
-                            playlistId = data.id,
-                            playlistName = data.title.ifBlank { title },
-                            playlistType = PlaylistType.PLAYLIST
-                        )
-                    )
-                    player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
-                } else {
-                    error = response.message ?: "Could not load this chart."
-                }
-            } catch (exception: kotlinx.coroutines.CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                error = exception.message ?: "Could not load this chart."
-            }
-        }
-    }
 
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -673,7 +669,7 @@ private fun ChartsSection(onSearchClick: (String) -> Unit) {
                         ) {
                             shelf.playlists.forEach { item ->
                                 Column(
-                                    Modifier.width(138.dp).clickable { playChartPlaylist(item.id, item.title) }
+                                    Modifier.width(138.dp).clickable { onOpenPlaylist(item.id, item.title) }
                                 ) {
                                     AsyncImage(
                                         model = item.thumbnails.lastOrNull()?.url,
@@ -800,7 +796,8 @@ private fun HomeContent.toTrackOrNull(): Track? {
 @Composable
 private fun LibraryPage(
     palette: AccentPalette,
-    onSearchClick: (String) -> Unit
+    onSearchClick: (String) -> Unit,
+    onOpenAlbum: (String, String, String, String?) -> Unit
 ) {
     val colors = LocalJuicedColors.current
     val scope = rememberCoroutineScope()
@@ -999,25 +996,13 @@ private fun LibraryPage(
                         albums.forEach { album ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable {
-                                    scope.launch {
-                                        val response = albumRepository.getAlbumData(album.browseId).first()
-                                        if (response is Resource.Success) {
-                                            val tracks = response.data?.tracks.orEmpty()
-                                            val first = tracks.firstOrNull() ?: return@launch
-                                            player.setQueueData(
-                                                QueueData.Data(
-                                                    listTracks = tracks,
-                                                    firstPlayedTrack = first,
-                                                    playlistId = album.audioPlaylistId,
-                                                    playlistName = album.title,
-                                                    playlistType = PlaylistType.ALBUM
-                                                )
-                                            )
-                                            player.loadMediaItem(first, Config.ALBUM_CLICK, 0)
-                                        }
-                                    }
-                                }.padding(vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    onOpenAlbum(
+                                        album.browseId,
+                                        album.title,
+                                        album.artistName.orEmpty().joinToString(),
+                                        album.thumbnails.lastOrNull()?.url
+                                    )
+                                }.padding(vertical = 9.dp),                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AsyncImage(model = album.thumbnails, contentDescription = album.title, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(13.dp)))
                                 Spacer(Modifier.width(12.dp))
@@ -1396,7 +1381,12 @@ private fun BrowsePage(
 
 
 @Composable
-private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (String) -> Unit) {
+private fun SearchPage(
+    palette: AccentPalette,
+    query: String,
+    pendingDetail: PendingMediaDetail?,
+    onDetailConsumed: () -> Unit
+) {
     val colors = LocalJuicedColors.current
     val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
     val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
@@ -1876,6 +1866,77 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
             } finally {
                 if (requestId == detailRequestId) detailIsLoading = false
             }
+        }
+    }
+
+
+    fun openPendingDetail(pending: PendingMediaDetail) {
+        scope.launch {
+            val requestId = ++detailRequestId
+            detailIsLoading = true
+            errorMessage = null
+            detailTitle = pending.title
+            detailSubtitle = pending.subtitle
+            detailArtwork = pending.artwork
+            detailTracks = emptyList()
+            detailAlbums = emptyList()
+            detailSingles = emptyList()
+            detailPlaylistId = null
+            detailPlaylistContinuation = null
+            detailArtistChannelId = null
+            detailArtistFollowed = false
+            detailPlaylistType = if (pending.isAlbum) PlaylistType.ALBUM else PlaylistType.PLAYLIST
+            try {
+                if (pending.isAlbum) {
+                    val response = albumRepository.getAlbumData(pending.id).first()
+                    if (requestId != detailRequestId) return@launch
+                    if (response is Resource.Success) {
+                        val data = response.data
+                        if (data != null) {
+                            detailTitle = data.title
+                            detailSubtitle = listOfNotNull(data.year, data.type, data.artists.joinToString { it.name }).joinToString(" · ")
+                            detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
+                            detailTracks = data.tracks
+                            detailPlaylistId = data.audioPlaylistId
+                            if (!data.audioPlaylistId.isNullOrBlank()) {
+                                val full = playlistRepository.getFullPlaylistData(data.audioPlaylistId, "Song").first()
+                                if (requestId != detailRequestId) return@launch
+                                if (full is Resource.Success) {
+                                    detailTracks = full.data?.tracks.orEmpty().ifEmpty { detailTracks }
+                                    detailPlaylistId = full.data?.id ?: data.audioPlaylistId
+                                }
+                            }
+                        } else errorMessage = "Album details are unavailable."
+                    } else if (response is Resource.Error) errorMessage = response.message
+                } else {
+                    val response = playlistRepository.getFullPlaylistData(pending.id, "Song").first()
+                    if (requestId != detailRequestId) return@launch
+                    if (response is Resource.Success) {
+                        val data = response.data
+                        if (data != null) {
+                            detailTitle = data.title
+                            detailSubtitle = listOf(data.author.name, "${data.trackCount} songs").filter { it.isNotBlank() }.joinToString(" · ")
+                            detailArtwork = data.thumbnails.lastOrNull()?.url ?: detailArtwork
+                            detailTracks = data.tracks
+                            detailPlaylistId = data.id
+                        } else errorMessage = "Chart playlist details are unavailable."
+                    } else if (response is Resource.Error) errorMessage = response.message
+                }
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (requestId == detailRequestId) errorMessage = exception.message ?: "Could not open this collection."
+            } finally {
+                if (requestId == detailRequestId) detailIsLoading = false
+            }
+        }
+    }
+
+
+    LaunchedEffect(pendingDetail) {
+        pendingDetail?.let {
+            openPendingDetail(it)
+            onDetailConsumed()
         }
     }
 
