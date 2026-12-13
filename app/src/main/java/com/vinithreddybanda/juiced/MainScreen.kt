@@ -189,7 +189,7 @@ fun MainScreen(
                             searchSeed = term
                             onTabSelected(2)
                         }
-                        2 -> SearchPage(activePalette, searchSeed, pendingMediaDetail) { 
+                        2 -> SearchPage(activePalette, searchSeed, pendingMediaDetail, { searchSeed = it }) {
                             pendingMediaDetail = null
                         }
                         else -> LibraryPage(
@@ -622,6 +622,7 @@ private fun ChartsSection(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var countryPicker by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(homeRepository, region) {
         loading = true
@@ -1000,7 +1001,7 @@ private fun LibraryPage(
                                         album.browseId,
                                         album.title,
                                         album.artistName.orEmpty().joinToString(),
-                                        album.thumbnails.lastOrNull()?.url
+                                        album.thumbnails
                                     )
                                 }.padding(vertical = 9.dp),                                verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1385,6 +1386,7 @@ private fun SearchPage(
     palette: AccentPalette,
     query: String,
     pendingDetail: PendingMediaDetail?,
+    onQueryChanged: (String) -> Unit,
     onDetailConsumed: () -> Unit
 ) {
     val colors = LocalJuicedColors.current
