@@ -2311,7 +2311,7 @@ private fun GlassDock(
         )
     } else {
         Modifier.background(
-            if (colors.isDark) Color(0xD91E2024) else Color(0xEFFFFFFF),
+            if (colors.isDark) Color.White.copy(alpha = 0.075f) else Color.White.copy(alpha = 0.12f),
             capsule
         )
     }
@@ -2452,14 +2452,9 @@ private fun GlassSurface(
         )
     } else {
         Modifier.background(
-            Brush.verticalGradient(
-                listOf(
-                    if (colors.isDark) Color(0xE82A2A2C) else Color(0xF5FFFFFF),
-                    if (colors.isDark) Color(0xD9161618) else Color(0xFFEDEEF2)
-                )
-            ),
+            if (colors.isDark) Color.White.copy(alpha = 0.075f) else Color.White.copy(alpha = 0.12f),
             shape
-        ).then(if (tint.alpha > 0f) Modifier.background(tint, shape) else Modifier)
+        ).then(if (tint.alpha > 0f) Modifier.background(tint.copy(alpha = tint.alpha.coerceAtMost(0.08f)), shape) else Modifier)
     }
 
     Box(
