@@ -178,7 +178,23 @@ fun MainScreen(
                     )
                 },
                 label = "ios-root-navigation",
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).pointerInput(activeTab) {
+                    var horizontalDistance = 0f
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, dragAmount ->
+                            horizontalDistance += dragAmount
+                        },
+                        onDragEnd = {
+                            val threshold = 64.dp.toPx()
+                            if (abs(horizontalDistance) >= threshold) {
+                                val destination = if (horizontalDistance < 0f) activeTab + 1 else activeTab - 1
+                                if (destination in 0..3) onTabSelected(destination)
+                            }
+                            horizontalDistance = 0f
+                        },
+                        onDragCancel = { horizontalDistance = 0f }
+                    )
+                }
             ) { tab ->
                 tabStateHolder.SaveableStateProvider(tab) {
                     when (tab) {
@@ -2568,8 +2584,25 @@ private fun GlassDock(
             Box(
                 Modifier.offset(x = selectedOffset)
                     .width(tabWidth).fillMaxHeight()
-                    .padding(3.dp).clip(CircleShape)
-                    .background(colors.text.copy(alpha = if (colors.isDark) .11f else .10f))
+                    .padding(3.dp)
+                    .clip(CircleShape)
+                    .then(
+                        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Modifier.juicedGlass(
+                                backdrop = backdrop,
+                                dark = colors.isDark,
+                                shape = CircleShape,
+                                tint = colors.text.copy(alpha = if (colors.isDark) .075f else .055f),
+                                blurRadius = 7f,
+                                lensAmount = .86f
+                            )
+                        } else {
+                            Modifier.background(
+                                colors.text.copy(alpha = if (colors.isDark) .13f else .10f),
+                                CircleShape
+                            )
+                        }
+                    )
             )
             Row(
                 Modifier.fillMaxSize().padding(horizontal = tabInset),
