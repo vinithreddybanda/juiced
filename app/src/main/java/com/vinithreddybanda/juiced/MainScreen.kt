@@ -179,21 +179,32 @@ fun MainScreen(
                 },
                 label = "ios-root-navigation",
                 modifier = Modifier.weight(1f).pointerInput(activeTab) {
-                    var horizontalDistance = 0f
-                    detectHorizontalDragGestures(
-                        onHorizontalDrag = { change, dragAmount ->
-                            horizontalDistance += dragAmount
-                        },
-                        onDragEnd = {
-                            val threshold = 64.dp.toPx()
-                            if (abs(horizontalDistance) >= threshold) {
-                                val destination = if (horizontalDistance < 0f) activeTab + 1 else activeTab - 1
-                                if (destination in 0..3) onTabSelected(destination)
-                            }
-                            horizontalDistance = 0f
-                        },
-                        onDragCancel = { horizontalDistance = 0f }
-                    )
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial
+                        )
+                        var previous = down.position
+                        var horizontalDistance = 0f
+                        var verticalDistance = 0f
+                        var pointerPressed = true
+                        while (pointerPressed) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            horizontalDistance += change.position.x - previous.x
+                            verticalDistance += change.position.y - previous.y
+                            previous = change.position
+                            pointerPressed = change.pressed
+                        }
+                        val threshold = 64.dp.toPx()
+                        if (
+                            abs(horizontalDistance) >= threshold &&
+                            abs(horizontalDistance) > abs(verticalDistance) * 1.25f
+                        ) {
+                            val destination = if (horizontalDistance < 0f) activeTab + 1 else activeTab - 1
+                            if (destination in 0..3) onTabSelected(destination)
+                        }
+                    }
                 }
             ) { tab ->
                 tabStateHolder.SaveableStateProvider(tab) {
@@ -2581,29 +2592,22 @@ private fun GlassDock(
                 animationSpec = spring(dampingRatio = .88f, stiffness = 720f),
                 label = "floating-dock-selection"
             )
-            Box(
-                Modifier.offset(x = selectedOffset)
-                    .width(tabWidth).fillMaxHeight()
-                    .padding(3.dp)
-                    .clip(CircleShape)
-                    .then(
-                        if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Modifier.juicedGlass(
-                                backdrop = backdrop,
-                                dark = colors.isDark,
-                                shape = CircleShape,
-                                tint = colors.text.copy(alpha = if (colors.isDark) .075f else .055f),
-                                blurRadius = 7f,
-                                lensAmount = .86f
-                            )
-                        } else {
-                            Modifier.background(
-                                colors.text.copy(alpha = if (colors.isDark) .13f else .10f),
-                                CircleShape
-                            )
-                        }
-                    )
-            )
+            if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                LiquidButton(
+                    onClick = {},
+                    backdrop = backdrop,
+                    modifier = Modifier.offset(x = selectedOffset)
+                        .width(tabWidth).fillMaxHeight()
+                        .padding(3.dp)
+                ) {}
+            } else {
+                Box(
+                    Modifier.offset(x = selectedOffset)
+                        .width(tabWidth).fillMaxHeight()
+                        .padding(3.dp).clip(CircleShape)
+                        .background(colors.text.copy(alpha = if (colors.isDark) .13f else .10f))
+                )
+            }
             Row(
                 Modifier.fillMaxSize().padding(horizontal = tabInset),
                 horizontalArrangement = Arrangement.spacedBy(tabGap),
