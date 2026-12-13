@@ -158,7 +158,6 @@ fun MainScreen(
             Column(
                 Modifier.fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
                     .padding(horizontal = 15.dp)
             ) {
             AnimatedContent(
