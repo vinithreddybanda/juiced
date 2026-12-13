@@ -184,10 +184,14 @@ fun MainScreen(
                             { showNowPlaying = true },
                             { id, title, isAlbum -> pendingMediaDetail = PendingMediaDetail(id, title, "", null, isAlbum); onTabSelected(2) }
                         )
-                        1 -> BrowsePage(activePalette) { term ->
-                            searchSeed = term
-                            onTabSelected(2)
-                        }
+                        1 -> BrowsePage(
+                            activePalette,
+                            { term -> searchSeed = term; onTabSelected(2) },
+                            { id, title ->
+                                pendingMediaDetail = PendingMediaDetail(id, title, "", null, false)
+                                onTabSelected(2)
+                            }
+                        )
                         2 -> SearchPage(activePalette, searchSeed, pendingMediaDetail, { searchSeed = it }) {
                             pendingMediaDetail = null
                         }
@@ -353,6 +357,17 @@ private fun HomePage(
                 is Resource.Error -> {
                     isLoading = false
                     loadError = response.message
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(homeRepository) {
+        homeRepository.getNewRelease("New releases", "Music videos").collect { response ->
+            if (response is Resource.Success) {
+                val incoming = response.data.orEmpty()
+                if (incoming.isNotEmpty()) {
+                    shelves = incoming + shelves.filterNot { existing -> incoming.any { it.title == existing.title } }
                 }
             }
         }
@@ -1250,7 +1265,8 @@ private fun LibraryEmptyState(
 @Composable
 private fun BrowsePage(
     palette: AccentPalette,
-    onSearch: (String) -> Unit
+    onSearch: (String) -> Unit,
+    onOpenPlaylist: (String, String) -> Unit
 ) {
     val colors = LocalJuicedColors.current
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
@@ -1410,42 +1426,8 @@ private fun BrowsePage(
                                                         )
                                                     }
                                                 }
-                                            } else if (item.playlistBrowseId.isRadioQueueId()) {
-                                                val response = playlistRepository.getPlaylistData(item.playlistBrowseId, "Song").first()
-                                                if (response is Resource.Success) {
-                                                    val data = response.data ?: return@launch
-                                                    val playlist = data.first
-                                                    val first = playlist.tracks.firstOrNull() ?: return@launch
-                                                    player.reset()
-                                                    player.setQueueData(
-                                                        QueueData.Data(
-                                                            listTracks = playlist.tracks,
-                                                            firstPlayedTrack = first,
-                                                            playlistId = playlist.id,
-                                                            playlistName = playlist.title,
-                                                            playlistType = PlaylistType.RADIO,
-                                                            continuation = data.second
-                                                        )
-                                                    )
-                                                    player.loadMediaItem(first, Config.RADIO_CLICK, 0)
-                                                }
-                                            } else {
-                                                val response = playlistRepository.getFullPlaylistData(item.playlistBrowseId, "Song").first()
-                                                if (response is Resource.Success) {
-                                                    val playlist = response.data ?: return@launch
-                                                    val first = playlist.tracks.firstOrNull() ?: return@launch
-                                                    player.reset()
-                                                    player.setQueueData(
-                                                        QueueData.Data(
-                                                            listTracks = playlist.tracks,
-                                                            firstPlayedTrack = first,
-                                                            playlistId = playlist.id,
-                                                            playlistName = playlist.title,
-                                                            playlistType = PlaylistType.PLAYLIST
-                                                        )
-                                                    )
-                                                    player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
-                                                }
+                                            } else if (item.playlistBrowseId.isNotBlank()) {
+                                                onOpenPlaylist(item.playlistBrowseId, item.title)
                                             }
                                         }
                                     },
@@ -1980,7 +1962,11 @@ private fun SearchPage(
             detailPlaylistContinuation = null
             detailArtistChannelId = null
             detailArtistFollowed = false
-            detailPlaylistType = if (pending.isAlbum) PlaylistType.ALBUM else PlaylistType.PLAYLIST
+            detailPlaylistType = when {
+                pending.isAlbum -> PlaylistType.ALBUM
+                pending.id.isRadioQueueId() -> PlaylistType.RADIO
+                else -> PlaylistType.PLAYLIST
+            }
             try {
                 if (pending.isAlbum) {
                     val response = albumRepository.getAlbumData(pending.id).first()
@@ -2002,6 +1988,21 @@ private fun SearchPage(
                                 }
                             }
                         } else errorMessage = "Album details are unavailable."
+                    } else if (response is Resource.Error) errorMessage = response.message
+                } else if (pending.id.isRadioQueueId()) {
+                    val response = playlistRepository.getPlaylistData(pending.id, "Song").first()
+                    if (requestId != detailRequestId) return@launch
+                    if (response is Resource.Success) {
+                        val data = response.data
+                        val playlist = data?.first
+                        if (playlist != null) {
+                            detailTitle = playlist.title
+                            detailSubtitle = listOf(playlist.author.name, "${playlist.trackCount} songs").filter { it.isNotBlank() }.joinToString(" · ")
+                            detailArtwork = playlist.thumbnails.lastOrNull()?.url ?: detailArtwork
+                            detailTracks = playlist.tracks
+                            detailPlaylistId = playlist.id
+                            detailPlaylistContinuation = data.second
+                        } else errorMessage = "Radio details are unavailable."
                     } else if (response is Resource.Error) errorMessage = response.message
                 } else {
                     val response = playlistRepository.getFullPlaylistData(pending.id, "Song").first()
