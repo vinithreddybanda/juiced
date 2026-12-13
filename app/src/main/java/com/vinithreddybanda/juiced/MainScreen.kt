@@ -2880,12 +2880,12 @@ private fun MiniPlayer(
                         IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
                     }
                 } else {
-                    Box(Modifier.size(44.dp).clip(CircleShape)
+                    Box(Modifier.size(36.dp).clip(CircleShape)
                         .clickable(onClick = onPlayPause, role = Role.Button)
                         .semantics { contentDescription = if (isPlaying) "Pause" else "Play" }, contentAlignment = Alignment.Center) {
                         IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
                     }
-                    Box(Modifier.size(44.dp).clip(CircleShape)
+                    Box(Modifier.size(36.dp).clip(CircleShape)
                         .clickable(onClick = onNext, role = Role.Button)
                         .semantics { contentDescription = "Next track" }, contentAlignment = Alignment.Center) {
                         IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
