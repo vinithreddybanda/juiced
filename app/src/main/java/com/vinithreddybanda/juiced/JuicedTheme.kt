@@ -3,6 +3,7 @@ package com.vinithreddybanda.juiced
 import android.app.Activity
 import android.graphics.Typeface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.text.BasicText as FoundationBasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
