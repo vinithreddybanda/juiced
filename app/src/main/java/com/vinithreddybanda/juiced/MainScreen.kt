@@ -664,7 +664,7 @@ private fun HomePage(
                                         }
                                     }
                                     Spacer(Modifier.height(8.dp))
-                                    BasicText(artist.title, maxLines = 2, textAlign = TextAlign.Center, style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 15.sp))
+                                    BasicText(artist.title, maxLines = 2, style = TextStyle(color = colors.text, textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 15.sp))
                                     BasicText(artist.subscribers, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 9.sp))
                                 }
                             }
