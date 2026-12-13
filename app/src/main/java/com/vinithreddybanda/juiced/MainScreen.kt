@@ -2109,7 +2109,7 @@ private fun SearchPage(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        IconGlyph(IconKind.Play, Color.Black, Modifier.size(23.dp))
+                        IconGlyph(IconKind.Play, Color.Black, Modifier.size(20.dp))
                     }
                 }
             }
@@ -2276,7 +2276,7 @@ private fun SearchPage(
                     )
                     if (query.isNotEmpty()) {
                         Box(
-                            Modifier.size(44.dp).clip(CircleShape)
+                            Modifier.size(36.dp).clip(CircleShape)
                                 .clickable { onQueryChanged("") },
                             contentAlignment = Alignment.Center
                         ) {
@@ -2341,7 +2341,7 @@ private fun SearchPage(
                                     )
                                 }
                                 Box(
-                                    Modifier.size(44.dp).clip(CircleShape)
+                                    Modifier.size(36.dp).clip(CircleShape)
                                         .clickable { songForPlaylist = song },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -2514,10 +2514,10 @@ private fun GlassDock(
     }
 
     Box(
-        Modifier.fillMaxWidth().height(64.dp)
+        Modifier.fillMaxWidth().height(54.dp)
             .clip(capsule)
             .then(glass)
-            .padding(5.dp)
+            .padding(horizontal = 4.dp, vertical = 3.dp)
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tabWidth = maxWidth / 4f
@@ -2831,22 +2831,22 @@ private fun MiniPlayer(
     val backdrop = LocalJuicedBackdrop.current
     GlassSurface(
         colors = colors,
-        modifier = Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(20.dp))
+        modifier = Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(17.dp))
             .clickable(onClick = onOpen, role = Role.Button)
             .semantics { contentDescription = "Open Now Playing" },
-        radius = 20.dp,
+        radius = 17.dp,
         tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
-        contentPadding = 8.dp
+        contentPadding = 6.dp
     ) {
         Box(Modifier.fillMaxSize()) {
             Row(
-                Modifier.fillMaxSize().padding(bottom = 3.dp),
+                Modifier.fillMaxSize().padding(bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AsyncImage(
                     model = artwork,
                     contentDescription = title,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -2866,7 +2866,7 @@ private fun MiniPlayer(
                     LiquidButton(
                         onClick = onPlayPause,
                         backdrop = backdrop,
-                        modifier = Modifier.size(44.dp).semantics {
+                        modifier = Modifier.size(36.dp).semantics {
                             contentDescription = if (isPlaying) "Pause" else "Play"
                         }
                     ) {
@@ -2875,7 +2875,7 @@ private fun MiniPlayer(
                     LiquidButton(
                         onClick = onNext,
                         backdrop = backdrop,
-                        modifier = Modifier.size(44.dp).semantics { contentDescription = "Next track" }
+                        modifier = Modifier.size(36.dp).semantics { contentDescription = "Next track" }
                     ) {
                         IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
                     }
@@ -2893,7 +2893,7 @@ private fun MiniPlayer(
                 }
             }
             Box(
-                Modifier.align(Alignment.BottomCenter).width(46.dp).height(3.dp)
+                Modifier.align(Alignment.BottomCenter).width(42.dp).height(2.dp)
                     .clip(CircleShape).background(colors.secondaryText.copy(alpha = .28f))
             ) {
                 Box(
