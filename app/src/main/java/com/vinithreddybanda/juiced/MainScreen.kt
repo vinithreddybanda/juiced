@@ -1214,7 +1214,7 @@ private fun LibraryPage(
                             value = playlistName,
                             onValueChange = { playlistName = it },
                             singleLine = true,
-                            textStyle = TextStyle(color = colors.text, fontSize = 14.sp),
+                            textStyle = juicedBoldStyle(TextStyle(color = colors.text, fontSize = 14.sp)),
                             decorationBox = { inner ->
                                 if (playlistName.isEmpty()) JuicedText("Playlist name", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
                                 inner()
@@ -2305,7 +2305,7 @@ private fun SearchPage(
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         cursorBrush = SolidColor(palette.accent),
-                        textStyle = TextStyle(color = colors.text, fontSize = 15.sp),
+                        textStyle = juicedBoldStyle(TextStyle(color = colors.text, fontSize = 15.sp)),
                         decorationBox = { inner ->
                             if (query.isEmpty()) JuicedText("Songs, artists, albums or playlists…", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
                             inner()
@@ -2551,25 +2551,31 @@ private fun GlassDock(
     }
 
     Box(
-        Modifier.fillMaxWidth().height(54.dp)
+        Modifier.fillMaxWidth().height(60.dp)
             .clip(capsule)
             .then(glass)
-            .padding(horizontal = 4.dp, vertical = 3.dp)
+            .padding(horizontal = 6.dp, vertical = 5.dp)
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val tabWidth = maxWidth / 4f
+            val tabGap = 2.dp
+            val tabInset = 4.dp
+            val tabWidth = (maxWidth - tabInset * 2 - tabGap * 3) / 4f
             val selectedOffset by animateDpAsState(
-                targetValue = tabWidth * selectedTab.coerceIn(0, 3),
+                targetValue = tabInset + (tabWidth + tabGap) * selectedTab.coerceIn(0, 3),
                 animationSpec = spring(dampingRatio = .88f, stiffness = 720f),
                 label = "floating-dock-selection"
             )
             Box(
                 Modifier.offset(x = selectedOffset)
                     .width(tabWidth).fillMaxHeight()
-                    .padding(2.dp).clip(CircleShape)
+                    .padding(3.dp).clip(CircleShape)
                     .background(colors.text.copy(alpha = if (colors.isDark) .11f else .10f))
             )
-            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = tabInset),
+                horizontalArrangement = Arrangement.spacedBy(tabGap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 repeat(4) { index ->
                     val title = when (index) {
                         0 -> "Home"
@@ -2579,6 +2585,7 @@ private fun GlassDock(
                     }
                     Box(
                         Modifier.weight(1f).fillMaxHeight()
+                            .padding(horizontal = 2.dp)
                             .clip(CircleShape)
                             .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
                             .semantics {
@@ -2595,7 +2602,7 @@ private fun GlassDock(
                                 else -> IconKind.Library
                             },
                             color = if (selectedTab == index) colors.text else colors.secondaryText,
-                            modifier = Modifier.size(23.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -2659,7 +2666,7 @@ private fun PlayerActionButton(
         IconGlyph(
             kind,
             if (selected == true) accent else colors.text,
-            Modifier.size(21.dp)
+            Modifier.size(19.dp)
         )
     }
 }
@@ -3495,7 +3502,7 @@ private fun IconGlyph(
     SfSymbolIcon(
         symbol = symbol,
         modifier = modifier,
-        size = 24.dp,
+        size = 20.dp,
         weight = SfWeight.Bold,
         mode = SfRenderingMode.Monochrome,
         tint = color,

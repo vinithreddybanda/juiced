@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 
 enum class ThemeMode(val label: String) {
@@ -33,6 +34,8 @@ data class JuicedColors(
     val outline: Color,
     val isDark: Boolean
 )
+
+val LocalJuicedInterBold = staticCompositionLocalOf<FontFamily> { error("Inter Bold font was not provided") }
 
 val LocalJuicedColors = staticCompositionLocalOf {
     JuicedColors(
@@ -69,6 +72,13 @@ fun JuicedTheme(
             isDark = false
         )
     }
+    val context = LocalContext.current
+    val interBoldFamily = remember(context) {
+        val typeface = Typeface.Builder(context.assets, "fonts/Inter[opsz,wght].ttf")
+            .setFontVariationSettings("'wght' 700, 'opsz' 14")
+            .build()
+        FontFamily(typeface)
+    }
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? Activity)?.window
@@ -78,12 +88,21 @@ fun JuicedTheme(
             controller.isAppearanceLightNavigationBars = !colors.isDark
         }
     }
-    CompositionLocalProvider(LocalJuicedColors provides colors, content = content)
+    CompositionLocalProvider(
+        LocalJuicedColors provides colors,
+        LocalJuicedInterBold provides interBoldFamily,
+        content = content
+    )
 }
 
 
-internal val JuicedAptosBoldFamily: FontFamily =
-    FontFamily(Typeface.create("Aptos", Typeface.BOLD))
+@Composable
+internal fun juicedBoldStyle(style: TextStyle): TextStyle {
+    return style.copy(
+        fontFamily = LocalJuicedInterBold.current,
+        fontWeight = FontWeight.Bold
+    )
+}
 
 @Composable
 internal fun JuicedText(
@@ -96,9 +115,6 @@ internal fun JuicedText(
         text = text,
         modifier = modifier,
         maxLines = maxLines,
-        style = style.copy(
-            fontFamily = JuicedAptosBoldFamily,
-            fontWeight = FontWeight.Bold
-        )
+        style = juicedBoldStyle(style)
     )
 }
