@@ -59,7 +59,7 @@ fun JuicedTheme(
         ThemeMode.Dark -> JuicedColors(
             background = Color(0xFF101114),
             text = Color(0xFFF5F5F7),
-            secondaryText = Color(0xFF96979E),
+            secondaryText = Color(0xFFA6A7AE),
             sheet = Color(0xFF1B1C21),
             outline = Color(0xFF34363D),
             isDark = true
@@ -67,7 +67,7 @@ fun JuicedTheme(
         ThemeMode.Light -> JuicedColors(
             background = Color(0xFFF4F5F7),
             text = Color(0xFF17181B),
-            secondaryText = Color(0xFF73757D),
+            secondaryText = Color(0xFF62646D),
             sheet = Color(0xFFFFFFFF),
             outline = Color(0xFFDCDDE2),
             isDark = false
