@@ -2509,6 +2509,94 @@ private fun GlassSurface(
 }
 
 @Composable
+private fun AppearanceSheet(
+    themeMode: ThemeMode,
+    onThemeModeChanged: (ThemeMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalJuicedColors.current
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .30f))
+                .clickable(onClick = onDismiss)
+        )
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = shown,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.slideInVertically(
+                animationSpec = spring(dampingRatio = .88f, stiffness = 420f),
+                initialOffsetY = { it }
+            ) + fadeIn(tween(180)),
+            exit = androidx.compose.animation.slideOutVertically(
+                animationSpec = tween(190),
+                targetOffsetY = { it }
+            ) + fadeOut(tween(150))
+        ) {
+            GlassSurface(
+                colors = colors,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp),
+                radius = 30.dp,
+                contentPadding = 21.dp
+            ) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                    Box(
+                        Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp)
+                            .clip(CircleShape).background(colors.secondaryText.copy(alpha = .34f))
+                    )
+                    Spacer(Modifier.height(19.dp))
+                    BasicText(
+                        "Appearance",
+                        style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.55).sp)
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    BasicText(
+                        "Pick a mood. Keep the music moving.",
+                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
+                    )
+                    Spacer(Modifier.height(17.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ThemeMode.entries.forEach { mode ->
+                            val selected = themeMode == mode
+                            Box(
+                                Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(19.dp))
+                                    .background(
+                                        if (selected) colors.accent.copy(alpha = .20f)
+                                        else colors.accentTertiary.copy(alpha = .07f)
+                                    )
+                                    .clickable { onThemeModeChanged(mode) }
+                                    .padding(horizontal = 14.dp, vertical = 13.dp)
+                            ) {
+                                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        BasicText(
+                                            mode.label,
+                                            modifier = Modifier.weight(1f),
+                                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                        )
+                                        if (selected) IconGlyph(IconKind.Check, colors.accent, Modifier.size(17.dp))
+                                    }
+                                    BasicText(
+                                        if (mode == ThemeMode.Light) "Soft, bright surfaces" else "Deep, muted surfaces",
+                                        style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(15.dp))
+                    BasicText(
+                        "AURORA  ·  VIOLET / CORAL / AQUA",
+                        style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.05.sp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SeekTrack(
     progress: Float,
     accent: Color,
@@ -2577,104 +2665,6 @@ private fun SeekTrack(
 }
 
 @Composable
-private fun MiniPlayer(
-    title: String,
-    artist: String,
-    artwork: String?,
-    isPlaying: Boolean,
-    progress: Float,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
-    colors: JuicedColors,
-    palette: AccentPalette,
-    onOpen: () -> Unit
-) {
-    val backdrop = LocalJuicedBackdrop.current
-    GlassSurface(
-        colors = colors,
-        modifier = Modifier.fillMaxWidth().height(74.dp).clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onOpen, role = Role.Button)
-            .semantics { contentDescription = "Open Now Playing" },
-        radius = 22.dp,
-        tint = palette.accent.copy(alpha = if (colors.isDark) .11f else .08f),
-        contentPadding = 8.dp
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxSize().padding(bottom = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AsyncImage(
-                    model = artwork,
-                    contentDescription = title,
-                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                )
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    BasicText(
-                        title,
-                        maxLines = 1,
-                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    BasicText(
-                        artist,
-                        maxLines = 1,
-                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
-                    )
-                }
-                if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    LiquidButton(
-                        onClick = onPlayPause,
-                        backdrop = backdrop,
-                        tint = palette.accent.copy(alpha = .10f),
-                        modifier = Modifier.size(44.dp).semantics {
-                            contentDescription = if (isPlaying) "Pause" else "Play"
-                        }
-                    ) {
-                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
-                    }
-                    LiquidButton(
-                        onClick = onNext,
-                        backdrop = backdrop,
-                        tint = palette.soft.copy(alpha = .10f),
-                        modifier = Modifier.size(44.dp).semantics { contentDescription = "Next track" }
-                    ) {
-                        IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
-                    }
-                } else {
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape)
-                            .clickable(onClick = onPlayPause, role = Role.Button)
-                            .semantics { contentDescription = if (isPlaying) "Pause" else "Play" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.accent, Modifier.size(19.dp))
-                    }
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape)
-                            .clickable(onClick = onNext, role = Role.Button)
-                            .semantics { contentDescription = "Next track" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconGlyph(IconKind.Next, colors.accentSecondary, Modifier.size(20.dp))
-                    }
-                }
-            }
-            Box(
-                Modifier.align(Alignment.BottomCenter).width(50.dp).height(3.dp)
-                    .clip(CircleShape).background(colors.accentTertiary.copy(alpha = .30f))
-            ) {
-                Box(
-                    Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
-                        .background(Brush.horizontalGradient(listOf(palette.accent, palette.soft)), CircleShape)
-                )
-            }
-        }
-    }
-}
-
 private fun formatPlaybackTime(milliseconds: Long): String {
     val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L).toInt()
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
