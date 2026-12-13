@@ -128,6 +128,13 @@ fun MainScreen(
     var searchSeed by rememberSaveable { mutableStateOf("") }
     val tabStateHolder = rememberSaveableStateHolder()
     val activeTab = selectedTab.coerceIn(0, 3)
+    BackHandler(enabled = showAppearance || activeTab != 0) {
+        if (showAppearance) {
+            showAppearance = false
+        } else {
+            onTabSelected(0)
+        }
+    }
     val activePalette = if (themeMode == ThemeMode.Light) AccentPalette.MonochromeLight else AccentPalette.MonochromeDark
     val colors = LocalJuicedColors.current
     val backdrop = rememberJuicedBackdrop(colors.background)
@@ -304,6 +311,11 @@ private fun HomePage(
     var selectedShelfTitle by remember { mutableStateOf<String?>(null) }
     var selectedShelfItems by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
     var selectedShelfLoading by remember { mutableStateOf(false) }
+    BackHandler(enabled = selectedShelfTitle != null) {
+        selectedShelfTitle = null
+        selectedShelfItems = emptyList()
+        selectedShelfLoading = false
+    }
 
     LaunchedEffect(homeRepository) {
         homeRepository.getHomeData(viewString = "View all", songString = "Song").collect { response ->
@@ -811,6 +823,9 @@ private fun LibraryPage(
     var playlistTracks by remember { mutableStateOf<List<SongEntity>>(emptyList()) }
     var showCreatePlaylist by rememberSaveable { mutableStateOf(false) }
     var playlistName by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = activePlaylistId != null) {
+        activePlaylistId = null
+    }
 
     LaunchedEffect(activePlaylist?.id) {
         playlistTracks = activePlaylist?.let { playlistRepository.getFullPlaylistTracks(it.id) }.orEmpty()
@@ -1171,6 +1186,12 @@ private fun BrowsePage(
     var selectedParams by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedMood by remember { mutableStateOf<MoodsMomentObject?>(null) }
     var isLoadingMood by remember { mutableStateOf(false) }
+    BackHandler(enabled = selectedTitle != null) {
+        selectedTitle = null
+        selectedParams = null
+        selectedMood = null
+        isLoadingMood = false
+    }
 
     LaunchedEffect(homeRepository) {
         homeRepository.getMoodAndMomentsData().collect { response ->
@@ -1410,6 +1431,19 @@ private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (S
     var detailArtistFollowed by remember { mutableStateOf(false) }
     var detailIsLoading by remember { mutableStateOf(false) }
     var detailRequestId by remember { mutableIntStateOf(0) }
+    BackHandler(enabled = detailTitle != null) {
+        detailTitle = null
+        detailSubtitle = ""
+        detailArtwork = null
+        detailTracks = emptyList()
+        detailAlbums = emptyList()
+        detailSingles = emptyList()
+        detailPlaylistId = null
+        detailPlaylistContinuation = null
+        detailArtistChannelId = null
+        detailIsLoading = false
+        detailRequestId++
+    }
 
     LaunchedEffect(query, category) {
         val term = query.trim()
