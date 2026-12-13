@@ -20,18 +20,8 @@ enum class AccentPalette(
     val soft: Color,
     val tertiary: Color
 ) {
-    VibrantLight(
-        "Aurora",
-        Color(0xFF7047E8),
-        Color(0xFFFF5F9A),
-        Color(0xFF16B8CF)
-    ),
-    VibrantDark(
-        "Aurora",
-        Color(0xFFB38AFF),
-        Color(0xFFFF78AE),
-        Color(0xFF63E4D1)
-    )
+    VibrantLight("Apple Music", Color(0xFFFA2D48), Color(0xFFFA2D48), Color(0xFFFA2D48)),
+    VibrantDark("Apple Music", Color(0xFFFF375F), Color(0xFFFF375F), Color(0xFFFF375F))
 }
 
 data class JuicedColors(
@@ -48,14 +38,14 @@ data class JuicedColors(
 
 val LocalJuicedColors = staticCompositionLocalOf {
     JuicedColors(
-        background = Color(0xFF0D0A18),
-        text = Color(0xFFFFFFFF),
-        secondaryText = Color(0xFFB7A8D1),
-        sheet = Color(0xFF1B1230),
-        outline = Color(0xFF44305F),
-        accent = Color(0xFFB38AFF),
-        accentSecondary = Color(0xFFFF78AE),
-        accentTertiary = Color(0xFF63E4D1),
+        background = Color.Black,
+        text = Color.White,
+        secondaryText = Color(0xFF8E8E93),
+        sheet = Color(0xFF1C1C1E),
+        outline = Color(0xFF38383A),
+        accent = Color(0xFFFF375F),
+        accentSecondary = Color(0xFFFF375F),
+        accentTertiary = Color(0xFFFF375F),
         isDark = true
     )
 }
@@ -66,27 +56,28 @@ fun JuicedTheme(
     mode: ThemeMode,
     content: @Composable () -> Unit
 ) {
-    val colors = when (mode) {
-        ThemeMode.Dark -> JuicedColors(
-            background = Color(0xFF0D0A18),
-            text = Color(0xFFFFFFFF),
-            secondaryText = Color(0xFFB7A8D1),
-            sheet = Color(0xFF1B1230),
-            outline = Color(0xFF44305F),
-            accent = palette.accent,
-            accentSecondary = palette.soft,
-            accentTertiary = palette.tertiary,
+    val colors = if (mode == ThemeMode.Dark) {
+        JuicedColors(
+            background = Color.Black,
+            text = Color.White,
+            secondaryText = Color(0xFF8E8E93),
+            sheet = Color(0xFF1C1C1E),
+            outline = Color(0xFF38383A),
+            accent = Color(0xFFFF375F),
+            accentSecondary = Color(0xFFFF375F),
+            accentTertiary = Color(0xFFFF375F),
             isDark = true
         )
-        ThemeMode.Light -> JuicedColors(
-            background = Color(0xFFF7F2FF),
-            text = Color(0xFF211432),
-            secondaryText = Color(0xFF725F88),
-            sheet = Color(0xFFFFFCFF),
-            outline = Color(0xFFE3D3FF),
-            accent = palette.accent,
-            accentSecondary = palette.soft,
-            accentTertiary = palette.tertiary,
+    } else {
+        JuicedColors(
+            background = Color.White,
+            text = Color(0xFF111111),
+            secondaryText = Color(0xFF8E8E93),
+            sheet = Color(0xFFF2F2F7),
+            outline = Color(0xFFD1D1D6),
+            accent = Color(0xFFFA2D48),
+            accentSecondary = Color(0xFFFA2D48),
+            accentTertiary = Color(0xFFFA2D48),
             isDark = false
         )
     }
