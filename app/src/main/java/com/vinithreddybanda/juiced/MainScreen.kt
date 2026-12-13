@@ -452,7 +452,7 @@ private fun HomePage(
                 }
             }
         } else {
-            ChartsSection(onSearchClick) { id, title -> onOpenChartPlaylist(id, title, false) }
+            ChartsSection(onSearchClick) { id, title, isAlbum -> onOpenChartPlaylist(id, title, isAlbum) }
             Spacer(Modifier.height(20.dp))
             if (mostPlayed.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -602,8 +602,10 @@ private fun HomePage(
                                     try {
                                         when (val response = homeRepository.getHomeDataContinue(token, "View all", "Song").first()) {
                                             is Resource.Success -> {
-                                                shelves = shelves + response.data.second
-                                                homeContinuation = response.data.first
+                                                response.data?.let { page ->
+                                                    shelves = shelves + page.second
+                                                    homeContinuation = page.first
+                                                }
                                             }
                                             is Resource.Error -> loadError = response.message
                                         }
@@ -675,7 +677,7 @@ private val chartCountries = listOf(
 @Composable
 private fun ChartsSection(
     onSearchClick: (String) -> Unit,
-    onOpenPlaylist: (String, String) -> Unit
+    onOpenPlaylist: (String, String, Boolean) -> Unit
 ) {
     val colors = LocalJuicedColors.current
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
@@ -778,7 +780,7 @@ private fun ChartsSection(
                         ) {
                             shelf.playlists.forEach { item ->
                                 Column(
-                                    Modifier.width(138.dp).clickable { onOpenPlaylist(item.id, item.title) }
+                                    Modifier.width(138.dp).clickable { onOpenPlaylist(item.id, item.title, item.id.startsWith("MPREb_")) }
                                 ) {
                                     AsyncImage(
                                         model = item.thumbnails.lastOrNull()?.url,
