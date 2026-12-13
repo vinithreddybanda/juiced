@@ -38,11 +38,11 @@ fun Modifier.juicedGlass(
     lensAmount: Float = 0.78f,
     chromaticAberration: Boolean = true,
 ): Modifier {
-    val base = if (dark) Color(0x2DFFFFFF) else Color(0x4AFFFFFF)
+    val base = if (dark) Color.White.copy(alpha = 0.075f) else Color.White.copy(alpha = 0.12f)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         return clip(shape)
             .background(base)
-            .background(tint.copy(alpha = tint.alpha.coerceIn(0f, 0.16f)))
+            .background(tint.copy(alpha = tint.alpha.coerceIn(0f, 0.08f)))
     }
 
     return drawBackdrop(
@@ -87,7 +87,7 @@ fun Modifier.juicedGlass(
             val outline = shape.createOutline(size, layoutDirection, this)
             drawOutline(outline, base)
             if (tint.alpha > 0f) {
-                drawOutline(outline, tint.copy(alpha = tint.alpha.coerceIn(0f, 0.16f)))
+                drawOutline(outline, tint.copy(alpha = tint.alpha.coerceIn(0f, 0.08f)))
             }
         },
     )
