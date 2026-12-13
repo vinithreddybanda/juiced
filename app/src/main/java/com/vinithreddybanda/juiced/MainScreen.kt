@@ -95,12 +95,12 @@ import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.home.Content as HomeContent
-import com.maxrave.domain.data.model.home.HomeItem
 import com.maxrave.domain.data.model.home.chart.Chart
+import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.domain.data.model.home.HomeItem
 import com.maxrave.domain.repository.AlbumRepository
 import com.maxrave.domain.repository.ArtistRepository
 import com.maxrave.domain.repository.HomeRepository
-import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.repository.LocalPlaylistRepository
 import com.maxrave.domain.repository.SongRepository
 import kotlinx.coroutines.flow.first
@@ -114,8 +114,6 @@ import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
 import org.koin.core.context.GlobalContext
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 
 @Composable
 fun MainScreen(
@@ -128,16 +126,10 @@ fun MainScreen(
     var showAppearance by remember { mutableStateOf(false) }
     var showNowPlaying by remember { mutableStateOf(false) }
     var searchSeed by rememberSaveable { mutableStateOf("") }
-    var searchSeedCategory by rememberSaveable { mutableStateOf("Songs") }
     val tabStateHolder = rememberSaveableStateHolder()
     val activeTab = selectedTab.coerceIn(0, 3)
-    val activePalette = if (themeMode == ThemeMode.Light) AccentPalette.VibrantLight else AccentPalette.VibrantDark
+    val activePalette = if (themeMode == ThemeMode.Light) AccentPalette.MonochromeLight else AccentPalette.MonochromeDark
     val colors = LocalJuicedColors.current
-    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
-    val controls by player.controlState.collectAsStateWithLifecycle()
-    val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
-    val playerScope = rememberCoroutineScope()
     val backdrop = rememberJuicedBackdrop(colors.background)
     val backdropModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.layerBackdrop(backdrop)
@@ -171,17 +163,17 @@ fun MainScreen(
             ) { tab ->
                 tabStateHolder.SaveableStateProvider(tab) {
                     when (tab) {
-                        0 -> HomePage(activePalette, { term, category -> searchSeed = term; searchSeedCategory = category; onTabSelected(2) }, { showNowPlaying = true })
+                        0 -> HomePage(activePalette, { term -> searchSeed = term; onTabSelected(2) }, { showNowPlaying = true })
                         1 -> BrowsePage(activePalette) { term ->
                             searchSeed = term
                             onTabSelected(2)
                         }
-                        2 -> SearchPage(activePalette, searchSeed, searchSeedCategory) { searchSeed = it }
+                        2 -> SearchPage(activePalette, searchSeed) { searchSeed = it }
                         else -> LibraryPage(activePalette) { term -> searchSeed = term; onTabSelected(2) }
                     }
                 }
             }
-            Spacer(Modifier.height(if (nowPlaying.isNotEmpty()) 126.dp else 60.dp))
+            Spacer(Modifier.height(68.dp))
             }
         }
 
@@ -193,7 +185,7 @@ fun MainScreen(
                     .padding(horizontal = 20.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp).height(40.dp),
+                    Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ) {
@@ -205,6 +197,11 @@ fun MainScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+                val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
+                val controls by player.controlState.collectAsStateWithLifecycle()
+                val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
+                val playerScope = rememberCoroutineScope()
                 val duration = when (val state = playbackState) {
                     is SimpleMediaState.Ready -> state.duration
                     is SimpleMediaState.Loading -> state.duration
@@ -228,7 +225,6 @@ fun MainScreen(
                         onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
                         onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
                         colors = colors,
-                        palette = activePalette,
                         onOpen = { showNowPlaying = true }
                     )
                     Spacer(Modifier.height(10.dp))
@@ -293,24 +289,18 @@ private suspend fun startYouTubeQueue(
 @Composable
 private fun HomePage(
     palette: AccentPalette,
-    onSearchClick: (String, String) -> Unit,
+    onSearchClick: (String) -> Unit,
     onOpenPlayer: () -> Unit
 ) {
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
     val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
     val songRepository = remember { GlobalContext.get().get<SongRepository>() }
-    val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
-    val dataStoreManager = remember { GlobalContext.get().get<DataStoreManager>() }
     val scope = rememberCoroutineScope()
     val mostPlayed by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
-    val chartRegion by dataStoreManager.chartKey.collectAsStateWithLifecycle(initialValue = "ZZ")
     var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
-    var chart by remember { mutableStateOf<Chart?>(null) }
     var isLoading by remember { mutableStateOf(true) }
-    var chartLoading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
-    var chartError by remember { mutableStateOf<String?>(null) }
     var selectedShelfTitle by remember { mutableStateOf<String?>(null) }
     var selectedShelfItems by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
     var selectedShelfLoading by remember { mutableStateOf(false) }
@@ -331,71 +321,24 @@ private fun HomePage(
         }
     }
 
-    LaunchedEffect(homeRepository, chartRegion) {
-        chartLoading = true
-        chartError = null
-        homeRepository.getChartData(chartRegion).collect { response ->
-            when (response) {
-                is Resource.Success -> {
-                    chart = response.data
-                    chartLoading = false
-                    chartError = null
-                }
-                is Resource.Error -> {
-                    chartLoading = false
-                    chartError = response.message
-                }
-            }
-        }
-    }
-
     fun playHomeItem(item: HomeContent, sectionTitle: String) {
         val endpoint = item.playEndpoint ?: item.videoId?.let { videoId ->
             YouTubeWatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")
         }
         if (endpoint == null) {
-            onSearchClick(item.title, "Songs")
+            onSearchClick(item.title)
             return
         }
         scope.launch {
             val started = runCatching {
                 startYouTubeQueue(player, songRepository, endpoint, item.title.ifBlank { sectionTitle })
             }.getOrDefault(false)
-            if (!started) onSearchClick(item.title, "Songs")
-        }
-    }
-
-    fun playChartPlaylist(playlistId: String, playlistTitle: String) {
-        scope.launch {
-            try {
-                val response = playlistRepository.getFullPlaylistData(playlistId, "Song").first()
-                if (response is Resource.Success) {
-                    val data = response.data ?: return@launch
-                    val first = data.tracks.firstOrNull() ?: return@launch
-                    player.reset()
-                    player.setQueueData(
-                        QueueData.Data(
-                            listTracks = data.tracks,
-                            firstPlayedTrack = first,
-                            playlistId = data.id,
-                            playlistName = data.title.ifBlank { playlistTitle },
-                            playlistType = PlaylistType.PLAYLIST
-                        )
-                    )
-                    player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
-                } else {
-                    chartError = response.message ?: "Could not load this chart playlist."
-                }
-            } catch (exception: kotlinx.coroutines.CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                chartError = exception.message ?: "Could not load this chart playlist."
-            }
+            if (!started) onSearchClick(item.title)
         }
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 72.dp, bottom = 24.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -404,10 +347,12 @@ private fun HomePage(
                     style = TextStyle(color = colors.text, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.25).sp)
                 )
                 if (selectedShelfTitle == null) {
-                    BasicText("A soundtrack that keeps moving.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                    BasicText("Your music, picked up where you left off.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
                 }
             }
-            if (selectedShelfTitle != null) {
+            if (selectedShelfTitle == null) {
+                GlassIconButton(IconKind.Search, "Search music", colors) { onSearchClick("") }
+            } else {
                 GlassIconButton(IconKind.ChevronLeft, "Back to Listen Now", colors) {
                     selectedShelfTitle = null
                     selectedShelfItems = emptyList()
@@ -446,16 +391,18 @@ private fun HomePage(
                                 style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
                             )
                         }
-                        IconGlyph(IconKind.Play, colors.accent, Modifier.size(18.dp))
+                        IconGlyph(IconKind.Play, colors.text, Modifier.size(18.dp))
                     }
                 }
             }
         } else {
+            ChartsSection(onSearchClick)
+            Spacer(Modifier.height(20.dp))
             if (mostPlayed.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     BasicText("Your rotation", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp))
                     Spacer(Modifier.weight(1f))
-                    BasicText("Based on listening", style = TextStyle(color = colors.accentSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold))
+                    BasicText("Based on listening", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                 }
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -467,13 +414,13 @@ private fun HomePage(
                                 AsyncImage(
                                     model = song.thumbnails,
                                     contentDescription = song.title,
-                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(15.dp))
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(13.dp))
                                         .clickable { scope.launch { player.loadMediaItem(song, Config.SONG_CLICK) } },
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
                                 Box(
-                                    Modifier.align(Alignment.BottomEnd).padding(6.dp).size(34.dp).clip(CircleShape)
-                                        .background(colors.accent.copy(alpha = .88f))
+                                    Modifier.align(Alignment.BottomEnd).padding(6.dp).size(32.dp).clip(CircleShape)
+                                        .background(colors.background.copy(alpha = .82f))
                                         .clickable {
                                             scope.launch {
                                                 runCatching {
@@ -488,7 +435,7 @@ private fun HomePage(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    IconGlyph(IconKind.Radio, Color.White, Modifier.size(17.dp))
+                                    IconGlyph(IconKind.Radio, colors.text, Modifier.size(17.dp))
                                 }
                             }
                             Spacer(Modifier.height(7.dp))
@@ -500,185 +447,9 @@ private fun HomePage(
                 Spacer(Modifier.height(24.dp))
             }
 
-            GlassSurface(
-                colors = colors,
-                modifier = Modifier.fillMaxWidth(),
-                radius = 23.dp,
-                tint = colors.accent.copy(alpha = if (colors.isDark) .14f else .09f),
-                contentPadding = 15.dp
-            ) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            BasicText(
-                                "Charts",
-                                style = TextStyle(color = colors.text, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.65).sp)
-                            )
-                            BasicText(
-                                "What the world is playing right now.",
-                                style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
-                            )
-                        }
-                        BasicText(
-                            when (chartRegion) {
-                                "IN" -> "INDIA"
-                                "US" -> "US"
-                                else -> "GLOBAL"
-                            },
-                            style = TextStyle(color = colors.accent, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp)
-                        )
-                    }
-                    Spacer(Modifier.height(13.dp))
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("ZZ" to "Global", "IN" to "India", "US" to "US").forEach { (code, label) ->
-                            val selected = chartRegion == code
-                            Box(
-                                Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                                    .background(
-                                        if (selected) colors.accent.copy(alpha = .20f)
-                                        else colors.accentTertiary.copy(alpha = .10f)
-                                    )
-                                    .clickable {
-                                        scope.launch { dataStoreManager.setChartKey(code) }
-                                    }
-                                    .padding(horizontal = 15.dp, vertical = 9.dp)
-                            ) {
-                                BasicText(
-                                    label,
-                                    style = TextStyle(
-                                        color = if (selected) colors.accent else colors.text,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(19.dp))
-
-            when {
-                chartLoading -> BasicText("Loading YouTube Music charts…", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
-                chart != null -> {
-                    chart!!.listChartItem.forEach { chartShelf ->
-                        if (chartShelf.playlists.isNotEmpty()) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                BasicText(
-                                    chartShelf.title,
-                                    modifier = Modifier.weight(1f),
-                                    style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp)
-                                )
-                                BasicText("YOUTUBE MUSIC", style = TextStyle(color = colors.accentSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp))
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                chartShelf.playlists.forEach { playlist ->
-                                    Column(
-                                        Modifier.width(145.dp).clip(RoundedCornerShape(16.dp))
-                                            .clickable { playChartPlaylist(playlist.id, playlist.title) }
-                                    ) {
-                                        AsyncImage(
-                                            model = playlist.thumbnails.lastOrNull()?.url,
-                                            contentDescription = playlist.title,
-                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(15.dp)),
-                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                        )
-                                        Spacer(Modifier.height(8.dp))
-                                        BasicText(playlist.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
-                                        BasicText(playlist.author, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(22.dp))
-                        }
-                    }
-
-                    val chartArtists = chart!!.artists.itemArtists
-                    if (chartArtists.isNotEmpty()) {
-                        BasicText("Top Artists", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
-                        Spacer(Modifier.height(11.dp))
-                        LazyRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(13.dp)
-                        ) {
-                            items(chartArtists, key = { it.browseId }) { artist ->
-                                Column(
-                                    Modifier.width(108.dp).clip(RoundedCornerShape(16.dp))
-                                        .clickable { onSearchClick(artist.title, "Artists") },
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Box {
-                                        AsyncImage(
-                                            model = artist.thumbnails.lastOrNull()?.url,
-                                            contentDescription = artist.title,
-                                            modifier = Modifier.size(92.dp).clip(CircleShape),
-                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                        )
-                                        Box(
-                                            Modifier.align(Alignment.BottomEnd).clip(CircleShape)
-                                                .background(colors.accentSecondary).padding(horizontal = 7.dp, vertical = 3.dp)
-                                        ) {
-                                            BasicText("#${artist.rank}", style = TextStyle(color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold))
-                                        }
-                                    }
-                                    Spacer(Modifier.height(8.dp))
-                                    BasicText(artist.title, maxLines = 2, style = TextStyle(color = colors.text, textAlign = TextAlign.Center, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 15.sp))
-                                    BasicText(artist.subscribers, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 9.sp))
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(22.dp))
-                    }
-
-                    chart!!.podcasts?.let { podcasts ->
-                        if (podcasts.shows.isNotEmpty()) {
-                            BasicText(podcasts.title, style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
-                            Spacer(Modifier.height(11.dp))
-                            Row(
-                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                podcasts.shows.forEach { show ->
-                                    Column(
-                                        Modifier.width(130.dp).clip(RoundedCornerShape(15.dp))
-                                            .clickable { onSearchClick(show.title, "Playlists") }
-                                    ) {
-                                        AsyncImage(
-                                            model = show.thumbnails.lastOrNull()?.url,
-                                            contentDescription = show.title,
-                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)),
-                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                                        )
-                                        Spacer(Modifier.height(7.dp))
-                                        BasicText(show.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
-                                        BasicText(show.subscribers, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(22.dp))
-                        }
-                    }
-                }
-                else -> {
-                    BasicText(
-                        chartError ?: "YouTube Music charts are temporarily unavailable.",
-                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
-                    )
-                }
-            }
-
             when {
                 shelves.isNotEmpty() -> {
-                    shelves.forEach { shelf ->
+                    shelves.take(8).forEach { shelf ->
                         val items = shelf.contents.filterNotNull()
                         if (items.isNotEmpty()) {
                             Row(
@@ -724,7 +495,7 @@ private fun HomePage(
                                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items.forEach { item ->
+                                items.take(10).forEach { item ->
                                     Column(
                                         Modifier.width(132.dp).clip(RoundedCornerShape(14.dp))
                                             .clickable { playHomeItem(item, shelf.title) }
@@ -755,12 +526,240 @@ private fun HomePage(
                     "Your listening space",
                     loadError ?: "Your Home feed is unavailable right now. Search for a track and start listening.",
                     colors
-                ) { onSearchClick("", "Songs") }
+                ) { onSearchClick("") }
             }
         }
     }
 }
 
+
+private data class ChartCountry(val code: String, val name: String)
+
+private val chartCountries = listOf(
+    ChartCountry("ZZ", "Global"),
+    ChartCountry("AR", "Argentina"), ChartCountry("AU", "Australia"),
+    ChartCountry("AT", "Austria"), ChartCountry("BE", "Belgium"),
+    ChartCountry("BO", "Bolivia"), ChartCountry("BR", "Brazil"),
+    ChartCountry("CA", "Canada"), ChartCountry("CL", "Chile"),
+    ChartCountry("CO", "Colombia"), ChartCountry("CR", "Costa Rica"),
+    ChartCountry("CZ", "Czechia"), ChartCountry("DK", "Denmark"),
+    ChartCountry("DO", "Dominican Republic"), ChartCountry("EC", "Ecuador"),
+    ChartCountry("EG", "Egypt"), ChartCountry("SV", "El Salvador"),
+    ChartCountry("EE", "Estonia"), ChartCountry("FI", "Finland"),
+    ChartCountry("FR", "France"), ChartCountry("DE", "Germany"),
+    ChartCountry("GT", "Guatemala"), ChartCountry("HN", "Honduras"),
+    ChartCountry("HK", "Hong Kong"), ChartCountry("HU", "Hungary"),
+    ChartCountry("IS", "Iceland"), ChartCountry("IN", "India"),
+    ChartCountry("ID", "Indonesia"), ChartCountry("IE", "Ireland"),
+    ChartCountry("IL", "Israel"), ChartCountry("IT", "Italy"),
+    ChartCountry("JP", "Japan"), ChartCountry("KE", "Kenya"),
+    ChartCountry("LU", "Luxembourg"), ChartCountry("MY", "Malaysia"),
+    ChartCountry("MX", "Mexico"), ChartCountry("NL", "Netherlands"),
+    ChartCountry("NZ", "New Zealand"), ChartCountry("NI", "Nicaragua"),
+    ChartCountry("NG", "Nigeria"), ChartCountry("NO", "Norway"),
+    ChartCountry("PA", "Panama"), ChartCountry("PY", "Paraguay"),
+    ChartCountry("PE", "Peru"), ChartCountry("PH", "Philippines"),
+    ChartCountry("PL", "Poland"), ChartCountry("PT", "Portugal"),
+    ChartCountry("RO", "Romania"), ChartCountry("RU", "Russia"),
+    ChartCountry("SA", "Saudi Arabia"), ChartCountry("RS", "Serbia"),
+    ChartCountry("SG", "Singapore"), ChartCountry("ZA", "South Africa"),
+    ChartCountry("KR", "South Korea"), ChartCountry("ES", "Spain"),
+    ChartCountry("SE", "Sweden"), ChartCountry("CH", "Switzerland"),
+    ChartCountry("TW", "Taiwan"), ChartCountry("TZ", "Tanzania"),
+    ChartCountry("TH", "Thailand"), ChartCountry("TR", "Turkey"),
+    ChartCountry("UG", "Uganda"), ChartCountry("GB", "United Kingdom"),
+    ChartCountry("UA", "Ukraine"), ChartCountry("AE", "United Arab Emirates"),
+    ChartCountry("UY", "Uruguay"), ChartCountry("US", "United States"),
+    ChartCountry("VN", "Vietnam"), ChartCountry("ZW", "Zimbabwe")
+)
+
+@Composable
+private fun ChartsSection(onSearchClick: (String) -> Unit) {
+    val colors = LocalJuicedColors.current
+    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
+    val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
+    val dataStore = remember { GlobalContext.get().get<DataStoreManager>() }
+    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+    val scope = rememberCoroutineScope()
+    val region by dataStore.chartKey.collectAsStateWithLifecycle(initialValue = "ZZ")
+    var chart by remember { mutableStateOf<Chart?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var countryPicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(homeRepository, region) {
+        loading = true
+        error = null
+        homeRepository.getChartData(region).collect { response ->
+            when (response) {
+                is Resource.Success -> {
+                    chart = response.data
+                    loading = false
+                    error = null
+                }
+                is Resource.Error -> {
+                    loading = false
+                    error = response.message
+                }
+            }
+        }
+    }
+
+    fun playChartPlaylist(id: String, title: String) {
+        scope.launch {
+            try {
+                val response = playlistRepository.getFullPlaylistData(id, "Song").first()
+                if (response is Resource.Success) {
+                    val data = response.data ?: return@launch
+                    val first = data.tracks.firstOrNull() ?: return@launch
+                    player.reset()
+                    player.setQueueData(
+                        QueueData.Data(
+                            listTracks = data.tracks,
+                            firstPlayedTrack = first,
+                            playlistId = data.id,
+                            playlistName = data.title.ifBlank { title },
+                            playlistType = PlaylistType.PLAYLIST
+                        )
+                    )
+                    player.loadMediaItem(first, Config.PLAYLIST_CLICK, 0)
+                } else {
+                    error = response.message ?: "Could not load this chart."
+                }
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                error = exception.message ?: "Could not load this chart."
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clickable { countryPicker = true }.padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                BasicText("Charts", style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold))
+                BasicText(
+                    chartCountries.firstOrNull { it.code == region }?.name ?: "Global",
+                    style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
+                )
+            }
+            BasicText("Change country  ›", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+        }
+        when {
+            loading -> BasicText("Loading charts…", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+            chart != null -> {
+                chart!!.listChartItem.forEach { shelf ->
+                    if (shelf.playlists.isNotEmpty()) {
+                        BasicText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        Spacer(Modifier.height(9.dp))
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            shelf.playlists.forEach { item ->
+                                Column(
+                                    Modifier.width(138.dp).clickable { playChartPlaylist(item.id, item.title) }
+                                ) {
+                                    AsyncImage(
+                                        model = item.thumbnails.lastOrNull()?.url,
+                                        contentDescription = item.title,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+                                    BasicText(item.author, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(20.dp))
+                    }
+                }
+                val artists = chart!!.artists.itemArtists
+                if (artists.isNotEmpty()) {
+                    BasicText("Top Artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    Spacer(Modifier.height(9.dp))
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(13.dp)
+                    ) {
+                        artists.forEach { artist ->
+                            Column(
+                                Modifier.width(96.dp).clickable { onSearchClick(artist.title) },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                AsyncImage(
+                                    model = artist.thumbnails.lastOrNull()?.url,
+                                    contentDescription = artist.title,
+                                    modifier = Modifier.size(82.dp).clip(CircleShape),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                BasicText(artist.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                }
+                chart!!.podcasts?.let { podcasts ->
+                    if (podcasts.shows.isNotEmpty()) {
+                        BasicText(podcasts.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        Spacer(Modifier.height(9.dp))
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            podcasts.shows.forEach { show ->
+                                Column(Modifier.width(128.dp).clickable { onSearchClick(show.title) }) {
+                                    AsyncImage(
+                                        model = show.thumbnails.lastOrNull()?.url,
+                                        contentDescription = show.title,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    BasicText(show.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            else -> BasicText(error ?: "Charts are unavailable right now.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+        }
+    }
+
+    if (countryPicker) {
+        Dialog(onDismissRequest = { countryPicker = false }) {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 560.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(colors.sheet)
+                    .padding(16.dp)
+            ) {
+                BasicText("Chart country", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    chartCountries.forEach { country ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                countryPicker = false
+                                scope.launch { dataStore.setChartKey(country.code) }
+                            }.padding(vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicText(country.name, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 14.sp))
+                            if (region == country.code) BasicText("✓", style = TextStyle(color = colors.text, fontWeight = FontWeight.Bold))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 private fun HomeContent.toTrackOrNull(): Track? {
     val id = videoId ?: return null
@@ -837,7 +836,7 @@ private fun LibraryPage(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 72.dp, bottom = 24.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (activePlaylist != null) {
@@ -849,6 +848,9 @@ private fun LibraryPage(
                     activePlaylist?.title ?: "Library",
                     style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
                 )
+            }
+            if (activePlaylist == null) {
+                GlassIconButton(IconKind.Search, "Find music", colors) { onSearchClick("") }
             }
         }
         Spacer(Modifier.height(22.dp))
@@ -1373,7 +1375,7 @@ private fun BrowsePage(
 
 
 @Composable
-private fun SearchPage(palette: AccentPalette, query: String, initialCategory: String, onQueryChanged: (String) -> Unit) {
+private fun SearchPage(palette: AccentPalette, query: String, onQueryChanged: (String) -> Unit) {
     val colors = LocalJuicedColors.current
     val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
     val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
@@ -1387,8 +1389,7 @@ private fun SearchPage(palette: AccentPalette, query: String, initialCategory: S
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
-    var category by rememberSaveable { mutableStateOf(initialCategory) }
-    LaunchedEffect(initialCategory) { category = initialCategory }
+    var category by rememberSaveable { mutableStateOf("Songs") }
     var songs by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
     var artists by remember { mutableStateOf<List<ArtistsResult>>(emptyList()) }
     var albums by remember { mutableStateOf<List<AlbumsResult>>(emptyList()) }
@@ -1845,7 +1846,7 @@ private fun SearchPage(palette: AccentPalette, query: String, initialCategory: S
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 72.dp, bottom = 18.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 26.dp, bottom = 18.dp)
     ) {
         if (detailTitle != null) {
             Box(
@@ -2297,121 +2298,74 @@ private fun GlassDock(
     palette: AccentPalette,
     colors: JuicedColors
 ) {
-    Row(
-        Modifier.fillMaxWidth().height(48.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        listOf(
-            IconKind.Home to "Home",
-            IconKind.Browse to "Browse",
-            IconKind.Search to "Search",
-            IconKind.Library to "Library"
-        ).forEachIndexed { index, (kind, label) ->
-            val selected = selectedTab == index
-            Column(
-                Modifier.weight(1f).fillMaxHeight()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
-                    .semantics {
-                        contentDescription = label
-                        stateDescription = if (selected) "Selected" else "Not selected"
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                IconGlyph(kind, if (selected) colors.accent else colors.secondaryText, Modifier.size(19.dp))
-                Spacer(Modifier.height(2.dp))
-                BasicText(
-                    label,
-                    style = TextStyle(
-                        color = if (selected) colors.accent else colors.secondaryText,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                )
-            }
-        }
+    val backdrop = LocalJuicedBackdrop.current
+    val capsule = RoundedCornerShape(50.dp)
+    val glass = if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.juicedGlass(
+            backdrop = backdrop,
+            dark = colors.isDark,
+            shape = capsule,
+            tint = Color.Transparent,
+            blurRadius = 9f,
+            lensAmount = .92f
+        )
+    } else {
+        Modifier.background(
+            if (colors.isDark) Color(0xD91E2024) else Color(0xEFFFFFFF),
+            capsule
+        )
     }
-}
 
-@Composable
-private fun MiniPlayer(
-    title: String,
-    artist: String,
-    artwork: String?,
-    isPlaying: Boolean,
-    progress: Float,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
-    colors: JuicedColors,
-    palette: AccentPalette,
-    onOpen: () -> Unit
-) {
-    Column(
-        Modifier.fillMaxWidth().height(58.dp)
-            .clickable(onClick = onOpen, role = Role.Button)
-            .semantics { contentDescription = "Open Now Playing" },
-        verticalArrangement = Arrangement.Center
+    Box(
+        Modifier.fillMaxWidth().height(64.dp)
+            .clip(capsule)
+            .then(glass)
+            .padding(5.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().weight(1f),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AsyncImage(
-                model = artwork,
-                contentDescription = title,
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(5.dp)),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val tabWidth = maxWidth / 4f
+            val selectedOffset by animateDpAsState(
+                targetValue = tabWidth * selectedTab.coerceIn(0, 3),
+                animationSpec = spring(dampingRatio = .88f, stiffness = 720f),
+                label = "floating-dock-selection"
             )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                BasicText(
-                    title,
-                    maxLines = 1,
-                    style = TextStyle(
-                        color = colors.text,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-                Spacer(Modifier.height(2.dp))
-                BasicText(
-                    artist,
-                    maxLines = 1,
-                    style = TextStyle(
-                        color = colors.secondaryText,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                )
-            }
             Box(
-                Modifier.size(40.dp).clip(CircleShape)
-                    .clickable(onClick = onPlayPause, role = Role.Button)
-                    .semantics { contentDescription = if (isPlaying) "Pause" else "Play" },
-                contentAlignment = Alignment.Center
-            ) {
-                IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
-            }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape)
-                    .clickable(onClick = onNext, role = Role.Button)
-                    .semantics { contentDescription = "Next track" },
-                contentAlignment = Alignment.Center
-            ) {
-                IconGlyph(IconKind.Next, colors.text, Modifier.size(18.dp))
-            }
-        }
-        Box(
-            Modifier.fillMaxWidth().height(1.5.dp)
-                .background(colors.secondaryText.copy(alpha = .22f))
-        ) {
-            Box(
-                Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
-                    .background(colors.text)
+                Modifier.offset(x = selectedOffset)
+                    .width(tabWidth).fillMaxHeight()
+                    .padding(2.dp).clip(CircleShape)
+                    .background(colors.text.copy(alpha = if (colors.isDark) .11f else .10f))
             )
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                repeat(4) { index ->
+                    val title = when (index) {
+                        0 -> "Home"
+                        1 -> "Browse"
+                        2 -> "Search"
+                        else -> "Library"
+                    }
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clip(CircleShape)
+                            .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
+                            .semantics {
+                                contentDescription = title
+                                stateDescription = if (selectedTab == index) "Selected" else "Not selected"
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconGlyph(
+                            kind = when (index) {
+                                0 -> IconKind.Home
+                                1 -> IconKind.Browse
+                                2 -> IconKind.Search
+                                else -> IconKind.Library
+                            },
+                            color = if (selectedTab == index) colors.text else colors.secondaryText,
+                            modifier = Modifier.size(23.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -2498,7 +2452,12 @@ private fun GlassSurface(
         )
     } else {
         Modifier.background(
-            if (colors.isDark) Color.White.copy(alpha = .035f) else Color.Black.copy(alpha = .025f),
+            Brush.verticalGradient(
+                listOf(
+                    if (colors.isDark) Color(0xE82A2A2C) else Color(0xF5FFFFFF),
+                    if (colors.isDark) Color(0xD9161618) else Color(0xFFEDEEF2)
+                )
+            ),
             shape
         ).then(if (tint.alpha > 0f) Modifier.background(tint, shape) else Modifier)
     }
@@ -2553,7 +2512,7 @@ private fun AppearanceSheet(
                     )
                     Spacer(Modifier.height(5.dp))
                     BasicText(
-                        "Pick a mood. Keep the music moving.",
+                        "A quiet, monochrome interface.",
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
                     )
                     Spacer(Modifier.height(17.dp))
@@ -2563,8 +2522,8 @@ private fun AppearanceSheet(
                             Box(
                                 Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(19.dp))
                                     .background(
-                                        if (selected) colors.accent.copy(alpha = .20f)
-                                        else colors.accentTertiary.copy(alpha = .07f)
+                                        if (selected) colors.text.copy(alpha = if (colors.isDark) .14f else .10f)
+                                        else colors.text.copy(alpha = .035f)
                                     )
                                     .clickable { onThemeModeChanged(mode) }
                                     .padding(horizontal = 14.dp, vertical = 13.dp)
@@ -2576,7 +2535,7 @@ private fun AppearanceSheet(
                                             modifier = Modifier.weight(1f),
                                             style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                         )
-                                        if (selected) IconGlyph(IconKind.Check, colors.accent, Modifier.size(17.dp))
+                                        if (selected) IconGlyph(IconKind.Check, colors.text, Modifier.size(17.dp))
                                     }
                                     BasicText(
                                         if (mode == ThemeMode.Light) "Soft, bright surfaces" else "Deep, muted surfaces",
@@ -2588,7 +2547,7 @@ private fun AppearanceSheet(
                     }
                     Spacer(Modifier.height(15.dp))
                     BasicText(
-                        "AURORA  ·  VIOLET / CORAL / AQUA",
+                        "MONOCHROME  ·  NO ARTWORK-BASED ACCENTS",
                         style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.05.sp)
                     )
                 }
@@ -2666,6 +2625,94 @@ private fun SeekTrack(
 }
 
 @Composable
+private fun MiniPlayer(
+    title: String,
+    artist: String,
+    artwork: String?,
+    isPlaying: Boolean,
+    progress: Float,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    colors: JuicedColors,
+    onOpen: () -> Unit
+) {
+    val backdrop = LocalJuicedBackdrop.current
+    GlassSurface(
+        colors = colors,
+        modifier = Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onOpen, role = Role.Button)
+            .semantics { contentDescription = "Open Now Playing" },
+        radius = 20.dp,
+        tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
+        contentPadding = 8.dp
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxSize().padding(bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AsyncImage(
+                    model = artwork,
+                    contentDescription = title,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicText(
+                        title,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    BasicText(
+                        artist,
+                        maxLines = 1,
+                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
+                    )
+                }
+                if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    LiquidButton(
+                        onClick = onPlayPause,
+                        backdrop = backdrop,
+                        modifier = Modifier.size(44.dp).semantics {
+                            contentDescription = if (isPlaying) "Pause" else "Play"
+                        }
+                    ) {
+                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
+                    }
+                    LiquidButton(
+                        onClick = onNext,
+                        backdrop = backdrop,
+                        modifier = Modifier.size(44.dp).semantics { contentDescription = "Next track" }
+                    ) {
+                        IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
+                    }
+                } else {
+                    Box(Modifier.size(44.dp).clip(CircleShape)
+                        .clickable(onClick = onPlayPause, role = Role.Button)
+                        .semantics { contentDescription = if (isPlaying) "Pause" else "Play" }, contentAlignment = Alignment.Center) {
+                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
+                    }
+                    Box(Modifier.size(44.dp).clip(CircleShape)
+                        .clickable(onClick = onNext, role = Role.Button)
+                        .semantics { contentDescription = "Next track" }, contentAlignment = Alignment.Center) {
+                        IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
+                    }
+                }
+            }
+            Box(
+                Modifier.align(Alignment.BottomCenter).width(46.dp).height(3.dp)
+                    .clip(CircleShape).background(colors.secondaryText.copy(alpha = .28f))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
+                        .background(colors.text, CircleShape)
+                )
+            }
+        }
+    }
+}
+
 private fun formatPlaybackTime(milliseconds: Long): String {
     val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1000L).toInt()
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
@@ -3071,7 +3118,7 @@ private fun NowPlayingOverlay(
                     progress = displayVolume,
                     accent = colors.text,
                     trackColor = colors.secondaryText.copy(alpha = .24f),
-                    onSeek = { value: Float ->
+                    onSeek = { value ->
                         volumePreview = value
                         isVolumeSeeking = true
                     },
