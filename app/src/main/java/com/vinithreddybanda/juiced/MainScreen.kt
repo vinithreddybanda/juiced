@@ -692,6 +692,8 @@ private fun ChartsSection(
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var countryPicker by remember { mutableStateOf(false) }
+    var selectedCategoryTitle by rememberSaveable(region) { mutableStateOf<String?>(null) }
+    val selectedCategory = chart?.categories?.firstOrNull { it.title == selectedCategoryTitle }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(homeRepository, region) {
@@ -701,6 +703,9 @@ private fun ChartsSection(
             when (response) {
                 is Resource.Success -> {
                     chart = response.data
+                    if (selectedCategoryTitle !in response.data?.categories.orEmpty().map { it.title }) {
+                        selectedCategoryTitle = response.data?.categories?.firstOrNull()?.title
+                    }
                     loading = false
                     error = null
                 }
@@ -730,7 +735,35 @@ private fun ChartsSection(
         when {
             loading -> BasicText("Loading charts…", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
             chart != null -> {
-                chart!!.songShelves.forEach { shelf ->
+                val activeSongShelves = selectedCategory?.songShelves ?: chart!!.songShelves
+                val activePlaylists = selectedCategory?.listChartItem ?: chart!!.listChartItem
+                val activeArtists = selectedCategory?.artists ?: chart!!.artists.itemArtists
+                val activePodcasts = selectedCategory?.podcasts ?: chart!!.podcasts
+
+                if (chart!!.categories.size > 1) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        chart!!.categories.forEach { category ->
+                            val selected = category.title == selectedCategoryTitle
+                            BasicText(
+                                category.title,
+                                modifier = Modifier.clip(RoundedCornerShape(18.dp))
+                                    .background(if (selected) colors.text.copy(alpha = 0.12f) else colors.sheet)
+                                    .clickable { selectedCategoryTitle = category.title }
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                                style = TextStyle(
+                                    color = colors.text,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            )
+                        }
+                    }
+                }
+
+                activeSongShelves.forEach { shelf ->
                     if (shelf.tracks.isNotEmpty()) {
                         BasicText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         Spacer(Modifier.height(8.dp))
@@ -774,7 +807,7 @@ private fun ChartsSection(
                         Spacer(Modifier.height(20.dp))
                     }
                 }
-                chart!!.listChartItem.forEach { shelf ->
+                activePlaylists.forEach { shelf ->
                     if (shelf.playlists.isNotEmpty()) {
                         BasicText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         Spacer(Modifier.height(9.dp))
@@ -801,7 +834,7 @@ private fun ChartsSection(
                         Spacer(Modifier.height(20.dp))
                     }
                 }
-                val artists = chart!!.artists.itemArtists
+                val artists = activeArtists
                 if (artists.isNotEmpty()) {
                     BasicText("Top Artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(9.dp))
@@ -827,7 +860,7 @@ private fun ChartsSection(
                     }
                     Spacer(Modifier.height(20.dp))
                 }
-                chart!!.podcasts?.let { podcasts ->
+                activePodcasts?.let { podcasts ->
                     if (podcasts.shows.isNotEmpty()) {
                         BasicText(podcasts.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         Spacer(Modifier.height(9.dp))
