@@ -143,30 +143,7 @@ fun MainScreen(
         Modifier.layerBackdrop(backdrop)
     } else Modifier
 
-    val pageBackground = if (colors.isDark) {
-        Brush.linearGradient(listOf(Color(0xFF0D0A18), Color(0xFF171027), Color(0xFF0A1927)))
-    } else {
-        Brush.linearGradient(listOf(Color(0xFFF7F2FF), Color(0xFFFFF1F7), Color(0xFFEAFBFF)))
-    }
-
-    Box(Modifier.fillMaxSize().background(pageBackground)) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawCircle(
-                color = colors.accent.copy(alpha = if (colors.isDark) .16f else .11f),
-                radius = size.minDimension * .72f,
-                center = Offset(size.width * .98f, size.height * .05f)
-            )
-            drawCircle(
-                color = colors.accentSecondary.copy(alpha = if (colors.isDark) .095f else .12f),
-                radius = size.minDimension * .54f,
-                center = Offset(size.width * .02f, size.height * .46f)
-            )
-            drawCircle(
-                color = colors.accentTertiary.copy(alpha = if (colors.isDark) .075f else .09f),
-                radius = size.minDimension * .50f,
-                center = Offset(size.width * .91f, size.height * .91f)
-            )
-        }
+    Box(Modifier.fillMaxSize().background(colors.background)) {
         // Capture the actual scene, including its ambient artwork and page content.
         // Glass controls are composed afterwards so they never sample themselves.
         Box(Modifier.fillMaxSize().then(backdropModifier)) {
@@ -204,7 +181,7 @@ fun MainScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(if (nowPlaying.isNotEmpty()) 154.dp else 74.dp))
+            Spacer(Modifier.height(if (nowPlaying.isNotEmpty()) 126.dp else 60.dp))
             }
         }
 
@@ -216,7 +193,7 @@ fun MainScreen(
                     .padding(horizontal = 20.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).height(44.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp).height(40.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.End
                 ) {
@@ -2320,346 +2297,45 @@ private fun GlassDock(
     palette: AccentPalette,
     colors: JuicedColors
 ) {
-    val backdrop = LocalJuicedBackdrop.current
-    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        LiquidBottomTabs(
-            selectedTabIndex = { selectedTab.coerceIn(0, 3) },
-            onTabSelected = onTabSelected,
-            backdrop = backdrop,
-            tabsCount = 4,
-            accentColor = palette.accent,
-            dark = colors.isDark,
-            surfaceColor = if (colors.isDark) {
-                Color(0xFF38245A).copy(alpha = .36f)
-            } else {
-                Color(0xFFFFFEFF).copy(alpha = .48f)
-            },
-            modifier = Modifier.fillMaxWidth().height(64.dp)
-        ) {
-            LiquidBottomTab(
-                selected = selectedTab == 0,
-                description = "Home",
-                onClick = { onTabSelected(0) }
-            ) {
-                IconGlyph(IconKind.Home, if (selectedTab == 0) palette.accent else colors.text, Modifier.size(23.dp))
-            }
-            LiquidBottomTab(
-                selected = selectedTab == 1,
-                description = "Browse",
-                onClick = { onTabSelected(1) }
-            ) {
-                IconGlyph(IconKind.Browse, if (selectedTab == 1) palette.accent else colors.text, Modifier.size(23.dp))
-            }
-            LiquidBottomTab(
-                selected = selectedTab == 2,
-                description = "Search",
-                onClick = { onTabSelected(2) }
-            ) {
-                IconGlyph(IconKind.Search, if (selectedTab == 2) palette.accent else colors.text, Modifier.size(23.dp))
-            }
-            LiquidBottomTab(
-                selected = selectedTab == 3,
-                description = "Library",
-                onClick = { onTabSelected(3) }
-            ) {
-                IconGlyph(IconKind.Library, if (selectedTab == 3) palette.accent else colors.text, Modifier.size(23.dp))
-            }
-        }
-    } else {
-        val capsule = RoundedCornerShape(50.dp)
-        Row(
-            Modifier.fillMaxWidth().height(64.dp).clip(capsule)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            colors.accent.copy(alpha = .18f),
-                            colors.accentSecondary.copy(alpha = .13f),
-                            colors.accentTertiary.copy(alpha = .16f)
-                        )
-                    ),
-                    capsule
-                )
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf(
-                IconKind.Home to "Home",
-                IconKind.Browse to "Browse",
-                IconKind.Search to "Search",
-                IconKind.Library to "Library"
-            ).forEachIndexed { index, (kind, description) ->
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
-                        .background(if (selectedTab == index) colors.accent.copy(alpha = .18f) else Color.Transparent)
-                        .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
-                        .semantics {
-                            contentDescription = description
-                            stateDescription = if (selectedTab == index) "Selected" else "Not selected"
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    IconGlyph(kind, if (selectedTab == index) colors.accent else colors.text, Modifier.size(23.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GlassIconButton(
-    kind: IconKind,
-    description: String,
-    colors: JuicedColors,
-    onClick: () -> Unit
-) {
-    val backdrop = LocalJuicedBackdrop.current
-    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        LiquidButton(
-            onClick = onClick,
-            backdrop = backdrop,
-            modifier = Modifier.size(48.dp).semantics {
-                contentDescription = description
-                role = Role.Button
-            }
-        ) {
-            IconGlyph(kind, colors.text, Modifier.size(19.dp))
-        }
-    } else {
-        GlassSurface(
-            colors = colors,
-            modifier = Modifier.size(48.dp).clip(CircleShape)
-                .clickable(onClick = onClick, role = Role.Button)
-                .semantics { contentDescription = description },
-            radius = 24.dp
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                IconGlyph(kind, colors.text, Modifier.size(19.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayerActionButton(
-    kind: IconKind,
-    description: String,
-    selected: Boolean? = null,
-    colors: JuicedColors,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape)
-            .clickable(onClick = onClick, role = Role.Button)
-            .semantics {
-                contentDescription = description
-                if (selected != null) stateDescription = if (selected) "On" else "Off"
-            },
-        contentAlignment = Alignment.Center
+    Row(
+        Modifier.fillMaxWidth().height(48.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        IconGlyph(
-            kind,
-            if (selected == true) accent else colors.text,
-            Modifier.size(21.dp)
-        )
-    }
-}
-
-@Composable
-private fun GlassSurface(
-    colors: JuicedColors,
-    modifier: Modifier = Modifier,
-    radius: androidx.compose.ui.unit.Dp = 24.dp,
-    tint: Color = Color.Transparent,
-    contentPadding: androidx.compose.ui.unit.Dp = 0.dp,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val shape = RoundedCornerShape(radius)
-    val backdrop = LocalJuicedBackdrop.current
-    val glassModifier = if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.juicedGlass(
-            backdrop = backdrop,
-            dark = colors.isDark,
-            shape = shape,
-            tint = tint,
-            blurRadius = 7f,
-            lensAmount = 0.82f
-        )
-    } else {
-        Modifier.background(
-            Brush.verticalGradient(
-                listOf(
-                    if (colors.isDark) colors.sheet.copy(alpha = .94f) else Color(0xF8FFFFFF),
-                    if (colors.isDark) colors.background.copy(alpha = .92f) else Color(0xFFF0E5FF)
-                )
-            ),
-            shape
-        ).then(if (tint.alpha > 0f) Modifier.background(tint, shape) else Modifier)
-    }
-
-    Box(
-        modifier.then(glassModifier).padding(contentPadding),
-        content = content
-    )
-}
-
-@Composable
-private fun AppearanceSheet(
-    themeMode: ThemeMode,
-    onThemeModeChanged: (ThemeMode) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = LocalJuicedColors.current
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .30f))
-                .clickable(onClick = onDismiss)
-        )
-        var shown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { shown = true }
-        androidx.compose.animation.AnimatedVisibility(
-            visible = shown,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = androidx.compose.animation.slideInVertically(
-                animationSpec = spring(dampingRatio = .88f, stiffness = 420f),
-                initialOffsetY = { it }
-            ) + fadeIn(tween(180)),
-            exit = androidx.compose.animation.slideOutVertically(
-                animationSpec = tween(190),
-                targetOffsetY = { it }
-            ) + fadeOut(tween(150))
-        ) {
-            GlassSurface(
-                colors = colors,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp),
-                radius = 30.dp,
-                contentPadding = 21.dp
+        listOf(
+            IconKind.Home to "Home",
+            IconKind.Browse to "Browse",
+            IconKind.Search to "Search",
+            IconKind.Library to "Library"
+        ).forEachIndexed { index, (kind, label) ->
+            val selected = selectedTab == index
+            Column(
+                Modifier.weight(1f).fillMaxHeight()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
+                    .semantics {
+                        contentDescription = label
+                        stateDescription = if (selected) "Selected" else "Not selected"
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                    Box(
-                        Modifier.align(Alignment.CenterHorizontally).width(38.dp).height(5.dp)
-                            .clip(CircleShape).background(colors.secondaryText.copy(alpha = .34f))
+                IconGlyph(kind, if (selected) colors.accent else colors.secondaryText, Modifier.size(19.dp))
+                Spacer(Modifier.height(2.dp))
+                BasicText(
+                    label,
+                    style = TextStyle(
+                        color = if (selected) colors.accent else colors.secondaryText,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
-                    Spacer(Modifier.height(19.dp))
-                    BasicText(
-                        "Appearance",
-                        style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.55).sp)
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    BasicText(
-                        "Pick a mood. Keep the music moving.",
-                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
-                    )
-                    Spacer(Modifier.height(17.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ThemeMode.entries.forEach { mode ->
-                            val selected = themeMode == mode
-                            Box(
-                                Modifier.weight(1f).height(88.dp).clip(RoundedCornerShape(19.dp))
-                                    .background(
-                                        if (selected) colors.accent.copy(alpha = .20f)
-                                        else colors.accentTertiary.copy(alpha = .07f)
-                                    )
-                                    .clickable { onThemeModeChanged(mode) }
-                                    .padding(horizontal = 14.dp, vertical = 13.dp)
-                            ) {
-                                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        BasicText(
-                                            mode.label,
-                                            modifier = Modifier.weight(1f),
-                                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                        )
-                                        if (selected) IconGlyph(IconKind.Check, colors.accent, Modifier.size(17.dp))
-                                    }
-                                    BasicText(
-                                        if (mode == ThemeMode.Light) "Soft, bright surfaces" else "Deep, muted surfaces",
-                                        style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(15.dp))
-                    BasicText(
-                        "AURORA  ·  VIOLET / CORAL / AQUA",
-                        style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.05.sp)
-                    )
-                }
+                )
             }
         }
     }
 }
 
-@Composable
-private fun SeekTrack(
-    progress: Float,
-    accent: Color,
-    trackColor: Color,
-    onSeek: (Float) -> Unit,
-    onSeekFinished: () -> Unit,
-    onSeekCancelled: () -> Unit = {}
-) {
-    val latestOnSeek by rememberUpdatedState(onSeek)
-    val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
-    val latestOnSeekCancelled by rememberUpdatedState(onSeekCancelled)
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(32.dp)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val width = size.width.toFloat().coerceAtLeast(1f)
-                    val startX = down.position.x
-                    var lastX = startX
-                    var dragged = false
-                    var cancelled = false
-                    var pressed = true
-                    while (pressed) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id }
-                        if (change == null) {
-                            cancelled = true
-                            pressed = false
-                            continue
-                        }
-                        lastX = change.position.x
-                        val horizontalDistance = kotlin.math.abs(lastX - startX)
-                        if (horizontalDistance > viewConfiguration.touchSlop) dragged = true
-                        if (change.isConsumed && !dragged) cancelled = true
-                        if (dragged && !cancelled) {
-                            latestOnSeek((lastX / width).coerceIn(0f, 1f))
-                            change.consume()
-                        }
-                        pressed = change.pressed
-                    }
-                    if (!cancelled) {
-                        if (!dragged) latestOnSeek((lastX / width).coerceIn(0f, 1f))
-                        latestOnSeekFinished()
-                    } else {
-                        latestOnSeekCancelled()
-                    }
-                }
-            },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        val clamped = progress.coerceIn(0f, 1f)
-        Box(
-            Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
-                .background(trackColor)
-        )
-        Box(
-            Modifier.fillMaxWidth(clamped).height(4.dp)
-                .clip(CircleShape).background(accent)
-        )
-        Box(
-            Modifier.offset(x = (maxWidth - 12.dp) * clamped)
-                .size(12.dp).clip(CircleShape)
-                .background(accent)
-        )
-    }
-}
-
-@Composable
 private fun MiniPlayer(
     title: String,
     artist: String,
@@ -2672,88 +2348,69 @@ private fun MiniPlayer(
     palette: AccentPalette,
     onOpen: () -> Unit
 ) {
-    val backdrop = LocalJuicedBackdrop.current
-    GlassSurface(
-        colors = colors,
-        modifier = Modifier.fillMaxWidth().height(74.dp).clip(RoundedCornerShape(22.dp))
+    Column(
+        Modifier.fillMaxWidth().height(58.dp)
             .clickable(onClick = onOpen, role = Role.Button)
             .semantics { contentDescription = "Open Now Playing" },
-        radius = 22.dp,
-        tint = palette.accent.copy(alpha = if (colors.isDark) .11f else .08f),
-        contentPadding = 8.dp
+        verticalArrangement = Arrangement.Center
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxSize().padding(bottom = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AsyncImage(
-                    model = artwork,
-                    contentDescription = title,
-                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        Row(
+            Modifier.fillMaxWidth().weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                model = artwork,
+                contentDescription = title,
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(5.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                BasicText(
+                    title,
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = colors.text,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    BasicText(
-                        title,
-                        maxLines = 1,
-                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(2.dp))
+                BasicText(
+                    artist,
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = colors.secondaryText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(Modifier.height(3.dp))
-                    BasicText(
-                        artist,
-                        maxLines = 1,
-                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
-                    )
-                }
-                if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    LiquidButton(
-                        onClick = onPlayPause,
-                        backdrop = backdrop,
-                        tint = palette.accent.copy(alpha = .10f),
-                        modifier = Modifier.size(44.dp).semantics {
-                            contentDescription = if (isPlaying) "Pause" else "Play"
-                        }
-                    ) {
-                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
-                    }
-                    LiquidButton(
-                        onClick = onNext,
-                        backdrop = backdrop,
-                        tint = palette.soft.copy(alpha = .10f),
-                        modifier = Modifier.size(44.dp).semantics { contentDescription = "Next track" }
-                    ) {
-                        IconGlyph(IconKind.Next, colors.text, Modifier.size(20.dp))
-                    }
-                } else {
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape)
-                            .clickable(onClick = onPlayPause, role = Role.Button)
-                            .semantics { contentDescription = if (isPlaying) "Pause" else "Play" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.accent, Modifier.size(19.dp))
-                    }
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape)
-                            .clickable(onClick = onNext, role = Role.Button)
-                            .semantics { contentDescription = "Next track" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconGlyph(IconKind.Next, colors.accentSecondary, Modifier.size(20.dp))
-                    }
-                }
+                )
             }
             Box(
-                Modifier.align(Alignment.BottomCenter).width(50.dp).height(3.dp)
-                    .clip(CircleShape).background(colors.accentTertiary.copy(alpha = .30f))
+                Modifier.size(40.dp).clip(CircleShape)
+                    .clickable(onClick = onPlayPause, role = Role.Button)
+                    .semantics { contentDescription = if (isPlaying) "Pause" else "Play" },
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
-                        .background(Brush.horizontalGradient(listOf(palette.accent, palette.soft)), CircleShape)
-                )
+                IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
             }
+            Box(
+                Modifier.size(36.dp).clip(CircleShape)
+                    .clickable(onClick = onNext, role = Role.Button)
+                    .semantics { contentDescription = "Next track" },
+                contentAlignment = Alignment.Center
+            ) {
+                IconGlyph(IconKind.Next, colors.text, Modifier.size(18.dp))
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().height(1.5.dp)
+                .background(colors.secondaryText.copy(alpha = .22f))
+        ) {
+            Box(
+                Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
+                    .background(colors.text)
+            )
         }
     }
 }
