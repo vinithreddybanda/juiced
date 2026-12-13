@@ -82,7 +82,7 @@ private fun JuicedApp() {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var themeModeName by rememberSaveable { mutableStateOf(ThemeMode.Dark.name) }
     val themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeName } ?: ThemeMode.Dark
-    val palette = if (themeMode == ThemeMode.Light) AccentPalette.VibrantLight else AccentPalette.VibrantDark
+    val palette = if (themeMode == ThemeMode.Light) AccentPalette.MonochromeLight else AccentPalette.MonochromeDark
 
     LaunchedEffect(Unit) {
         delay(520)
