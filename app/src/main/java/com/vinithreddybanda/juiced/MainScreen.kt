@@ -2560,88 +2560,101 @@ private fun GlassDock(
     colors: JuicedColors
 ) {
     val backdrop = LocalJuicedBackdrop.current
-    val capsule = RoundedCornerShape(50.dp)
-    val glass = if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.juicedGlass(
+    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        LiquidBottomTabs(
+            selectedTabIndex = { selectedTab.coerceIn(0, 3) },
+            onTabSelected = onTabSelected,
             backdrop = backdrop,
+            tabsCount = 4,
+            accentColor = palette.accent,
             dark = colors.isDark,
-            shape = capsule,
-            tint = Color.Transparent,
-            blurRadius = 9f,
-            lensAmount = .92f
-        )
-    } else {
-        Modifier.background(
-            if (colors.isDark) Color.White.copy(alpha = 0.075f) else Color.White.copy(alpha = 0.12f),
-            capsule
-        )
-    }
-
-    Box(
-        Modifier.fillMaxWidth().height(60.dp)
-            .clip(capsule)
-            .then(glass)
-            .padding(horizontal = 6.dp, vertical = 5.dp)
-    ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val tabGap = 2.dp
-            val tabInset = 4.dp
-            val tabWidth = (maxWidth - tabInset * 2 - tabGap * 3) / 4f
-            val selectedOffset by animateDpAsState(
-                targetValue = tabInset + (tabWidth + tabGap) * selectedTab.coerceIn(0, 3),
-                animationSpec = spring(dampingRatio = .88f, stiffness = 720f),
-                label = "floating-dock-selection"
-            )
-            if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                LiquidButton(
-                    onClick = {},
-                    backdrop = backdrop,
-                    modifier = Modifier.offset(x = selectedOffset)
-                        .width(tabWidth).fillMaxHeight()
-                        .padding(3.dp)
-                ) {}
-            } else {
-                Box(
-                    Modifier.offset(x = selectedOffset)
-                        .width(tabWidth).fillMaxHeight()
-                        .padding(3.dp).clip(CircleShape)
-                        .background(colors.text.copy(alpha = if (colors.isDark) .13f else .10f))
-                )
-            }
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = tabInset),
-                horizontalArrangement = Arrangement.spacedBy(tabGap),
-                verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().height(64.dp)
+        ) {
+            LiquidBottomTab(
+                selected = selectedTab == 0,
+                description = "Home",
+                onClick = { onTabSelected(0) }
             ) {
-                repeat(4) { index ->
-                    val title = when (index) {
-                        0 -> "Home"
-                        1 -> "Browse"
-                        2 -> "Search"
-                        else -> "Library"
-                    }
-                    Box(
-                        Modifier.weight(1f).fillMaxHeight()
-                            .padding(horizontal = 2.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
-                            .semantics {
-                                contentDescription = title
-                                stateDescription = if (selectedTab == index) "Selected" else "Not selected"
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconGlyph(
-                            kind = when (index) {
-                                0 -> IconKind.Home
-                                1 -> IconKind.Browse
-                                2 -> IconKind.Search
-                                else -> IconKind.Library
-                            },
-                            color = if (selectedTab == index) colors.text else colors.secondaryText,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                IconGlyph(IconKind.Home, if (selectedTab == 0) colors.text else colors.secondaryText, Modifier.size(19.dp))
+                JuicedText("Home", style = TextStyle(
+                    color = if (selectedTab == 0) colors.text else colors.secondaryText,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Bold
+                ))
+            }
+            LiquidBottomTab(
+                selected = selectedTab == 1,
+                description = "Browse",
+                onClick = { onTabSelected(1) }
+            ) {
+                IconGlyph(IconKind.Browse, if (selectedTab == 1) colors.text else colors.secondaryText, Modifier.size(19.dp))
+                JuicedText("Browse", style = TextStyle(
+                    color = if (selectedTab == 1) colors.text else colors.secondaryText,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Bold
+                ))
+            }
+            LiquidBottomTab(
+                selected = selectedTab == 2,
+                description = "Search",
+                onClick = { onTabSelected(2) }
+            ) {
+                IconGlyph(IconKind.Search, if (selectedTab == 2) colors.text else colors.secondaryText, Modifier.size(19.dp))
+                JuicedText("Search", style = TextStyle(
+                    color = if (selectedTab == 2) colors.text else colors.secondaryText,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Bold
+                ))
+            }
+            LiquidBottomTab(
+                selected = selectedTab == 3,
+                description = "Library",
+                onClick = { onTabSelected(3) }
+            ) {
+                IconGlyph(IconKind.Library, if (selectedTab == 3) colors.text else colors.secondaryText, Modifier.size(19.dp))
+                JuicedText("Library", style = TextStyle(
+                    color = if (selectedTab == 3) colors.text else colors.secondaryText,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Bold
+                ))
+            }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().height(64.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(if (colors.isDark) Color(0xFF292A30) else Color(0xFFE6E7EB))
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf(
+                Triple(IconKind.Home, "Home", 0),
+                Triple(IconKind.Browse, "Browse", 1),
+                Triple(IconKind.Search, "Search", 2),
+                Triple(IconKind.Library, "Library", 3)
+            ).forEach { (icon, title, index) ->
+                Column(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(if (selectedTab == index) colors.sheet else Color.Transparent)
+                        .clickable(onClick = { onTabSelected(index) }, role = Role.Tab)
+                        .semantics {
+                            contentDescription = title
+                            stateDescription = if (selectedTab == index) "Selected" else "Not selected"
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    IconGlyph(icon, if (selectedTab == index) colors.text else colors.secondaryText, Modifier.size(19.dp))
+                    JuicedText(title, style = TextStyle(
+                        color = if (selectedTab == index) colors.text else colors.secondaryText,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp
+                    ))
                 }
             }
         }
@@ -2912,10 +2925,10 @@ private fun MiniPlayer(
     val backdrop = LocalJuicedBackdrop.current
     GlassSurface(
         colors = colors,
-        modifier = Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(17.dp))
+        modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(19.dp))
             .clickable(onClick = onOpen, role = Role.Button)
             .semantics { contentDescription = "Open Now Playing" },
-        radius = 17.dp,
+        radius = 19.dp,
         tint = colors.text.copy(alpha = if (colors.isDark) .025f else .018f),
         contentPadding = 6.dp
     ) {
@@ -2934,13 +2947,13 @@ private fun MiniPlayer(
                     JuicedText(
                         title,
                         maxLines = 1,
-                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     )
                     Spacer(Modifier.height(3.dp))
                     JuicedText(
                         artist,
                         maxLines = 1,
-                        style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
+                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
                     )
                 }
                 if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
