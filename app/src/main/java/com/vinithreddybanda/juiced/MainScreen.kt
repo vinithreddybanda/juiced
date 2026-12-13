@@ -202,7 +202,6 @@ fun MainScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(68.dp))
             }
         }
 
