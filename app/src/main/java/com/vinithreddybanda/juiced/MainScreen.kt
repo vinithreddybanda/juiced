@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicText as FoundationBasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
@@ -67,6 +67,10 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.composables.sfsymbols.SfRenderingMode
+import com.composables.sfsymbols.SfSymbol
+import com.composables.sfsymbols.SfSymbolIcon
+import com.composables.sfsymbols.SfWeight
 import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTab
 import com.vinithreddybanda.juiced.liquid.components.LiquidBottomTabs
 import com.vinithreddybanda.juiced.liquid.components.LiquidButton
@@ -394,12 +398,12 @@ private fun HomePage(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                BasicText(
+                JuicedText(
                     if (selectedShelfTitle == null) "Listen Now" else selectedShelfTitle.orEmpty(),
                     style = TextStyle(color = colors.text, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.25).sp)
                 )
                 if (selectedShelfTitle == null) {
-                    BasicText("Your music, picked up where you left off.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                    JuicedText("Your music, picked up where you left off.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
                 }
             }
             if (selectedShelfTitle != null) {
@@ -413,7 +417,7 @@ private fun HomePage(
 
         if (selectedShelfTitle != null) {
             when {
-                selectedShelfLoading -> BasicText("Loading collection…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                selectedShelfLoading -> JuicedText("Loading collection…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 selectedShelfItems.isEmpty() -> LibraryEmptyState(
                     "Collection unavailable",
                     loadError ?: "YouTube Music did not return any items for this section.",
@@ -442,8 +446,8 @@ private fun HomePage(
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            BasicText(item.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                            BasicText(
+                            JuicedText(item.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                            JuicedText(
                                 item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description.orEmpty() },
                                 maxLines = 1,
                                 style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
@@ -458,9 +462,9 @@ private fun HomePage(
             Spacer(Modifier.height(20.dp))
             if (mostPlayed.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText("Your rotation", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp))
+                    JuicedText("Your rotation", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp))
                     Spacer(Modifier.weight(1f))
-                    BasicText("Based on listening", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                    JuicedText("Based on listening", style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                 }
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -497,8 +501,8 @@ private fun HomePage(
                                 }
                             }
                             Spacer(Modifier.height(7.dp))
-                            BasicText(song.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
-                            BasicText(song.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                            JuicedText(song.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold))
+                            JuicedText(song.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                         }
                     }
                 }
@@ -514,13 +518,13 @@ private fun HomePage(
                                 Modifier.fillMaxWidth().padding(bottom = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                BasicText(
+                                JuicedText(
                                     shelf.title,
                                     modifier = Modifier.weight(1f),
                                     style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp)
                                 )
                                 shelf.moreEndpoint?.let { endpoint ->
-                                    BasicText(
+                                    JuicedText(
                                         "See all",
                                         modifier = Modifier.clickable {
                                             if (endpoint.pageType == HomeItem.MoreEndpoint.PAGE_TYPE_ALBUM ||
@@ -555,7 +559,7 @@ private fun HomePage(
                                                 }
                                             }
                                         }.sizeIn(minWidth = 48.dp, minHeight = 44.dp).padding(horizontal = 7.dp, vertical = 5.dp),
-                                        style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     )
                                 }
                             }
@@ -583,9 +587,9 @@ private fun HomePage(
                                             contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                         )
                                         Spacer(Modifier.height(8.dp))
-                                        BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
+                                        JuicedText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold))
                                         Spacer(Modifier.height(3.dp))
-                                        BasicText(
+                                        JuicedText(
                                             item.artists.orEmpty().joinToString { it.name }.ifBlank { item.views ?: item.description.orEmpty() },
                                             maxLines = 1,
                                             style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
@@ -597,7 +601,7 @@ private fun HomePage(
                         }
                     }
                     if (homeContinuation != null) {
-                        BasicText(
+                        JuicedText(
                             if (isLoadingMore) "Loading more…" else "Load more",
                             modifier = Modifier.fillMaxWidth().clickable(enabled = !isLoadingMore) {
                                 val token = homeContinuation ?: return@clickable
@@ -626,7 +630,7 @@ private fun HomePage(
                         )
                     }
                 }
-                isLoading -> BasicText("Finding your music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                isLoading -> JuicedText("Finding your music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 else -> LibraryEmptyState(
                     "Your listening space",
                     loadError ?: "Your Home feed is unavailable right now. Search for a track and start listening.",
@@ -724,16 +728,16 @@ private fun ChartsSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                BasicText("Charts", style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold))
-                BasicText(
+                JuicedText("Charts", style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold))
+                JuicedText(
                     chartCountries.firstOrNull { it.code == region }?.name ?: "Global",
                     style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
                 )
             }
-            BasicText("Change country  ›", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+            JuicedText("Change country  ›", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Bold))
         }
         when {
-            loading -> BasicText("Loading charts…", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+            loading -> JuicedText("Loading charts…", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
             chart != null -> {
                 val activeSongShelves = selectedCategory?.songShelves ?: chart!!.songShelves
                 val activePlaylists = selectedCategory?.listChartItem ?: chart!!.listChartItem
@@ -747,7 +751,7 @@ private fun ChartsSection(
                     ) {
                         chart!!.categories.forEach { category ->
                             val selected = category.title == selectedCategoryTitle
-                            BasicText(
+                            JuicedText(
                                 category.title,
                                 modifier = Modifier.clip(RoundedCornerShape(18.dp))
                                     .background(if (selected) colors.text.copy(alpha = 0.12f) else colors.sheet)
@@ -756,7 +760,7 @@ private fun ChartsSection(
                                 style = TextStyle(
                                     color = colors.text,
                                     fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Bold
                                 )
                             )
                         }
@@ -765,7 +769,7 @@ private fun ChartsSection(
 
                 activeSongShelves.forEach { shelf ->
                     if (shelf.tracks.isNotEmpty()) {
-                        BasicText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        JuicedText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         Spacer(Modifier.height(8.dp))
                         shelf.tracks.forEachIndexed { index, track ->
                             Row(
@@ -789,7 +793,7 @@ private fun ChartsSection(
                                     .padding(vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                BasicText((index + 1).toString(), modifier = Modifier.width(25.dp), style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                                JuicedText((index + 1).toString(), modifier = Modifier.width(25.dp), style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
                                 AsyncImage(
                                     model = track.thumbnails?.lastOrNull()?.url,
                                     contentDescription = track.title,
@@ -798,10 +802,10 @@ private fun ChartsSection(
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    BasicText(track.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
-                                    BasicText(track.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                    JuicedText(track.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                                    JuicedText(track.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
-                                BasicText(track.duration.orEmpty(), style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                JuicedText(track.duration.orEmpty(), style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                             }
                         }
                         Spacer(Modifier.height(20.dp))
@@ -809,7 +813,7 @@ private fun ChartsSection(
                 }
                 activePlaylists.forEach { shelf ->
                     if (shelf.playlists.isNotEmpty()) {
-                        BasicText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        JuicedText(shelf.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         Spacer(Modifier.height(9.dp))
                         Row(
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -826,8 +830,8 @@ private fun ChartsSection(
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                     )
                                     Spacer(Modifier.height(6.dp))
-                                    BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
-                                    BasicText(item.author, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                    JuicedText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                                    JuicedText(item.author, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                                 }
                             }
                         }
@@ -836,7 +840,7 @@ private fun ChartsSection(
                 }
                 val artists = activeArtists
                 if (artists.isNotEmpty()) {
-                    BasicText("Top Artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Top Artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(9.dp))
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -854,7 +858,7 @@ private fun ChartsSection(
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
                                 Spacer(Modifier.height(6.dp))
-                                BasicText(artist.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+                                JuicedText(artist.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
                             }
                         }
                     }
@@ -862,7 +866,7 @@ private fun ChartsSection(
                 }
                 activePodcasts?.let { podcasts ->
                     if (podcasts.shows.isNotEmpty()) {
-                        BasicText(podcasts.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        JuicedText(podcasts.title, style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         Spacer(Modifier.height(9.dp))
                         Row(
                             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -877,14 +881,14 @@ private fun ChartsSection(
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                     )
                                     Spacer(Modifier.height(6.dp))
-                                    BasicText(show.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+                                    JuicedText(show.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold))
                                 }
                             }
                         }
                     }
                 }
             }
-            else -> BasicText(error ?: "Charts are unavailable right now.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+            else -> JuicedText(error ?: "Charts are unavailable right now.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
         }
     }
 
@@ -896,7 +900,7 @@ private fun ChartsSection(
                     .background(colors.sheet)
                     .padding(16.dp)
             ) {
-                BasicText("Chart country", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                JuicedText("Chart country", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
                 Spacer(Modifier.height(10.dp))
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     chartCountries.forEach { country ->
@@ -907,8 +911,8 @@ private fun ChartsSection(
                             }.padding(vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            BasicText(country.name, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 14.sp))
-                            if (region == country.code) BasicText("✓", style = TextStyle(color = colors.text, fontWeight = FontWeight.Bold))
+                            JuicedText(country.name, modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 14.sp))
+                            if (region == country.code) JuicedText("✓", style = TextStyle(color = colors.text, fontWeight = FontWeight.Bold))
                         }
                     }
                 }
@@ -1004,7 +1008,7 @@ private fun LibraryPage(
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
-                BasicText(
+                JuicedText(
                     activePlaylist?.title ?: "Library",
                     style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
                 )
@@ -1027,7 +1031,7 @@ private fun LibraryPage(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         IconGlyph(IconKind.Play, colors.text, Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        BasicText("Play playlist", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                        JuicedText("Play playlist", style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
                     }
                 }
             }
@@ -1059,12 +1063,12 @@ private fun LibraryPage(
                         tint = if (section == item) palette.accent.copy(alpha = .16f) else Color.Transparent,
                         contentPadding = 12.dp
                     ) {
-                        BasicText(
+                        JuicedText(
                             item,
                             style = TextStyle(
                                 color = if (section == item) colors.text else colors.secondaryText,
                                 fontSize = 12.sp,
-                                fontWeight = if (section == item) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (section == item) FontWeight.Bold else FontWeight.Bold
                             )
                         )
                     }
@@ -1073,7 +1077,7 @@ private fun LibraryPage(
             Spacer(Modifier.height(19.dp))
             when (section) {
                 "Songs" -> {
-                    BasicText("Liked songs", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Liked songs", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     if (likedSongs.isEmpty()) {
                         LibraryEmptyState("No liked songs yet", "Like a track while listening and it will appear here.", colors) { onSearchClick("") }
@@ -1084,7 +1088,7 @@ private fun LibraryPage(
                     }
                 }
                 "Most played" -> {
-                    BasicText("Most played", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Most played", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     if (mostPlayedSongs.isEmpty()) {
                         LibraryEmptyState("No listening history yet", "Your most played tracks will build up as you listen.", colors) { onSearchClick("") }
@@ -1096,7 +1100,7 @@ private fun LibraryPage(
                 }
                 "Playlists" -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BasicText("Your playlists", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                        JuicedText("Your playlists", modifier = Modifier.weight(1f), style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                         Row(
                             Modifier.clip(RoundedCornerShape(10.dp))
                                 .clickable { showCreatePlaylist = true }
@@ -1106,7 +1110,7 @@ private fun LibraryPage(
                         ) {
                             IconGlyph(IconKind.Plus, palette.accent, Modifier.size(17.dp))
                             Spacer(Modifier.width(5.dp))
-                            BasicText("Create", style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                            JuicedText("Create", style = TextStyle(color = palette.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                         }
                     }
                     Spacer(Modifier.height(9.dp))
@@ -1126,9 +1130,9 @@ private fun LibraryPage(
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    BasicText(playlist.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                    JuicedText(playlist.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
                                     Spacer(Modifier.height(3.dp))
-                                    BasicText("${playlist.tracks?.size ?: 0} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                    JuicedText("${playlist.tracks?.size ?: 0} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
                                 IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
@@ -1136,7 +1140,7 @@ private fun LibraryPage(
                     }
                 }
                 "Albums" -> {
-                    BasicText("Saved albums", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Saved albums", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     if (albums.isEmpty()) {
                         LibraryEmptyState("No saved albums", "Albums you add to your library will appear here.", colors) { onSearchClick("") }
@@ -1155,8 +1159,8 @@ private fun LibraryPage(
                                 AsyncImage(model = album.thumbnails, contentDescription = album.title, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(13.dp)))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    BasicText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                                    BasicText(album.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                    JuicedText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                                    JuicedText(album.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
                                 IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
@@ -1164,7 +1168,7 @@ private fun LibraryPage(
                     }
                 }
                 "Artists" -> {
-                    BasicText("Followed artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Followed artists", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     if (artists.isEmpty()) {
                         LibraryEmptyState("No followed artists", "Follow artists as you discover music to keep them here.", colors) { onSearchClick("") }
@@ -1177,14 +1181,14 @@ private fun LibraryPage(
                             ) {
                                 AsyncImage(model = artist.thumbnails, contentDescription = artist.name, modifier = Modifier.size(54.dp).clip(CircleShape))
                                 Spacer(Modifier.width(12.dp))
-                                BasicText(artist.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                                JuicedText(artist.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
                                 IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
                 }
                 else -> {
-                    BasicText("Downloaded", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Downloaded", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     val downloaded = downloadedSongs.orEmpty()
                     if (downloaded.isEmpty()) {
@@ -1203,7 +1207,7 @@ private fun LibraryPage(
         Dialog(onDismissRequest = { showCreatePlaylist = false }) {
             GlassSurface(colors, Modifier.fillMaxWidth(), radius = 26.dp, contentPadding = 20.dp) {
                 Column {
-                    BasicText("New playlist", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("New playlist", style = TextStyle(color = colors.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(12.dp))
                     GlassSurface(colors, Modifier.fillMaxWidth().height(50.dp), radius = 14.dp, contentPadding = 12.dp) {
                         BasicTextField(
@@ -1212,17 +1216,17 @@ private fun LibraryPage(
                             singleLine = true,
                             textStyle = TextStyle(color = colors.text, fontSize = 14.sp),
                             decorationBox = { inner ->
-                                if (playlistName.isEmpty()) BasicText("Playlist name", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+                                if (playlistName.isEmpty()) JuicedText("Playlist name", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
                                 inner()
                             }
                         )
                     }
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(
+                        JuicedText(
                             "Cancel",
                             modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { showCreatePlaylist = false }.sizeIn(minHeight = 48.dp).padding(12.dp),
-                            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         )
                         GlassSurface(
                             colors,
@@ -1243,7 +1247,7 @@ private fun LibraryPage(
                             tint = palette.accent.copy(alpha = .14f)
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                BasicText("Create", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                                JuicedText("Create", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                             }
                         }
                     }
@@ -1271,9 +1275,9 @@ private fun LibrarySongRow(
         )
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(song.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+            JuicedText(song.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
             Spacer(Modifier.height(3.dp))
-            BasicText(song.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+            JuicedText(song.artistName.orEmpty().joinToString(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
         }
         IconGlyph(IconKind.Play, palette.accent, Modifier.size(15.dp))
     }
@@ -1288,14 +1292,14 @@ private fun LibraryEmptyState(
 ) {
     GlassSurface(colors, Modifier.fillMaxWidth(), radius = 20.dp, contentPadding = 17.dp) {
         Column {
-            BasicText(title, style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            JuicedText(title, style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
             Spacer(Modifier.height(5.dp))
-            BasicText(message, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp))
+            JuicedText(message, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, lineHeight = 18.sp))
             Spacer(Modifier.height(10.dp))
-            BasicText(
+            JuicedText(
                 "Explore music",
                 modifier = Modifier.clickable(onClick = action).sizeIn(minHeight = 48.dp).padding(vertical = 5.dp),
-                style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                style = TextStyle(color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             )
         }
     }
@@ -1374,7 +1378,7 @@ private fun BrowsePage(
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
-                BasicText(
+                JuicedText(
                     selectedTitle ?: "Browse",
                     style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp)
                 )
@@ -1384,7 +1388,7 @@ private fun BrowsePage(
 
         if (selectedTitle == null) {
             when {
-                isLoading -> BasicText("Loading music categories…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                isLoading -> JuicedText("Loading music categories…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 sections.isEmpty() -> LibraryEmptyState(
                     "Browse is unavailable",
                     error ?: "Music categories could not be loaded right now.",
@@ -1392,7 +1396,7 @@ private fun BrowsePage(
                     action = { onSearch("") }
                 )
                 else -> sections.forEach { section ->
-                    BasicText(
+                    JuicedText(
                         section.title,
                         style = TextStyle(color = colors.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
                     )
@@ -1413,7 +1417,7 @@ private fun BrowsePage(
                                     contentPadding = 14.dp
                                 ) {
                                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                                        BasicText(
+                                        JuicedText(
                                             item.title,
                                             maxLines = 2,
                                             style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp)
@@ -1430,7 +1434,7 @@ private fun BrowsePage(
             }
         } else {
             when {
-                isLoadingMood -> BasicText("Finding this collection…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                isLoadingMood -> JuicedText("Finding this collection…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 selectedMood == null -> LibraryEmptyState(
                     "Collection unavailable",
                     error ?: "This category could not be loaded.",
@@ -1438,7 +1442,7 @@ private fun BrowsePage(
                     action = { onSearch(selectedTitle.orEmpty()) }
                 )
                 else -> selectedMood!!.items.forEach { group ->
-                    BasicText(
+                    JuicedText(
                         group.header,
                         style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     )
@@ -1480,9 +1484,9 @@ private fun BrowsePage(
                                         modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(13.dp))
                                     )
                                     Spacer(Modifier.height(9.dp))
-                                    BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                                    JuicedText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                                     Spacer(Modifier.height(4.dp))
-                                    BasicText(item.subtitle, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                    JuicedText(item.subtitle, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                                 }
                             }
                         }
@@ -2110,14 +2114,14 @@ private fun SearchPage(
                 Column(
                     Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 84.dp, bottom = 19.dp)
                 ) {
-                    BasicText(
+                    JuicedText(
                         detailTitle.orEmpty(),
                         maxLines = 2,
                         style = TextStyle(color = Color.White, fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.7).sp)
                     )
                     if (detailSubtitle.isNotBlank()) {
                         Spacer(Modifier.height(5.dp))
-                        BasicText(
+                        JuicedText(
                             detailSubtitle,
                             maxLines = 2,
                             style = TextStyle(color = Color.White.copy(alpha = .82f), fontSize = 12.sp, lineHeight = 16.sp)
@@ -2149,7 +2153,7 @@ private fun SearchPage(
             Spacer(Modifier.height(18.dp))
             if (detailArtistChannelId != null && (detailAlbums.isNotEmpty() || detailSingles.isNotEmpty())) {
                 if (detailAlbums.isNotEmpty()) {
-                    BasicText("Albums", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Albums", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -2167,15 +2171,15 @@ private fun SearchPage(
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
                                 Spacer(Modifier.height(7.dp))
-                                BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
-                                BasicText(item.description.orEmpty(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                JuicedText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold))
+                                JuicedText(item.description.orEmpty(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                             }
                         }
                     }
                     Spacer(Modifier.height(19.dp))
                 }
                 if (detailSingles.isNotEmpty()) {
-                    BasicText("Singles & EPs", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Singles & EPs", style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(10.dp))
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -2193,8 +2197,8 @@ private fun SearchPage(
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                                 )
                                 Spacer(Modifier.height(7.dp))
-                                BasicText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold))
-                                BasicText(item.description.orEmpty(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
+                                JuicedText(item.title, maxLines = 2, style = TextStyle(color = colors.text, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold))
+                                JuicedText(item.description.orEmpty(), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 10.sp))
                             }
                         }
                     }
@@ -2223,9 +2227,9 @@ private fun SearchPage(
                             Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(7.dp))
-                        BasicText(
+                        JuicedText(
                             if (detailArtistFollowed) "Following" else "Follow artist",
-                            style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         )
                     }
                 }
@@ -2237,12 +2241,12 @@ private fun SearchPage(
                     Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    BasicText(
+                    JuicedText(
                         if (detailArtistChannelId != null) "Songs" else "Tracks",
                         style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     )
                     Spacer(Modifier.weight(1f))
-                    BasicText(
+                    JuicedText(
                         "${detailTracks.size} songs",
                         style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
                     )
@@ -2270,22 +2274,22 @@ private fun SearchPage(
                         )
                         Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f)) {
-                            BasicText(track.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                            JuicedText(track.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                             Spacer(Modifier.height(3.dp))
-                            BasicText(track.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                            JuicedText(track.artists.orEmpty().joinToString { it.name }, maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                         }
                         IconGlyph(IconKind.Play, palette.accent, Modifier.size(15.dp))
                     }
                 }
             } else if (detailIsLoading) {
-                BasicText("Loading tracks…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                JuicedText("Loading tracks…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
             } else {
                 LibraryEmptyState("No tracks available", errorMessage ?: "This catalogue entry did not return any playable tracks.", colors) {
                     detailTitle?.let { onQueryChanged(it); category = "Songs"; detailTitle = null }
                 }
             }
         } else {
-            BasicText("Search", style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp))
+            JuicedText("Search", style = TextStyle(color = colors.text, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.6).sp))
             Spacer(Modifier.height(20.dp))
             GlassSurface(
                 colors = colors,
@@ -2303,7 +2307,7 @@ private fun SearchPage(
                         cursorBrush = SolidColor(palette.accent),
                         textStyle = TextStyle(color = colors.text, fontSize = 15.sp),
                         decorationBox = { inner ->
-                            if (query.isEmpty()) BasicText("Songs, artists, albums or playlists…", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
+                            if (query.isEmpty()) JuicedText("Songs, artists, albums or playlists…", style = TextStyle(color = colors.secondaryText, fontSize = 14.sp))
                             inner()
                         }
                     )
@@ -2331,21 +2335,21 @@ private fun SearchPage(
                         tint = if (category == item) palette.accent.copy(alpha = .14f) else Color.Transparent,
                         contentPadding = 11.dp
                     ) {
-                        BasicText(
+                        JuicedText(
                             item,
-                            style = TextStyle(color = if (category == item) colors.text else colors.secondaryText, fontSize = 12.sp, fontWeight = if (category == item) FontWeight.Bold else FontWeight.Medium)
+                            style = TextStyle(color = if (category == item) colors.text else colors.secondaryText, fontSize = 12.sp, fontWeight = if (category == item) FontWeight.Bold else FontWeight.Bold)
                         )
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
             when {
-                isLoading -> BasicText("Searching YouTube Music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-                errorMessage != null && songs.isEmpty() && artists.isEmpty() && albums.isEmpty() && playlists.isEmpty() -> BasicText(errorMessage ?: "Search failed", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-                query.trim().length < 2 -> BasicText("Search the catalogue by track, artist, album or playlist.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                isLoading -> JuicedText("Searching YouTube Music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                errorMessage != null && songs.isEmpty() && artists.isEmpty() && albums.isEmpty() && playlists.isEmpty() -> JuicedText(errorMessage ?: "Search failed", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                query.trim().length < 2 -> JuicedText("Search the catalogue by track, artist, album or playlist.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 else -> when (category) {
                     "Songs" -> {
-                        if (songs.isEmpty()) BasicText("No songs found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        if (songs.isEmpty()) JuicedText("No songs found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                         songs.take(30).forEach { song ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
@@ -2361,13 +2365,13 @@ private fun SearchPage(
                                 )
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    BasicText(
+                                    JuicedText(
                                         song.title ?: "Unknown track",
                                         maxLines = 1,
                                         style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                     )
                                     Spacer(Modifier.height(3.dp))
-                                    BasicText(
+                                    JuicedText(
                                         song.artists.orEmpty().joinToString { it.name },
                                         maxLines = 1,
                                         style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
@@ -2395,7 +2399,7 @@ private fun SearchPage(
 
                     }
                     "Artists" -> {
-                        if (artists.isEmpty()) BasicText("No artists found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        if (artists.isEmpty()) JuicedText("No artists found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                         artists.take(30).forEach { artist ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable { openArtist(artist) }
@@ -2405,15 +2409,15 @@ private fun SearchPage(
                                 AsyncImage(model = artist.thumbnails.lastOrNull()?.url, contentDescription = artist.artist, modifier = Modifier.size(52.dp).clip(CircleShape))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    BasicText(artist.artist, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                                    BasicText("Artist", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                    JuicedText(artist.artist, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                                    JuicedText("Artist", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
                                 IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
                     "Albums" -> {
-                        if (albums.isEmpty()) BasicText("No albums found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        if (albums.isEmpty()) JuicedText("No albums found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                         albums.take(30).forEach { album ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable { openAlbum(album) }
@@ -2423,15 +2427,15 @@ private fun SearchPage(
                                 AsyncImage(model = album.thumbnails.lastOrNull()?.url, contentDescription = album.title, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(11.dp)))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    BasicText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                                    BasicText(listOf(album.artists.joinToString { it.name }, album.year).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                    JuicedText(album.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                                    JuicedText(listOf(album.artists.joinToString { it.name }, album.year).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
                                 IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
                         }
                     }
                     else -> {
-                        if (playlists.isEmpty()) BasicText("No playlists found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                        if (playlists.isEmpty()) JuicedText("No playlists found.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                         playlists.take(30).forEach { playlist ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable { openPlaylist(playlist) }
@@ -2441,8 +2445,8 @@ private fun SearchPage(
                                 AsyncImage(model = playlist.thumbnails.lastOrNull()?.url, contentDescription = playlist.title, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(11.dp)))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    BasicText(playlist.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
-                                    BasicText(listOf(playlist.author, playlist.itemCount).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                                    JuicedText(playlist.title, maxLines = 1, style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                                    JuicedText(listOf(playlist.author, playlist.itemCount).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                                 }
                                 IconGlyph(IconKind.ChevronRight, colors.secondaryText, Modifier.size(17.dp))
                             }
@@ -2460,15 +2464,15 @@ private fun SearchPage(
                     contentPadding = 18.dp
                 ) {
                     Column(Modifier.fillMaxWidth()) {
-                        BasicText(
+                        JuicedText(
                             "Add to playlist",
                             style = TextStyle(color = colors.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                         )
                         Spacer(Modifier.height(5.dp))
-                        BasicText(songForPlaylist?.title ?: "", maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
+                        JuicedText(songForPlaylist?.title ?: "", maxLines = 1, style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
                         Spacer(Modifier.height(13.dp))
                         if (localPlaylists.isEmpty()) {
-                            BasicText("Create a playlist in Library first.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                            JuicedText("Create a playlist in Library first.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                         } else {
                             localPlaylists.forEach { playlist ->
                                 Row(
@@ -2495,22 +2499,22 @@ private fun SearchPage(
                                         modifier = Modifier.size(42.dp).clip(RoundedCornerShape(10.dp))
                                     )
                                     Spacer(Modifier.width(11.dp))
-                                    BasicText(
+                                    JuicedText(
                                         playlist.title,
                                         modifier = Modifier.weight(1f),
                                         maxLines = 1,
-                                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     )
                                     IconGlyph(IconKind.Plus, palette.accent, Modifier.size(18.dp))
                                 }
                             }
                         }
                         Spacer(Modifier.height(10.dp))
-                        BasicText(
+                        JuicedText(
                             "Cancel",
                             modifier = Modifier.align(Alignment.End).sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(RoundedCornerShape(10.dp))
                                 .clickable { songForPlaylist = null }.padding(9.dp),
-                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         )
                     }
                 }
@@ -2731,12 +2735,12 @@ private fun AppearanceSheet(
                             .clip(CircleShape).background(colors.secondaryText.copy(alpha = .34f))
                     )
                     Spacer(Modifier.height(19.dp))
-                    BasicText(
+                    JuicedText(
                         "Appearance",
                         style = TextStyle(color = colors.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.55).sp)
                     )
                     Spacer(Modifier.height(5.dp))
-                    BasicText(
+                    JuicedText(
                         "A quiet, monochrome interface.",
                         style = TextStyle(color = colors.secondaryText, fontSize = 12.sp)
                     )
@@ -2755,14 +2759,14 @@ private fun AppearanceSheet(
                             ) {
                                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        BasicText(
+                                        JuicedText(
                                             mode.label,
                                             modifier = Modifier.weight(1f),
-                                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                            style = TextStyle(color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                         )
                                         if (selected) IconGlyph(IconKind.Check, colors.text, Modifier.size(17.dp))
                                     }
-                                    BasicText(
+                                    JuicedText(
                                         if (mode == ThemeMode.Light) "Soft, bright surfaces" else "Deep, muted surfaces",
                                         style = TextStyle(color = colors.secondaryText, fontSize = 10.sp)
                                     )
@@ -2771,9 +2775,9 @@ private fun AppearanceSheet(
                         }
                     }
                     Spacer(Modifier.height(15.dp))
-                    BasicText(
+                    JuicedText(
                         "MONOCHROME  ·  NO ARTWORK-BASED ACCENTS",
-                        style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.05.sp)
+                        style = TextStyle(color = colors.secondaryText, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.05.sp)
                     )
                 }
             }
@@ -2883,13 +2887,13 @@ private fun MiniPlayer(
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    BasicText(
+                    JuicedText(
                         title,
                         maxLines = 1,
-                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     )
                     Spacer(Modifier.height(3.dp))
-                    BasicText(
+                    JuicedText(
                         artist,
                         maxLines = 1,
                         style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
@@ -2903,7 +2907,7 @@ private fun MiniPlayer(
                             contentDescription = if (isPlaying) "Pause" else "Play"
                         }
                     ) {
-                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
+                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(20.dp))
                     }
                     LiquidButton(
                         onClick = onNext,
@@ -2916,7 +2920,7 @@ private fun MiniPlayer(
                     Box(Modifier.size(36.dp).clip(CircleShape)
                         .clickable(onClick = onPlayPause, role = Role.Button)
                         .semantics { contentDescription = if (isPlaying) "Pause" else "Play" }, contentAlignment = Alignment.Center) {
-                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(19.dp))
+                        IconGlyph(if (isPlaying) IconKind.Pause else IconKind.Play, colors.text, Modifier.size(20.dp))
                     }
                     Box(Modifier.size(36.dp).clip(CircleShape)
                         .clickable(onClick = onNext, role = Role.Button)
@@ -3103,9 +3107,9 @@ private fun NowPlayingOverlay(
                     IconGlyph(IconKind.ChevronDown, colors.text, Modifier.size(20.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                BasicText(
+                JuicedText(
                     "Now Playing",
-                    style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 )
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3127,13 +3131,13 @@ private fun NowPlayingOverlay(
             Spacer(Modifier.height(25.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(
+                    JuicedText(
                         title,
                         maxLines = 2,
                         style = TextStyle(color = colors.text, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.6).sp)
                     )
                     Spacer(Modifier.height(4.dp))
-                    BasicText(
+                    JuicedText(
                         artist,
                         maxLines = 1,
                         style = TextStyle(color = colors.secondaryText, fontSize = 14.sp)
@@ -3218,30 +3222,30 @@ private fun NowPlayingOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BasicText(
+                JuicedText(
                     formatPlaybackTime(displayPosition),
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
                 )
-                BasicText(
+                JuicedText(
                     if (duration > 0L) "-${formatPlaybackTime((duration - displayPosition).coerceAtLeast(0L))}" else "--:--",
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
                 )
             }
             if (radioError != null) {
-                BasicText(
+                JuicedText(
                     radioError!!,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, textAlign = TextAlign.Center)
                 )
             } else if (radioLoading) {
-                BasicText(
+                JuicedText(
                     "Building a YouTube Music radio…",
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, textAlign = TextAlign.Center)
                 )
             }
             if (audioQualityLabel != null) {
-                BasicText(
+                JuicedText(
                     audioQualityLabel!!,
                     modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
                     style = TextStyle(color = colors.secondaryText.copy(alpha = .72f), fontSize = 10.sp, textAlign = TextAlign.Center)
@@ -3297,9 +3301,9 @@ private fun NowPlayingOverlay(
                 Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BasicText("Volume", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                JuicedText("Volume", style = TextStyle(color = colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                 Spacer(Modifier.weight(1f))
-                BasicText(
+                JuicedText(
                     "${(displayVolume.coerceIn(0f, 1f) * 100f).roundToInt()}%",
                     style = TextStyle(color = colors.secondaryText, fontSize = 11.sp, fontFeatureSettings = "tnum")
                 )
@@ -3375,9 +3379,9 @@ private fun NowPlayingOverlay(
                     Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    BasicText("Up Next", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    JuicedText("Up Next", style = TextStyle(color = colors.text, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.weight(1f))
-                    BasicText("${queueTracks.size} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
+                    JuicedText("${queueTracks.size} songs", style = TextStyle(color = colors.secondaryText, fontSize = 11.sp))
                 }
                 val queueRowHeightPx = with(LocalDensity.current) { 56.dp.toPx() }
                 queueTracks.forEachIndexed { index, item ->
@@ -3415,12 +3419,12 @@ private fun NowPlayingOverlay(
                         )
                         Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f)) {
-                            BasicText(
+                            JuicedText(
                                 item.title,
                                 maxLines = 1,
-                                style = TextStyle(color = if (index == currentIndex) palette.accent else colors.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                style = TextStyle(color = if (index == currentIndex) palette.accent else colors.text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             )
-                            BasicText(
+                            JuicedText(
                                 item.artists.orEmpty().joinToString { it.name },
                                 maxLines = 1,
                                 style = TextStyle(color = colors.secondaryText, fontSize = 11.sp)
@@ -3436,11 +3440,11 @@ private fun NowPlayingOverlay(
                     }
                 }
                 if (queueTracks.isNotEmpty()) {
-                    BasicText(
+                    JuicedText(
                         "Clear queue",
                         modifier = Modifier.align(Alignment.End).clickable { player.clearMediaItems() }
                             .sizeIn(minHeight = 48.dp).padding(12.dp),
-                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        style = TextStyle(color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     )
                 }
             }
@@ -3456,261 +3460,45 @@ private enum class IconKind {
     Repeat, RepeatOne, ChevronDown, ChevronLeft, ChevronRight, Plus, Check, Close
 }
 
+private fun IconKind.sfSymbolName(): String = when (this) {
+    IconKind.Home -> "house.fill"
+    IconKind.Browse -> "square.grid.2x2.fill"
+    IconKind.Search -> "magnifyingglass"
+    IconKind.Library -> "books.vertical.fill"
+    IconKind.Tune -> "slider.horizontal.3"
+    IconKind.Radio -> "dot.radiowaves.left.and.right"
+    IconKind.Heart -> "heart"
+    IconKind.HeartFilled -> "heart.fill"
+    IconKind.Queue -> "list.bullet"
+    IconKind.Shuffle -> "shuffle"
+    IconKind.Previous -> "backward.end.fill"
+    IconKind.Next -> "forward.end.fill"
+    IconKind.Play -> "play.fill"
+    IconKind.Pause -> "pause.fill"
+    IconKind.Repeat -> "repeat"
+    IconKind.RepeatOne -> "repeat.1"
+    IconKind.ChevronDown -> "chevron.down"
+    IconKind.ChevronLeft -> "chevron.left"
+    IconKind.ChevronRight -> "chevron.right"
+    IconKind.Plus -> "plus"
+    IconKind.Check -> "checkmark"
+    IconKind.Close -> "xmark"
+}
+
 @Composable
 private fun IconGlyph(
     kind: IconKind,
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier) {
-        val s = size.minDimension
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val weight = s * .12f
-        val stroke = Stroke(
-            width = weight,
-            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            join = androidx.compose.ui.graphics.StrokeJoin.Round
-        )
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float, width: Float = weight) {
-            drawLine(
-                color = color,
-                start = Offset(x1, y1),
-                end = Offset(x2, y2),
-                strokeWidth = width,
-                cap = androidx.compose.ui.graphics.StrokeCap.Round
-            )
-        }
-        fun triangle(left: Float, top: Float, right: Float, bottom: Float, direction: Int = 1) {
-            val path = Path().apply {
-                if (direction > 0) {
-                    moveTo(left, top)
-                    lineTo(right, cy)
-                    lineTo(left, bottom)
-                } else {
-                    moveTo(right, top)
-                    lineTo(left, cy)
-                    lineTo(right, bottom)
-                }
-                close()
-            }
-            drawPath(path, color)
-        }
-        when (kind) {
-            IconKind.Home -> {
-                val path = Path().apply {
-                    moveTo(cx, cy - s * .43f)
-                    lineTo(cx + s * .42f, cy - s * .06f)
-                    lineTo(cx + s * .33f, cy + s * .03f)
-                    lineTo(cx + s * .29f, cy - s * .01f)
-                    lineTo(cx + s * .29f, cy + s * .34f)
-                    quadraticTo(cx + s * .29f, cy + s * .41f, cx + s * .22f, cy + s * .41f)
-                    lineTo(cx + s * .07f, cy + s * .41f)
-                    lineTo(cx + s * .07f, cy + s * .13f)
-                    quadraticTo(cx, cy + s * .07f, cx - s * .07f, cy + s * .13f)
-                    lineTo(cx - s * .07f, cy + s * .41f)
-                    lineTo(cx - s * .22f, cy + s * .41f)
-                    quadraticTo(cx - s * .29f, cy + s * .41f, cx - s * .29f, cy + s * .34f)
-                    lineTo(cx - s * .29f, cy - s * .01f)
-                    lineTo(cx - s * .33f, cy + s * .03f)
-                    lineTo(cx - s * .42f, cy - s * .06f)
-                    close()
-                }
-                drawPath(path, color)
-            }
-            IconKind.Browse -> {
-                val tile = s * .27f
-                val gap = s * .13f
-                for (row in 0..1) {
-                    for (column in 0..1) {
-                        drawRoundRect(
-                            color,
-                            Offset(
-                                cx - tile - gap / 2f + column * (tile + gap),
-                                cy - tile - gap / 2f + row * (tile + gap)
-                            ),
-                            androidx.compose.ui.geometry.Size(tile, tile),
-                            androidx.compose.ui.geometry.CornerRadius(s * .075f)
-                        )
-                    }
-                }
-            }
-            IconKind.Search -> {
-                drawCircle(
-                    color,
-                    radius = s * .27f,
-                    center = Offset(cx - s * .07f, cy - s * .08f),
-                    style = stroke
-                )
-                line(cx + s * .13f, cy + s * .13f, cx + s * .39f, cy + s * .39f, weight * 1.18f)
-            }
-            IconKind.Library -> {
-                drawRoundRect(
-                    color,
-                    Offset(cx - s * .34f, cy - s * .36f),
-                    androidx.compose.ui.geometry.Size(s * .19f, s * .72f),
-                    androidx.compose.ui.geometry.CornerRadius(s * .055f)
-                )
-                drawRoundRect(
-                    color,
-                    Offset(cx - s * .075f, cy - s * .31f),
-                    androidx.compose.ui.geometry.Size(s * .19f, s * .67f),
-                    androidx.compose.ui.geometry.CornerRadius(s * .055f)
-                )
-                drawRoundRect(
-                    color,
-                    Offset(cx + s * .19f, cy - s * .25f),
-                    androidx.compose.ui.geometry.Size(s * .16f, s * .61f),
-                    androidx.compose.ui.geometry.CornerRadius(s * .055f)
-                )
-            }
-            IconKind.Tune -> {
-                line(cx - s * .38f, cy - s * .25f, cx + s * .38f, cy - s * .25f)
-                line(cx - s * .38f, cy, cx + s * .38f, cy)
-                line(cx - s * .38f, cy + s * .25f, cx + s * .38f, cy + s * .25f)
-                drawCircle(color, s * .115f, Offset(cx - s * .12f, cy - s * .25f))
-                drawCircle(color, s * .115f, Offset(cx + s * .19f, cy))
-                drawCircle(color, s * .115f, Offset(cx - s * .22f, cy + s * .25f))
-            }
-            IconKind.Radio -> {
-                drawCircle(color, s * .095f, Offset(cx, cy))
-                drawCircle(color, s * .25f, Offset(cx, cy), style = stroke)
-                drawCircle(color, s * .42f, Offset(cx, cy), style = stroke)
-            }
-            IconKind.Heart, IconKind.HeartFilled -> {
-                val path = Path().apply {
-                    moveTo(cx, cy + s * .36f)
-                    cubicTo(cx - s * .12f, cy + s * .25f, cx - s * .42f, cy + s * .03f, cx - s * .42f, cy - s * .17f)
-                    cubicTo(cx - s * .42f, cy - s * .43f, cx - s * .08f, cy - s * .47f, cx, cy - s * .24f)
-                    cubicTo(cx + s * .08f, cy - s * .47f, cx + s * .42f, cy - s * .43f, cx + s * .42f, cy - s * .17f)
-                    cubicTo(cx + s * .42f, cy + s * .03f, cx + s * .12f, cy + s * .25f, cx, cy + s * .36f)
-                    close()
-                }
-                if (kind == IconKind.HeartFilled) drawPath(path, color) else drawPath(path, color, style = stroke)
-            }
-            IconKind.Queue -> {
-                val dot = s * .085f
-                for (index in 0..2) {
-                    val y = cy - s * .25f + index * s * .25f
-                    drawCircle(color, dot, Offset(cx - s * .34f, y))
-                    drawRoundRect(
-                        color,
-                        Offset(cx - s * .13f, y - weight / 2f),
-                        androidx.compose.ui.geometry.Size(s * .48f, weight),
-                        androidx.compose.ui.geometry.CornerRadius(weight / 2f)
-                    )
-                }
-            }
-            IconKind.Shuffle -> {
-                val path = Path().apply {
-                    moveTo(cx - s * .38f, cy - s * .24f)
-                    cubicTo(cx - s * .05f, cy - s * .24f, cx + s * .03f, cy + s * .24f, cx + s * .31f, cy + s * .24f)
-                    moveTo(cx + s * .15f, cy + s * .08f)
-                    lineTo(cx + s * .34f, cy + s * .24f)
-                    lineTo(cx + s * .15f, cy + s * .40f)
-                    moveTo(cx - s * .38f, cy + s * .24f)
-                    cubicTo(cx - s * .05f, cy + s * .24f, cx + s * .03f, cy - s * .24f, cx + s * .31f, cy - s * .24f)
-                    moveTo(cx + s * .15f, cy - s * .40f)
-                    lineTo(cx + s * .34f, cy - s * .24f)
-                    lineTo(cx + s * .15f, cy - s * .08f)
-                }
-                drawPath(path, color, style = stroke)
-            }
-            IconKind.Previous -> {
-                drawRoundRect(
-                    color,
-                    Offset(cx - s * .40f, cy - s * .32f),
-                    androidx.compose.ui.geometry.Size(s * .09f, s * .64f),
-                    androidx.compose.ui.geometry.CornerRadius(s * .045f)
-                )
-                triangle(cx - s * .25f, cy - s * .31f, cx + s * .32f, cy + s * .31f, -1)
-            }
-            IconKind.Next -> {
-                triangle(cx - s * .32f, cy - s * .31f, cx + s * .25f, cy + s * .31f, 1)
-                drawRoundRect(
-                    color,
-                    Offset(cx + s * .31f, cy - s * .32f),
-                    androidx.compose.ui.geometry.Size(s * .09f, s * .64f),
-                    androidx.compose.ui.geometry.CornerRadius(s * .045f)
-                )
-            }
-            IconKind.Play -> triangle(cx - s * .25f, cy - s * .36f, cx + s * .37f, cy + s * .36f, 1)
-            IconKind.Pause -> {
-                drawRoundRect(
-                    color,
-                    Offset(cx - s * .27f, cy - s * .36f),
-                    androidx.compose.ui.geometry.Size(s * .17f, s * .72f),
-                    androidx.compose.ui.geometry.CornerRadius(s * .06f)
-                )
-                drawRoundRect(
-                    color,
-                    Offset(cx + s * .10f, cy - s * .36f),
-                    androidx.compose.ui.geometry.Size(s * .17f, s * .72f),
-                    androidx.compose.ui.geometry.CornerRadius(s * .06f)
-                )
-            }
-            IconKind.Repeat, IconKind.RepeatOne -> {
-                val path = Path().apply {
-                    moveTo(cx - s * .31f, cy - s * .07f)
-                    cubicTo(cx - s * .31f, cy - s * .25f, cx - s * .18f, cy - s * .35f, cx, cy - s * .35f)
-                    lineTo(cx + s * .28f, cy - s * .35f)
-                    lineTo(cx + s * .13f, cy - s * .50f)
-                    moveTo(cx + s * .28f, cy - s * .35f)
-                    lineTo(cx + s * .13f, cy - s * .20f)
-                    moveTo(cx + s * .31f, cy + s * .07f)
-                    cubicTo(cx + s * .31f, cy + s * .25f, cx + s * .18f, cy + s * .35f, cx, cy + s * .35f)
-                    lineTo(cx - s * .28f, cy + s * .35f)
-                    lineTo(cx - s * .13f, cy + s * .20f)
-                    moveTo(cx - s * .28f, cy + s * .35f)
-                    lineTo(cx - s * .13f, cy + s * .50f)
-                }
-                drawPath(path, color, style = stroke)
-                if (kind == IconKind.RepeatOne) {
-                    line(cx, cy - s * .15f, cx, cy + s * .14f, weight * .82f)
-                }
-            }
-            IconKind.ChevronDown -> {
-                val path = Path().apply {
-                    moveTo(cx - s * .25f, cy - s * .10f)
-                    lineTo(cx, cy + s * .16f)
-                    lineTo(cx + s * .25f, cy - s * .10f)
-                }
-                drawPath(path, color, style = stroke)
-            }
-            IconKind.ChevronLeft -> {
-                val path = Path().apply {
-                    moveTo(cx + s * .10f, cy - s * .25f)
-                    lineTo(cx - s * .16f, cy)
-                    lineTo(cx + s * .10f, cy + s * .25f)
-                }
-                drawPath(path, color, style = stroke)
-            }
-            IconKind.ChevronRight -> {
-                val path = Path().apply {
-                    moveTo(cx - s * .10f, cy - s * .25f)
-                    lineTo(cx + s * .16f, cy)
-                    lineTo(cx - s * .10f, cy + s * .25f)
-                }
-                drawPath(path, color, style = stroke)
-            }
-            IconKind.Plus -> {
-                line(cx - s * .30f, cy, cx + s * .30f, cy, weight * 1.2f)
-                line(cx, cy - s * .30f, cx, cy + s * .30f, weight * 1.2f)
-            }
-            IconKind.Check -> {
-                val path = Path().apply {
-                    moveTo(cx - s * .34f, cy + s * .02f)
-                    lineTo(cx - s * .10f, cy + s * .27f)
-                    lineTo(cx + s * .36f, cy - s * .28f)
-                }
-                drawPath(path, color, style = stroke)
-            }
-            IconKind.Close -> {
-                line(cx - s * .27f, cy - s * .27f, cx + s * .27f, cy + s * .27f, weight * 1.2f)
-                line(cx + s * .27f, cy - s * .27f, cx - s * .27f, cy + s * .27f, weight * 1.2f)
-            }
-        }
-    }
+    val symbol = remember(kind) { SfSymbol[kind.sfSymbolName()] }
+    SfSymbolIcon(
+        symbol = symbol,
+        modifier = modifier,
+        size = 24.dp,
+        weight = SfWeight.Bold,
+        mode = SfRenderingMode.Monochrome,
+        tint = color,
+        contentDescription = null
+    )
 }
-
-

@@ -17,7 +17,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -135,7 +134,7 @@ private fun SplashScreen() {
             ) + fadeIn(tween(280))
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BasicText(
+                JuicedText(
                     "juiced",
                     style = TextStyle(
                         color = Color(0xFFF3F8F5),

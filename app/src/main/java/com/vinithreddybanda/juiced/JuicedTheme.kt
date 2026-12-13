@@ -1,7 +1,13 @@
 package com.vinithreddybanda.juiced
 
 import android.app.Activity
+import android.graphics.Typeface
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.text.BasicText as FoundationBasicText
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -73,4 +79,26 @@ fun JuicedTheme(
         }
     }
     CompositionLocalProvider(LocalJuicedColors provides colors, content = content)
+}
+
+
+internal val JuicedAptosBoldFamily: FontFamily =
+    FontFamily(Typeface.create("Aptos", Typeface.BOLD))
+
+@Composable
+internal fun JuicedText(
+    text: String,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    style: TextStyle = TextStyle.Default
+) {
+    FoundationBasicText(
+        text = text,
+        modifier = modifier,
+        maxLines = maxLines,
+        style = style.copy(
+            fontFamily = JuicedAptosBoldFamily,
+            fontWeight = FontWeight.Bold
+        )
+    )
 }
