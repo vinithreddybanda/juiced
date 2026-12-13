@@ -182,7 +182,7 @@ fun MainScreen(
                             activePalette,
                             { term -> searchSeed = term; onTabSelected(2) },
                             { showNowPlaying = true },
-                            { id, title -> pendingMediaDetail = PendingMediaDetail(id, title, "", null, false); onTabSelected(2) }
+                            { id, title, isAlbum -> pendingMediaDetail = PendingMediaDetail(id, title, "", null, isAlbum); onTabSelected(2) }
                         )
                         1 -> BrowsePage(activePalette) { term ->
                             searchSeed = term
@@ -319,7 +319,7 @@ private fun HomePage(
     palette: AccentPalette,
     onSearchClick: (String) -> Unit,
     onOpenPlayer: () -> Unit,
-    onOpenChartPlaylist: (String, String) -> Unit
+    onOpenChartPlaylist: (String, String, Boolean) -> Unit
 ) {
     val colors = LocalJuicedColors.current
     val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
@@ -328,6 +328,8 @@ private fun HomePage(
     val scope = rememberCoroutineScope()
     val mostPlayed by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
     var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
+    var homeContinuation by remember { mutableStateOf<String?>(null) }
+    var isLoadingMore by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var selectedShelfTitle by remember { mutableStateOf<String?>(null) }
@@ -344,6 +346,7 @@ private fun HomePage(
             when (response) {
                 is Resource.Success -> {
                     shelves = response.data?.second.orEmpty()
+                    homeContinuation = response.data?.first
                     isLoading = false
                     loadError = null
                 }
@@ -384,9 +387,7 @@ private fun HomePage(
                     BasicText("Your music, picked up where you left off.", style = TextStyle(color = colors.secondaryText, fontSize = 12.sp))
                 }
             }
-            if (selectedShelfTitle == null) {
-                GlassIconButton(IconKind.Search, "Search music", colors) { onSearchClick("") }
-            } else {
+            if (selectedShelfTitle != null) {
                 GlassIconButton(IconKind.ChevronLeft, "Back to Listen Now", colors) {
                     selectedShelfTitle = null
                     selectedShelfItems = emptyList()
@@ -406,7 +407,13 @@ private fun HomePage(
                 else -> selectedShelfItems.forEach { item ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .clickable { playHomeItem(item, selectedShelfTitle.orEmpty()) }
+                            .clickable {
+                                when {
+                                    !item.playlistId.isNullOrBlank() -> onOpenChartPlaylist(item.playlistId, item.title, false)
+                                    item.browseId?.startsWith("MPREb_") == true -> onOpenChartPlaylist(item.browseId, item.title, true)
+                                    else -> playHomeItem(item, selectedShelfTitle.orEmpty())
+                                }
+                            }
                             .padding(vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -430,7 +437,7 @@ private fun HomePage(
                 }
             }
         } else {
-            ChartsSection(onSearchClick, onOpenChartPlaylist)
+            ChartsSection(onSearchClick) { id, title -> onOpenChartPlaylist(id, title, false) }
             Spacer(Modifier.height(20.dp))
             if (mostPlayed.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -483,7 +490,7 @@ private fun HomePage(
 
             when {
                 shelves.isNotEmpty() -> {
-                    shelves.take(8).forEach { shelf ->
+                    shelves.forEach { shelf ->
                         val items = shelf.contents.filterNotNull()
                         if (items.isNotEmpty()) {
                             Row(
@@ -499,25 +506,35 @@ private fun HomePage(
                                     BasicText(
                                         "See all",
                                         modifier = Modifier.clickable {
-                                            selectedShelfTitle = shelf.title
-                                            selectedShelfLoading = true
-                                            selectedShelfItems = emptyList()
-                                            scope.launch {
-                                                try {
-                                                    val response = homeRepository.getBrowsePage(endpoint.browseId, endpoint.params, "Song").first()
-                                                    if (response is Resource.Success) {
-                                                        selectedShelfItems = response.data?.contents.orEmpty()
-                                                        selectedShelfTitle = response.data?.title?.takeIf { it.isNotBlank() } ?: shelf.title
-                                                        loadError = null
-                                                    } else {
-                                                        loadError = response.message
+                                            if (endpoint.pageType == HomeItem.MoreEndpoint.PAGE_TYPE_ALBUM ||
+                                                endpoint.pageType == HomeItem.MoreEndpoint.PAGE_TYPE_PLAYLIST
+                                            ) {
+                                                onOpenChartPlaylist(
+                                                    endpoint.browseId,
+                                                    shelf.title,
+                                                    endpoint.pageType == HomeItem.MoreEndpoint.PAGE_TYPE_ALBUM
+                                                )
+                                            } else {
+                                                selectedShelfTitle = shelf.title
+                                                selectedShelfLoading = true
+                                                selectedShelfItems = emptyList()
+                                                scope.launch {
+                                                    try {
+                                                        val response = homeRepository.getBrowsePage(endpoint.browseId, endpoint.params, "Song").first()
+                                                        if (response is Resource.Success) {
+                                                            selectedShelfItems = response.data?.contents.orEmpty()
+                                                            selectedShelfTitle = response.data?.title?.takeIf { it.isNotBlank() } ?: shelf.title
+                                                            loadError = null
+                                                        } else {
+                                                            loadError = response.message
+                                                        }
+                                                    } catch (exception: kotlinx.coroutines.CancellationException) {
+                                                        throw exception
+                                                    } catch (exception: Exception) {
+                                                        loadError = exception.message ?: "Could not open this collection."
+                                                    } finally {
+                                                        selectedShelfLoading = false
                                                     }
-                                                } catch (exception: kotlinx.coroutines.CancellationException) {
-                                                    throw exception
-                                                } catch (exception: Exception) {
-                                                    loadError = exception.message ?: "Could not open this collection."
-                                                } finally {
-                                                    selectedShelfLoading = false
                                                 }
                                             }
                                         }.sizeIn(minWidth = 48.dp, minHeight = 44.dp).padding(horizontal = 7.dp, vertical = 5.dp),
@@ -529,10 +546,16 @@ private fun HomePage(
                                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                items.take(10).forEach { item ->
+                                items.forEach { item ->
                                     Column(
                                         Modifier.width(132.dp).clip(RoundedCornerShape(14.dp))
-                                            .clickable { playHomeItem(item, shelf.title) }
+                                            .clickable {
+                                                when {
+                                                    !item.playlistId.isNullOrBlank() -> onOpenChartPlaylist(item.playlistId, item.title, false)
+                                                    item.browseId?.startsWith("MPREb_") == true -> onOpenChartPlaylist(item.browseId, item.title, true)
+                                                    else -> playHomeItem(item, shelf.title)
+                                                }
+                                            }
                                     ) {
                                         AsyncImage(
                                             model = item.thumbnails.lastOrNull()?.url,
@@ -553,6 +576,33 @@ private fun HomePage(
                             }
                             Spacer(Modifier.height(23.dp))
                         }
+                    }
+                    if (homeContinuation != null) {
+                        BasicText(
+                            if (isLoadingMore) "Loading more…" else "Load more",
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !isLoadingMore) {
+                                val token = homeContinuation ?: return@clickable
+                                isLoadingMore = true
+                                scope.launch {
+                                    try {
+                                        when (val response = homeRepository.getHomeDataContinue(token, "View all", "Song").first()) {
+                                            is Resource.Success -> {
+                                                shelves = shelves + response.data.second
+                                                homeContinuation = response.data.first
+                                            }
+                                            is Resource.Error -> loadError = response.message
+                                        }
+                                    } catch (exception: kotlinx.coroutines.CancellationException) {
+                                        throw exception
+                                    } catch (exception: Exception) {
+                                        loadError = exception.message ?: "Could not load more music."
+                                    } finally {
+                                        isLoadingMore = false
+                                    }
+                                }
+                            }.padding(vertical = 16.dp),
+                            style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        )
                     }
                 }
                 isLoading -> BasicText("Finding your music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
