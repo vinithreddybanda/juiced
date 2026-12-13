@@ -38,7 +38,7 @@ fun Modifier.juicedGlass(
     lensAmount: Float = 0.78f,
     chromaticAberration: Boolean = true,
 ): Modifier {
-    val base = if (dark) Color.White.copy(alpha = 0.075f) else Color.White.copy(alpha = 0.12f)
+    val base = if (dark) Color.White.copy(alpha = 0.095f) else Color.White.copy(alpha = 0.15f)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         return clip(shape)
             .background(base)
@@ -64,9 +64,9 @@ fun Modifier.juicedGlass(
         // Real Backdrop rim lighting. Never replace this with a zero-width stroke.
         highlight = {
             Highlight.Default.copy(
-                width = 0.7.dp,
-                blurRadius = 1.8.dp,
-                alpha = 0.58f,
+                width = 0.9.dp,
+                blurRadius = 2.4.dp,
+                alpha = 0.72f,
             )
         },
         shadow = {
