@@ -2336,6 +2336,7 @@ private fun GlassDock(
     }
 }
 
+@Composable
 private fun MiniPlayer(
     title: String,
     artist: String,
