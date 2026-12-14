@@ -526,6 +526,7 @@ internal fun ChartsSection(
     onSearchClick: (String) -> Unit,
     onOpenPlaylist: (String, String, Boolean) -> Unit
 ) {
+    val viewModel: HomeViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
     val homeRepository = viewModel.homeRepository
     val player = viewModel.player
