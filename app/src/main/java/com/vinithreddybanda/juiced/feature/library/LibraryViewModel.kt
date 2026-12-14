@@ -14,10 +14,10 @@ import kotlinx.coroutines.launch
 
 class LibraryViewModel(
     val player: MediaPlayerHandler,
-    val songRepository: SongRepository,
-    val playlistRepository: LocalPlaylistRepository,
-    val albumRepository: AlbumRepository,
-    val artistRepository: ArtistRepository
+    private val songRepository: SongRepository,
+    private val playlistRepository: LocalPlaylistRepository,
+    private val albumRepository: AlbumRepository,
+    private val artistRepository: ArtistRepository
 ) : ViewModel() {
     val likedSongs = songRepository.getLikedSongs()
     val mostPlayedSongs = songRepository.getMostPlayedSongs()
@@ -28,6 +28,16 @@ class LibraryViewModel(
 
     private val _playlistTracks = MutableStateFlow<List<SongEntity>>(emptyList())
     val playlistTracks = _playlistTracks.asStateFlow()
+
+    fun createPlaylist(title: String, onCreated: () -> Unit) {
+        if (title.isBlank()) return
+        viewModelScope.launch {
+            playlistRepository.insertLocalPlaylist(
+                LocalPlaylistEntity(title = title.trim()),
+                successMessage = "Playlist created"
+            ).collect { onCreated() }
+        }
+    }
 
     fun loadPlaylistTracks(playlist: LocalPlaylistEntity?) {
         viewModelScope.launch {
