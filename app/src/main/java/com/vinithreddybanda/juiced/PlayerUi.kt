@@ -126,7 +126,7 @@ import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
-import org.koin.core.context.GlobalContext
+import org.koin.androidx.compose.koinViewModel
 
 
 internal fun FoldingDock(
@@ -137,6 +137,7 @@ internal fun FoldingDock(
     foldProgress: Float,
     player: (@Composable (Modifier) -> Unit)?
 ) {
+    val viewModel: PlayerViewModel = koinViewModel()
     val progress by animateFloatAsState(
         targetValue = foldProgress.coerceIn(0f, 1f),
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 220f),
@@ -647,9 +648,9 @@ internal fun NowPlayingOverlay(
     onDismiss: () -> Unit
 ) {
     val colors = LocalJuicedColors.current
-    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
-    val streamRepository = remember { GlobalContext.get().get<StreamRepository>() }
+    val player = viewModel.player
+    val songRepository = viewModel.songRepository
+    val streamRepository = viewModel.streamRepository
     val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
     val controls by player.controlState.collectAsStateWithLifecycle()
     val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
