@@ -1,5 +1,6 @@
 package com.vinithreddybanda.juiced
 
+import com.vinithreddybanda.juiced.feature.browse.BrowseViewModel
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
