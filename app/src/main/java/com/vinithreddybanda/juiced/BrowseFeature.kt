@@ -320,6 +320,3 @@ internal fun BrowsePage(
         }
     }
 }
-
-
-@Composable
