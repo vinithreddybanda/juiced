@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import com.maxrave.common.QUALITY
 import com.maxrave.domain.manager.DataStoreManager
 import org.koin.android.ext.android.inject
 import org.koin.androidx.compose.koinViewModel
