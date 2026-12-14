@@ -487,5 +487,3 @@ internal fun LibraryEmptyState(
         }
     }
 }
-
-@Composable
