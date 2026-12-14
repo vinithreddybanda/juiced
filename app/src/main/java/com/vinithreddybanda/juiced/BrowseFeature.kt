@@ -150,8 +150,6 @@ internal fun BrowsePage(
     val isLoadingMood = browseUiState.isLoadingMood
     var selectedTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedParams by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedMood by remember { mutableStateOf<MoodsMomentObject?>(null) }
-    var isLoadingMood by remember { mutableStateOf(false) }
     BackHandler(enabled = selectedTitle != null) {
         selectedTitle = null
         selectedParams = null
