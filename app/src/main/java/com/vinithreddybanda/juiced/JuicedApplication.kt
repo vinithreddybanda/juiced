@@ -1,5 +1,7 @@
 package com.vinithreddybanda.juiced
 
+import com.vinithreddybanda.juiced.di.juicedViewModelModule
+
 import android.app.Application
 import android.os.Build
 import com.maxrave.common.AppIdentity
