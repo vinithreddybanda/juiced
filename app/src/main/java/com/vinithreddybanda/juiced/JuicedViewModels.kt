@@ -1,7 +1,6 @@
 package com.vinithreddybanda.juiced
 
 import androidx.lifecycle.ViewModel
-import com.maxrave.domain.data.manager.DataStoreManager
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.domain.repository.AlbumRepository
 import com.maxrave.domain.repository.ArtistRepository
