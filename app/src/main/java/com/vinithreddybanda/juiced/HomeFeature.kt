@@ -173,11 +173,12 @@ internal fun HomePage(
     val homeRepository = viewModel.homeRepository
     val songRepository = viewModel.songRepository
     val scope = rememberCoroutineScope()
-    val mostPlayed by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
-    var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
-    var homeContinuation by remember { mutableStateOf<String?>(null) }
-    var isLoadingMore by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(true) }
+    val homeUiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val mostPlayed by viewModel.mostPlayedSongs.collectAsStateWithLifecycle(initialValue = emptyList())
+    val shelves = homeUiState.shelves
+    val homeContinuation = homeUiState.continuation
+    val isLoadingMore = homeUiState.isLoadingMore
+    val isLoading = homeUiState.isLoading
     var loadError by remember { mutableStateOf<String?>(null) }
     var selectedShelfTitle by remember { mutableStateOf<String?>(null) }
     var selectedShelfItems by remember { mutableStateOf<List<HomeContent>>(emptyList()) }
@@ -188,32 +189,8 @@ internal fun HomePage(
         selectedShelfLoading = false
     }
 
-    LaunchedEffect(homeRepository) {
-        homeRepository.getHomeData(viewString = "View all", songString = "Song").collect { response ->
-            when (response) {
-                is Resource.Success -> {
-                    shelves = response.data?.second.orEmpty()
-                    homeContinuation = response.data?.first
-                    isLoading = false
-                    loadError = null
-                }
-                is Resource.Error -> {
-                    isLoading = false
-                    loadError = response.message
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(homeRepository) {
-        homeRepository.getNewRelease("New releases", "Music videos").collect { response ->
-            if (response is Resource.Success) {
-                val incoming = response.data.orEmpty()
-                if (incoming.isNotEmpty()) {
-                    shelves = incoming + shelves.filterNot { existing -> incoming.any { it.title == existing.title } }
-                }
-            }
-        }
+    LaunchedEffect(viewModel) {
+        viewModel.loadHome()
     }
 
     fun playHomeItem(item: HomeContent, sectionTitle: String) {
@@ -443,27 +420,7 @@ internal fun HomePage(
                         JuicedText(
                             if (isLoadingMore) "Loading more…" else "Load more",
                             modifier = Modifier.fillMaxWidth().clickable(enabled = !isLoadingMore) {
-                                val token = homeContinuation ?: return@clickable
-                                isLoadingMore = true
-                                scope.launch {
-                                    try {
-                                        when (val response = homeRepository.getHomeDataContinue(token, "View all", "Song").first()) {
-                                            is Resource.Success -> {
-                                                response.data?.let { page ->
-                                                    shelves = shelves + page.second
-                                                    homeContinuation = page.first
-                                                }
-                                            }
-                                            is Resource.Error -> loadError = response.message
-                                        }
-                                    } catch (exception: kotlinx.coroutines.CancellationException) {
-                                        throw exception
-                                    } catch (exception: Exception) {
-                                        loadError = exception.message ?: "Could not load more music."
-                                    } finally {
-                                        isLoadingMore = false
-                                    }
-                                }
+                                viewModel.loadMore()
                             }.padding(vertical = 16.dp),
                             style = TextStyle(color = colors.secondaryText, fontSize = 13.sp, textAlign = TextAlign.Center)
                         )
@@ -472,7 +429,7 @@ internal fun HomePage(
                 isLoading -> JuicedText("Finding your music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 else -> LibraryEmptyState(
                     "Your listening space",
-                    loadError ?: "Your Home feed is unavailable right now. Search for a track and start listening.",
+                    homeUiState.errorMessage ?: "Your Home feed is unavailable right now. Search for a track and start listening.",
                     colors
                 ) { onSearchClick("") }
             }
