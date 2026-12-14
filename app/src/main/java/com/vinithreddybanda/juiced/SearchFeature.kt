@@ -188,6 +188,7 @@ internal fun SearchPage(
     }
 
     LaunchedEffect(query, category) {
+        errorMessage = null
         viewModel.search(query, category)
     }
 
