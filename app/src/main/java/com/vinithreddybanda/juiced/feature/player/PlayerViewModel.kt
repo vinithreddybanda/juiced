@@ -22,8 +22,8 @@ data class PlayerRadioUiState(
 
 class PlayerViewModel(
     val player: MediaPlayerHandler,
-    val songRepository: SongRepository,
-    val streamRepository: StreamRepository
+    private val songRepository: SongRepository,
+    private val streamRepository: StreamRepository
 ) : ViewModel() {
     private val _radioState = MutableStateFlow(PlayerRadioUiState())
     val radioState = _radioState.asStateFlow()
