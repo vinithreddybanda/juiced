@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -35,6 +36,7 @@ import kotlinx.coroutines.launch
 import com.maxrave.common.QUALITY
 import com.maxrave.domain.manager.DataStoreManager
 import org.koin.android.ext.android.inject
+import org.koin.androidx.compose.koinViewModel
 
 class MainActivity : ComponentActivity() {
     private val dataStoreManager: DataStoreManager by inject()
@@ -83,10 +85,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun JuicedApp() {
+    val viewModel: AppShellViewModel = koinViewModel()
+    val appState by viewModel.uiState.collectAsStateWithLifecycle()
     var showSplash by rememberSaveable { mutableStateOf(true) }
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var themeModeName by rememberSaveable { mutableStateOf(ThemeMode.Dark.name) }
-    val themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeName } ?: ThemeMode.Dark
+    val selectedTab = appState.selectedTab
+    val themeMode = appState.themeMode
     val palette = if (themeMode == ThemeMode.Light) AccentPalette.MonochromeLight else AccentPalette.MonochromeDark
 
     LaunchedEffect(Unit) {
@@ -105,10 +108,10 @@ private fun JuicedApp() {
         if (!showSplash) {
             MainScreen(
                 selectedTab = selectedTab,
-                onTabSelected = { selectedTab = it },
+                onTabSelected = viewModel::selectTab,
                 palette = palette,
                 themeMode = themeMode,
-                onThemeModeChanged = { themeModeName = it.name }
+                onThemeModeChanged = viewModel::setThemeMode
             )
         }
     }
