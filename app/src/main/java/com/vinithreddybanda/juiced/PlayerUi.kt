@@ -650,8 +650,9 @@ internal fun NowPlayingOverlay(
     val viewModel: PlayerViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
     val player = viewModel.player
-    val songRepository = viewModel.songRepository
-    val streamRepository = viewModel.streamRepository
+    val radioState by viewModel.radioState.collectAsStateWithLifecycle()
+    val radioLoading = radioState.isLoading
+    val radioError = radioState.errorMessage
     val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
     val controls by player.controlState.collectAsStateWithLifecycle()
     val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
@@ -659,8 +660,6 @@ internal fun NowPlayingOverlay(
     val currentIndex by player.currentSongIndex.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showQueue by rememberSaveable { mutableStateOf(false) }
-    var radioLoading by remember { mutableStateOf(false) }
-    var radioError by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = true) {
         if (showQueue) showQueue = false else onDismiss()
     }
@@ -701,9 +700,9 @@ internal fun NowPlayingOverlay(
     }
     var audioQualityLabel by remember(track.mediaId) { mutableStateOf<String?>(null) }
     val formatMediaId = track.mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
-    LaunchedEffect(streamRepository, formatMediaId) {
+    LaunchedEffect(formatMediaId) {
         audioQualityLabel = null
-        streamRepository.getFormatFlow(formatMediaId).collectLatest { format ->
+        viewModel.formatFlow(formatMediaId).collectLatest { format ->
             audioQualityLabel = format?.let {
                 listOfNotNull(
                     it.bitrate?.takeIf { bitrate -> bitrate > 0 }?.let { bitrate -> "${(bitrate / 1000.0).roundToInt()} kbps" },
@@ -726,54 +725,14 @@ internal fun NowPlayingOverlay(
         }
     }
     LaunchedEffect(track.mediaId) {
-        radioError = null
-        radioLoading = false
+        viewModel.clearRadioState()
     }
 
     fun startSongRadio() {
         val videoId = nowPlaying.track?.videoId
             ?: nowPlaying.songEntity?.videoId
             ?: track.mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
-        if (videoId.isBlank()) {
-            radioError = "This track has no YouTube Music video ID."
-            return
-        }
-        scope.launch {
-            radioLoading = true
-            radioError = null
-            try {
-                val endpoint = YouTubeWatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")
-                val response = songRepository.getRadioFromEndpoint(endpoint).first()
-                if (response is Resource.Success) {
-                    val data = response.data
-                    val radioTracks = data?.first.orEmpty()
-                    if (radioTracks.isNotEmpty()) {
-                        player.reset()
-                        player.setQueueData(
-                            QueueData.Data(
-                                listTracks = radioTracks,
-                                firstPlayedTrack = radioTracks.first(),
-                                playlistId = "RDAMVM$videoId",
-                                playlistName = "$title Radio",
-                                playlistType = PlaylistType.RADIO,
-                                continuation = data?.second
-                            )
-                        )
-                        player.loadMediaItem(radioTracks.first(), Config.RADIO_CLICK, 0)
-                    } else {
-                        radioError = "YouTube Music returned no radio tracks."
-                    }
-                } else {
-                    radioError = response.message ?: "Could not start radio."
-                }
-            } catch (exception: kotlinx.coroutines.CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                radioError = exception.message ?: "Could not start radio."
-            } finally {
-                radioLoading = false
-            }
-        }
+        viewModel.startRadio(videoId, title)
     }
 
     Box(Modifier.fillMaxSize().background(colors.background)) {
