@@ -1,15 +1,12 @@
 package com.vinithreddybanda.juiced
 
 import com.vinithreddybanda.juiced.app.AppShellViewModel
+import com.vinithreddybanda.juiced.platform.playback.PlaybackServiceController
 import android.os.Bundle
 import android.graphics.Color as AndroidColor
-import android.content.ComponentName
-import android.content.ServiceConnection
-import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -30,10 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import com.maxrave.media3.di.startService as startMusicService
-import androidx.media3.common.util.UnstableApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import com.maxrave.common.QUALITY
 import com.maxrave.domain.manager.DataStoreManager
 import org.koin.android.ext.android.inject
@@ -41,35 +34,15 @@ import org.koin.androidx.compose.koinViewModel
 
 class MainActivity : ComponentActivity() {
     private val dataStoreManager: DataStoreManager by inject()
-    private var serviceBindingRequested = false
-    private var startupJob: Job? = null
-    private val musicServiceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            serviceBindingRequested = true
-        }
+    private val playbackServiceController by lazy { PlaybackServiceController(this, dataStoreManager) }
 
-        override fun onServiceDisconnected(name: ComponentName?) = Unit
-    }
-
-    @OptIn(UnstableApi::class)
     override fun onStart() {
         super.onStart()
-        startupJob?.cancel()
-        startupJob = lifecycleScope.launch {
-            dataStoreManager
-                .setQuality(QUALITY.items[2].toString())
-            startMusicService(this@MainActivity, musicServiceConnection)
-            serviceBindingRequested = true
-        }
+        playbackServiceController.onStart()
     }
 
     override fun onStop() {
-        startupJob?.cancel()
-        startupJob = null
-        if (serviceBindingRequested) {
-            runCatching { unbindService(musicServiceConnection) }
-            serviceBindingRequested = false
-        }
+        playbackServiceController.onStop()
         super.onStop()
     }
 
