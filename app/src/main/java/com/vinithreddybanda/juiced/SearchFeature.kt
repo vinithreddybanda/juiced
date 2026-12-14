@@ -129,6 +129,7 @@ import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
 import org.koin.core.context.GlobalContext
 
 
+@Composable
 internal fun SearchPage(
     palette: AccentPalette,
     query: String,
