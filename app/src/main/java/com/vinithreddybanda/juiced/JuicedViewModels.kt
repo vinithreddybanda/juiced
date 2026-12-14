@@ -308,7 +308,7 @@ class PlayerViewModel(
     private val _radioState = MutableStateFlow(PlayerRadioUiState())
     val radioState = _radioState.asStateFlow()
 
-    fun formatFlow(mediaId: String) = streamRepository.getFormatFlow(mediaId)
+    suspend fun formatFlow(mediaId: String) = streamRepository.getFormatFlow(mediaId)
 
     fun clearRadioState() {
         _radioState.value = PlayerRadioUiState()
