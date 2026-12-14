@@ -144,17 +144,17 @@ internal fun LibraryPage(
     val albumRepository = viewModel.albumRepository
     val artistRepository = viewModel.artistRepository
 
-    val likedSongs by songRepository.getLikedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
-    val mostPlayedSongs by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
-    val downloadedSongs by songRepository.getDownloadedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
-    val playlists by playlistRepository.getAllLocalPlaylists().collectAsStateWithLifecycle(initialValue = emptyList())
-    val albums by albumRepository.getLikedAlbums().collectAsStateWithLifecycle(initialValue = emptyList())
-    val artists by artistRepository.getFollowedArtists().collectAsStateWithLifecycle(initialValue = emptyList())
+    val likedSongs by viewModel.likedSongs.collectAsStateWithLifecycle(initialValue = emptyList())
+    val mostPlayedSongs by viewModel.mostPlayedSongs.collectAsStateWithLifecycle(initialValue = emptyList())
+    val downloadedSongs by viewModel.downloadedSongs.collectAsStateWithLifecycle(initialValue = emptyList())
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle(initialValue = emptyList())
+    val albums by viewModel.albums.collectAsStateWithLifecycle(initialValue = emptyList())
+    val artists by viewModel.artists.collectAsStateWithLifecycle(initialValue = emptyList())
 
     var section by rememberSaveable { mutableStateOf("Songs") }
     var activePlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
     val activePlaylist = playlists.firstOrNull { it.id.toString() == activePlaylistId }
-    var playlistTracks by remember { mutableStateOf<List<SongEntity>>(emptyList()) }
+    val playlistTracks by viewModel.playlistTracks.collectAsStateWithLifecycle()
     var showCreatePlaylist by rememberSaveable { mutableStateOf(false) }
     var playlistName by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled = activePlaylistId != null) {
@@ -162,7 +162,7 @@ internal fun LibraryPage(
     }
 
     LaunchedEffect(activePlaylist?.id) {
-        playlistTracks = activePlaylist?.let { playlistRepository.getFullPlaylistTracks(it.id) }.orEmpty()
+        viewModel.loadPlaylistTracks(activePlaylist)
     }
 
     suspend fun playSong(song: SongEntity) {
