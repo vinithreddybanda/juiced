@@ -129,6 +129,7 @@ import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
 import org.koin.androidx.compose.koinViewModel
 
 
+@Composable
 internal fun FoldingDock(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
