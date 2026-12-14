@@ -1,6 +1,7 @@
 package com.vinithreddybanda.juiced
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
@@ -12,6 +13,15 @@ import com.maxrave.domain.repository.PlaylistRepository
 import com.maxrave.domain.repository.SearchRepository
 import com.maxrave.domain.repository.SongRepository
 import com.maxrave.domain.repository.StreamRepository
+import com.maxrave.domain.data.model.searchResult.songs.SongsResult
+import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
+import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
+import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
+import com.maxrave.domain.utils.Resource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -49,6 +59,15 @@ class BrowseViewModel(
     val songRepository: SongRepository
 ) : ViewModel()
 
+data class SearchUiState(
+    val songs: List<SongsResult> = emptyList(),
+    val artists: List<ArtistsResult> = emptyList(),
+    val albums: List<AlbumsResult> = emptyList(),
+    val playlists: List<PlaylistsResult> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
+)
+
 class SearchViewModel(
     val searchRepository: SearchRepository,
     val player: MediaPlayerHandler,
@@ -58,7 +77,58 @@ class SearchViewModel(
     val artistRepository: ArtistRepository,
     val playlistRepository: PlaylistRepository,
     val localPlaylistRepository: LocalPlaylistRepository
-) : ViewModel()
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(SearchUiState())
+    val uiState = _uiState.asStateFlow()
+    private var searchJob: Job? = null
+
+    fun search(query: String, category: String) {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            val term = query.trim()
+            _uiState.value = SearchUiState(isLoading = term.length >= 2)
+            if (term.length < 2) return@launch
+
+            try {
+                delay(180)
+                when (category) {
+                    "Songs" -> searchRepository.getSearchDataSong(term).collect { response ->
+                        when (response) {
+                            is Resource.Success -> _uiState.value = _uiState.value.copy(songs = response.data.orEmpty(), isLoading = false)
+                            is Resource.Error -> _uiState.value = _uiState.value.copy(songs = response.data.orEmpty(), errorMessage = response.message, isLoading = false)
+                        }
+                    }
+                    "Artists" -> searchRepository.getSearchDataArtist(term).collect { response ->
+                        when (response) {
+                            is Resource.Success -> _uiState.value = _uiState.value.copy(artists = response.data.orEmpty(), isLoading = false)
+                            is Resource.Error -> _uiState.value = _uiState.value.copy(artists = response.data.orEmpty(), errorMessage = response.message, isLoading = false)
+                        }
+                    }
+                    "Albums" -> searchRepository.getSearchDataAlbum(term).collect { response ->
+                        when (response) {
+                            is Resource.Success -> _uiState.value = _uiState.value.copy(albums = response.data.orEmpty(), isLoading = false)
+                            is Resource.Error -> _uiState.value = _uiState.value.copy(albums = response.data.orEmpty(), errorMessage = response.message, isLoading = false)
+                        }
+                    }
+                    else -> searchRepository.getSearchDataPlaylist(term).collect { response ->
+                        when (response) {
+                            is Resource.Success -> _uiState.value = _uiState.value.copy(playlists = response.data.orEmpty(), isLoading = false)
+                            is Resource.Error -> _uiState.value = _uiState.value.copy(playlists = response.data.orEmpty(), errorMessage = response.message, isLoading = false)
+                        }
+                    }
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _uiState.value = _uiState.value.copy(errorMessage = exception.message ?: "Search failed. Please try again.")
+            } finally {
+                if (searchJob?.isActive == true) {
+                    _uiState.value = _uiState.value.copy(isLoading = false)
+                }
+            }
+        }
+    }
+}
 
 class LibraryViewModel(
     val player: MediaPlayerHandler,
