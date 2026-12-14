@@ -126,7 +126,7 @@ import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
-import org.koin.core.context.GlobalContext
+import org.koin.androidx.compose.koinViewModel
 
 
 internal data class PendingMediaDetail(
@@ -145,6 +145,7 @@ fun MainScreen(
     themeMode: ThemeMode,
     onThemeModeChanged: (ThemeMode) -> Unit
 ) {
+    val viewModel: AppShellViewModel = koinViewModel()
     var showAppearance by remember { mutableStateOf(false) }
     var showNowPlaying by remember { mutableStateOf(false) }
     var searchSeed by rememberSaveable { mutableStateOf("") }
@@ -287,7 +288,7 @@ fun MainScreen(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
+                val player = viewModel.player
                 val nowPlaying by player.nowPlayingState.collectAsStateWithLifecycle()
                 val controls by player.controlState.collectAsStateWithLifecycle()
                 val playbackState by player.simpleMediaState.collectAsStateWithLifecycle()
