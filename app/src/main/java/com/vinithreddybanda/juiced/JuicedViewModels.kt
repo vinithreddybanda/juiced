@@ -18,6 +18,8 @@ import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
 import com.maxrave.domain.data.model.home.HomeItem
+import com.maxrave.domain.data.entities.LocalPlaylistEntity
+import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.utils.Resource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -210,7 +212,23 @@ class LibraryViewModel(
     val playlistRepository: LocalPlaylistRepository,
     val albumRepository: AlbumRepository,
     val artistRepository: ArtistRepository
-) : ViewModel()
+) : ViewModel() {
+    val likedSongs = songRepository.getLikedSongs()
+    val mostPlayedSongs = songRepository.getMostPlayedSongs()
+    val downloadedSongs = songRepository.getDownloadedSongs()
+    val playlists = playlistRepository.getAllLocalPlaylists()
+    val albums = albumRepository.getLikedAlbums()
+    val artists = artistRepository.getFollowedArtists()
+
+    private val _playlistTracks = MutableStateFlow<List<SongEntity>>(emptyList())
+    val playlistTracks = _playlistTracks.asStateFlow()
+
+    fun loadPlaylistTracks(playlist: LocalPlaylistEntity?) {
+        viewModelScope.launch {
+            _playlistTracks.value = playlist?.let { playlistRepository.getFullPlaylistTracks(it.id) }.orEmpty()
+        }
+    }
+}
 
 class PlayerViewModel(
     val player: MediaPlayerHandler,
