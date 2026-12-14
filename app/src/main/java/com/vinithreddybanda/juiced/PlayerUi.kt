@@ -137,7 +137,6 @@ internal fun FoldingDock(
     foldProgress: Float,
     player: (@Composable (Modifier) -> Unit)?
 ) {
-    val viewModel: PlayerViewModel = koinViewModel()
     val progress by animateFloatAsState(
         targetValue = foldProgress.coerceIn(0f, 1f),
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 220f),
@@ -647,6 +646,7 @@ internal fun NowPlayingOverlay(
     palette: AccentPalette,
     onDismiss: () -> Unit
 ) {
+    val viewModel: PlayerViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
     val player = viewModel.player
     val songRepository = viewModel.songRepository
