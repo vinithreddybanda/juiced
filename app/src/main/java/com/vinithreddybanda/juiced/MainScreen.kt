@@ -2652,7 +2652,10 @@ private fun FoldingDock(
                     scaleY = 1f - 0.12f * progress
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 }
-                selected.placeWithLayer(0, 0) {
+                val tabWidth = width / 4f
+                val selectedStartX = (selectedTab.coerceIn(0, 3) * tabWidth + (tabWidth - selected.width) / 2f)
+                val selectedX = (selectedStartX * (1f - progress)).roundToInt()
+                selected.placeWithLayer(selectedX, dockY) {
                     alpha = progress
                     scaleX = 0.92f + 0.08f * progress
                     scaleY = 0.92f + 0.08f * progress
