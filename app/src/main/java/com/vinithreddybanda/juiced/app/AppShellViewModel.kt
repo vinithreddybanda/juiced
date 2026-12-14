@@ -2,7 +2,6 @@ package com.vinithreddybanda.juiced.app
 
 import com.vinithreddybanda.juiced.ThemeMode
 import androidx.lifecycle.ViewModel
-import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -11,9 +10,7 @@ data class AppShellUiState(
     val themeMode: ThemeMode = ThemeMode.Dark
 )
 
-class AppShellViewModel(
-    val player: MediaPlayerHandler
-) : ViewModel() {
+class AppShellViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(AppShellUiState())
     val uiState = _uiState.asStateFlow()
 
