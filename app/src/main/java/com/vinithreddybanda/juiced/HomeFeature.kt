@@ -126,7 +126,7 @@ import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
-import org.koin.core.context.GlobalContext
+import org.koin.androidx.compose.koinViewModel
 
 
 internal suspend fun startYouTubeQueue(
@@ -167,10 +167,11 @@ internal fun HomePage(
     onOpenPlayer: () -> Unit,
     onOpenChartPlaylist: (String, String, Boolean) -> Unit
 ) {
+    val viewModel: HomeViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
-    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
-    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
+    val player = viewModel.player
+    val homeRepository = viewModel.homeRepository
+    val songRepository = viewModel.songRepository
     val scope = rememberCoroutineScope()
     val mostPlayed by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
     var shelves by remember { mutableStateOf<List<HomeItem>>(emptyList()) }
@@ -526,9 +527,9 @@ internal fun ChartsSection(
     onOpenPlaylist: (String, String, Boolean) -> Unit
 ) {
     val colors = LocalJuicedColors.current
-    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
-    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val dataStore = remember { GlobalContext.get().get<DataStoreManager>() }
+    val homeRepository = viewModel.homeRepository
+    val player = viewModel.player
+    val dataStore = viewModel.dataStoreManager
     val region by dataStore.chartKey.collectAsStateWithLifecycle(initialValue = "ZZ")
     var chart by remember { mutableStateOf<Chart?>(null) }
     var loading by remember { mutableStateOf(true) }
