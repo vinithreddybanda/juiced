@@ -1,5 +1,11 @@
 package com.vinithreddybanda.juiced
 
+import com.vinithreddybanda.juiced.app.AppShellViewModel
+import com.vinithreddybanda.juiced.feature.home.HomeViewModel
+import com.vinithreddybanda.juiced.feature.browse.BrowseViewModel
+import com.vinithreddybanda.juiced.feature.search.SearchViewModel
+import com.vinithreddybanda.juiced.feature.library.LibraryViewModel
+import com.vinithreddybanda.juiced.feature.player.PlayerViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
