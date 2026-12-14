@@ -1,5 +1,6 @@
 package com.vinithreddybanda.juiced
 
+import com.vinithreddybanda.juiced.app.AppShellViewModel
 import android.os.Bundle
 import android.graphics.Color as AndroidColor
 import android.content.ComponentName
