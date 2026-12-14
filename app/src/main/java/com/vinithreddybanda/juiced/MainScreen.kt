@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -2588,7 +2589,11 @@ private fun FoldingDock(
     foldProgress: Float,
     player: (@Composable (Modifier) -> Unit)?
 ) {
-    val progress = foldProgress.coerceIn(0f, 1f)
+    val progress by animateFloatAsState(
+        targetValue = foldProgress.coerceIn(0f, 1f),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 220f),
+        label = "convx-dock-fold"
+    )
     Layout(
         modifier = Modifier.fillMaxWidth().clipToBounds(),
         content = {
