@@ -12,6 +12,7 @@ class JuicedApplication : Application() {
         super.onCreate()
         startKoin {
             androidContext(this@JuicedApplication)
+            modules(juicedViewModelModule)
             loadAllModules(
                 AppIdentity(
                     applicationId = BuildConfig.APPLICATION_ID,
