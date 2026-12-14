@@ -27,6 +27,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -257,7 +259,7 @@ class SearchViewModel(
             } catch (exception: Exception) {
                 _uiState.value = _uiState.value.copy(errorMessage = exception.message ?: "Search failed. Please try again.")
             } finally {
-                if (searchJob?.isActive == true) {
+                if (currentCoroutineContext().isActive) {
                     _uiState.value = _uiState.value.copy(isLoading = false)
                 }
             }
