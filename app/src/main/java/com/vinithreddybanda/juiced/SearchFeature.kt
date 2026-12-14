@@ -146,8 +146,7 @@ internal fun SearchPage(
     val albumRepository = viewModel.albumRepository
     val artistRepository = viewModel.artistRepository
     val playlistRepository = viewModel.playlistRepository
-    val localPlaylistRepository = viewModel.localPlaylistRepository
-    val localPlaylists by localPlaylistRepository.getAllLocalPlaylists().collectAsStateWithLifecycle(initialValue = emptyList())
+    val localPlaylists by viewModel.localPlaylists.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
@@ -797,7 +796,7 @@ internal fun SearchPage(
                         val channelId = detailArtistChannelId ?: return@clickable
                         scope.launch {
                             val next = !detailArtistFollowed
-                            artistRepository.updateFollowedStatus(channelId, if (next) 1 else 0)
+                            viewModel.followArtist(channelId, next)
                             detailArtistFollowed = next
                         }
                     },
@@ -1065,14 +1064,9 @@ internal fun SearchPage(
                                         .clickable {
                                             val selectedSong = songForPlaylist ?: return@clickable
                                             scope.launch {
-                                                localPlaylistRepository.addTrackToLocalPlaylist(
-                                                    id = playlist.id,
-                                                    song = selectedSong.toTrack().toSongEntity(),
-                                                    successMessage = "Added to ${playlist.title}",
-                                                    updatedYtMessage = "Playlist updated",
-                                                    errorMessage = "Could not add track"
-                                                ).collect { }
-                                                songForPlaylist = null
+                                                viewModel.addTrackToPlaylist(playlist.id, selectedSong, playlist.title) {
+                                                    songForPlaylist = null
+                                                }
                                             }
                                         }
                                         .padding(vertical = 11.dp, horizontal = 3.dp),
