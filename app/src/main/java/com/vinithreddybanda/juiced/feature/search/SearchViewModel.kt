@@ -14,6 +14,8 @@ import com.maxrave.domain.repository.PlaylistRepository
 import com.maxrave.domain.repository.SearchRepository
 import com.maxrave.domain.repository.SongRepository
 import com.maxrave.domain.utils.Resource
+import com.maxrave.domain.utils.toTrack
+import com.maxrave.domain.utils.toSongEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -40,11 +42,31 @@ class SearchViewModel(
     val albumRepository: AlbumRepository,
     val artistRepository: ArtistRepository,
     val playlistRepository: PlaylistRepository,
-    val localPlaylistRepository: LocalPlaylistRepository
+    private val localPlaylistRepository: LocalPlaylistRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState = _uiState.asStateFlow()
+    val localPlaylists = localPlaylistRepository.getAllLocalPlaylists()
     private var searchJob: Job? = null
+
+    fun followArtist(channelId: String, followed: Boolean) {
+        viewModelScope.launch {
+            artistRepository.updateFollowedStatus(channelId, if (followed) 1 else 0)
+        }
+    }
+
+    fun addTrackToPlaylist(playlistId: Long, song: SongsResult, playlistTitle: String, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            localPlaylistRepository.addTrackToLocalPlaylist(
+                id = playlistId,
+                song = song.toTrack().toSongEntity(),
+                successMessage = "Added to $playlistTitle",
+                updatedYtMessage = "Playlist updated",
+                errorMessage = "Could not add track"
+            ).collect { }
+            onComplete()
+        }
+    }
 
     fun search(query: String, category: String) {
         searchJob?.cancel()
