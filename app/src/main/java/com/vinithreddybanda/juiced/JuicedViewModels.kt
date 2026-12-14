@@ -315,6 +315,10 @@ class PlayerViewModel(
     }
 
     fun startRadio(videoId: String, title: String) {
+        if (videoId.isBlank()) {
+            _radioState.value = PlayerRadioUiState(errorMessage = "This track has no YouTube Music video ID.")
+            return
+        }
         viewModelScope.launch {
             _radioState.value = PlayerRadioUiState(isLoading = true)
             try {
