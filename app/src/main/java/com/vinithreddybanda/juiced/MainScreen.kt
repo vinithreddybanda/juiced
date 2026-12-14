@@ -90,6 +90,7 @@ import com.maxrave.common.MERGING_DATA_TYPE
 import com.maxrave.domain.data.model.searchResult.songs.SongsResult
 import com.maxrave.domain.data.model.streams.YouTubeWatchEndpoint
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+import com.vinithreddybanda.juiced.feature.player.PlayerViewModel
 import com.maxrave.domain.mediaservice.handler.PlayerEvent
 import com.maxrave.domain.mediaservice.handler.RepeatState
 import com.maxrave.domain.mediaservice.handler.SimpleMediaState
@@ -126,7 +127,7 @@ import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
-import org.koin.androidx.compose.koinInject
+import org.koin.androidx.compose.koinViewModel
 
 
 internal data class PendingMediaDetail(
@@ -145,7 +146,8 @@ fun MainScreen(
     themeMode: ThemeMode,
     onThemeModeChanged: (ThemeMode) -> Unit
 ) {
-    val player: MediaPlayerHandler = koinInject()
+    val playerViewModel: PlayerViewModel = koinViewModel()
+    val player = playerViewModel.player
     var showAppearance by remember { mutableStateOf(false) }
     var showNowPlaying by remember { mutableStateOf(false) }
     var searchSeed by rememberSaveable { mutableStateOf("") }
