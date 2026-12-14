@@ -141,11 +141,6 @@ internal fun SearchPage(
     val viewModel: SearchViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
     val mediaPlayerHandler = viewModel.player
-    val songRepository = viewModel.songRepository
-    val homeRepository = viewModel.homeRepository
-    val albumRepository = viewModel.albumRepository
-    val artistRepository = viewModel.artistRepository
-    val playlistRepository = viewModel.playlistRepository
     val localPlaylists by viewModel.localPlaylists.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
@@ -247,7 +242,7 @@ internal fun SearchPage(
             val radioId = "RDAMVM${track.videoId}"
             val endpoint = YouTubeWatchEndpoint(videoId = track.videoId, playlistId = radioId)
             try {
-                val response = songRepository.getRadioFromEndpoint(endpoint).first()
+                val response = viewModel.getRadioFromEndpoint(endpoint).first()
                 if (response is Resource.Success) {
                     val data = response.data
                     val tracks = data?.first.orEmpty()
@@ -295,7 +290,7 @@ internal fun SearchPage(
             detailArtistChannelId = null
             detailArtistFollowed = false
             try {
-                val response = albumRepository.getAlbumData(album.browseId).first()
+                val response = viewModel.getAlbumData(album.browseId).first()
                 if (requestId != detailRequestId) return@launch
                 if (response is Resource.Success) {
                     val data: AlbumBrowse? = response.data
@@ -306,7 +301,7 @@ internal fun SearchPage(
                         detailTracks = data.tracks
                         detailPlaylistId = data.audioPlaylistId
                         if (!data.audioPlaylistId.isNullOrBlank()) {
-                            val fullAlbum = playlistRepository.getFullPlaylistData(data.audioPlaylistId, "Song").first()
+                            val fullAlbum = viewModel.getFullPlaylistData(data.audioPlaylistId, "Song").first()
                             if (requestId != detailRequestId) return@launch
                             val fullAlbumData = fullAlbum.data
                             if (fullAlbum is Resource.Success && fullAlbumData != null && fullAlbumData.tracks.isNotEmpty()) {
@@ -347,7 +342,7 @@ internal fun SearchPage(
             detailPlaylistContinuation = null
             detailPlaylistType = PlaylistType.PLAYLIST
             try {
-                val response = artistRepository.getArtistData(artist.browseId).first()
+                val response = viewModel.getArtistData(artist.browseId).first()
                 if (requestId != detailRequestId) return@launch
                 if (response is Resource.Success) {
                     val data: ArtistBrowse? = response.data
@@ -356,7 +351,7 @@ internal fun SearchPage(
                         detailSubtitle = data.subscribers ?: "Artist"
                         detailArtwork = data.thumbnails?.lastOrNull()?.url ?: detailArtwork
                         detailArtistChannelId = data.channelId ?: artist.browseId
-                        detailArtistFollowed = artistRepository.getArtistById(detailArtistChannelId!!).first()?.followed == true
+                        detailArtistFollowed = viewModel.getArtistById(detailArtistChannelId!!).first()?.followed == true
 
                         val initialTracks = data.songs?.results.orEmpty().map { item ->
                             val seconds = item.durationSeconds
@@ -381,7 +376,7 @@ internal fun SearchPage(
 
                         val songsBrowseId = data.songs?.browseId
                         if (!songsBrowseId.isNullOrBlank()) {
-                            val moreSongs = homeRepository.getBrowsePage(
+                            val moreSongs = viewModel.getBrowsePage(
                                 songsBrowseId,
                                 data.songs?.params,
                                 "Song"
@@ -410,7 +405,7 @@ internal fun SearchPage(
                         val albumBrowseId = data.albums?.browseId?.toString()?.takeIf { it.isNotBlank() }
                         detailAlbums = fallbackAlbums
                         if (albumBrowseId != null) {
-                            val albumPage = homeRepository.getBrowsePage(albumBrowseId, data.albums?.params, "Song").first()
+                            val albumPage = viewModel.getBrowsePage(albumBrowseId, data.albums?.params, "Song").first()
                             if (requestId != detailRequestId) return@launch
                             if (albumPage is Resource.Success) {
                                 val expanded = albumPage.data?.contents.orEmpty().filter { !it.browseId.isNullOrBlank() }
@@ -435,7 +430,7 @@ internal fun SearchPage(
                         detailSingles = fallbackSingles
                         val singlesBrowseId = data.singles?.browseId?.takeIf { it.isNotBlank() }
                         if (singlesBrowseId != null) {
-                            val singlesPage = homeRepository.getBrowsePage(singlesBrowseId, data.singles?.params, "Song").first()
+                            val singlesPage = viewModel.getBrowsePage(singlesBrowseId, data.singles?.params, "Song").first()
                             if (requestId != detailRequestId) return@launch
                             if (singlesPage is Resource.Success) {
                                 val expanded = singlesPage.data?.contents.orEmpty().filter { !it.browseId.isNullOrBlank() }
@@ -475,7 +470,7 @@ internal fun SearchPage(
             detailPlaylistId = null
             detailPlaylistType = PlaylistType.ALBUM
             try {
-                val response = albumRepository.getAlbumData(browseId).first()
+                val response = viewModel.getAlbumData(browseId).first()
                 if (requestId != detailRequestId) return@launch
                 if (response is Resource.Success) {
                     val data: AlbumBrowse? = response.data
@@ -486,7 +481,7 @@ internal fun SearchPage(
                         detailTracks = data.tracks
                         detailPlaylistId = data.audioPlaylistId
                         if (!data.audioPlaylistId.isNullOrBlank()) {
-                            val fullAlbum = playlistRepository.getFullPlaylistData(data.audioPlaylistId, "Song").first()
+                            val fullAlbum = viewModel.getFullPlaylistData(data.audioPlaylistId, "Song").first()
                             if (requestId != detailRequestId) return@launch
                             val fullAlbumData = fullAlbum.data
                             if (fullAlbum is Resource.Success && fullAlbumData != null && fullAlbumData.tracks.isNotEmpty()) {
@@ -528,7 +523,7 @@ internal fun SearchPage(
             detailArtistFollowed = false
             try {
                 if (playlist.browseId.isRadioQueueId()) {
-                    val response = playlistRepository.getPlaylistData(playlist.browseId, "Song").first()
+                    val response = viewModel.getPlaylistData(playlist.browseId, "Song").first()
                     if (requestId != detailRequestId) return@launch
                     if (response is Resource.Success) {
                         val data = response.data?.first
@@ -546,7 +541,7 @@ internal fun SearchPage(
                         errorMessage = response.message
                     }
                 } else {
-                    val response = playlistRepository.getFullPlaylistData(playlist.browseId, "Song").first()
+                    val response = viewModel.getFullPlaylistData(playlist.browseId, "Song").first()
                     if (requestId != detailRequestId) return@launch
                     if (response is Resource.Success) {
                         val data = response.data
@@ -596,7 +591,7 @@ internal fun SearchPage(
             }
             try {
                 if (pending.isAlbum) {
-                    val response = albumRepository.getAlbumData(pending.id).first()
+                    val response = viewModel.getAlbumData(pending.id).first()
                     if (requestId != detailRequestId) return@launch
                     if (response is Resource.Success) {
                         val data = response.data
@@ -607,7 +602,7 @@ internal fun SearchPage(
                             detailTracks = data.tracks
                             detailPlaylistId = data.audioPlaylistId
                             if (!data.audioPlaylistId.isNullOrBlank()) {
-                                val full = playlistRepository.getFullPlaylistData(data.audioPlaylistId, "Song").first()
+                                val full = viewModel.getFullPlaylistData(data.audioPlaylistId, "Song").first()
                                 if (requestId != detailRequestId) return@launch
                                 if (full is Resource.Success) {
                                     detailTracks = full.data?.tracks.orEmpty().ifEmpty { detailTracks }
@@ -617,7 +612,7 @@ internal fun SearchPage(
                         } else errorMessage = "Album details are unavailable."
                     } else if (response is Resource.Error) errorMessage = response.message
                 } else if (pending.id.isRadioQueueId()) {
-                    val response = playlistRepository.getPlaylistData(pending.id, "Song").first()
+                    val response = viewModel.getPlaylistData(pending.id, "Song").first()
                     if (requestId != detailRequestId) return@launch
                     if (response is Resource.Success) {
                         val data = response.data
@@ -632,7 +627,7 @@ internal fun SearchPage(
                         } else errorMessage = "Radio details are unavailable."
                     } else if (response is Resource.Error) errorMessage = response.message
                 } else {
-                    val response = playlistRepository.getFullPlaylistData(pending.id, "Song").first()
+                    val response = viewModel.getFullPlaylistData(pending.id, "Song").first()
                     if (requestId != detailRequestId) return@launch
                     if (response is Resource.Success) {
                         val data = response.data
