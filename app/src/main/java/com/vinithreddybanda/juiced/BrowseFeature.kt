@@ -126,7 +126,7 @@ import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
-import org.koin.core.context.GlobalContext
+import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
@@ -135,11 +135,12 @@ internal fun BrowsePage(
     onSearch: (String) -> Unit,
     onOpenPlaylist: (String, String) -> Unit
 ) {
+    val viewModel: BrowseViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
-    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
-    val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
-    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
+    val homeRepository = viewModel.homeRepository
+    val playlistRepository = viewModel.playlistRepository
+    val player = viewModel.player
+    val songRepository = viewModel.songRepository
     val scope = rememberCoroutineScope()
     var sections by remember { mutableStateOf<List<MoodSection>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
