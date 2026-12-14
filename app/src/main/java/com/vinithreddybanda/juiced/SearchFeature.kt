@@ -157,7 +157,8 @@ internal fun SearchPage(
     val albums = searchUiState.albums
     val playlists = searchUiState.playlists
     val isLoading = searchUiState.isLoading
-    val errorMessage = searchUiState.errorMessage
+    val searchErrorMessage = searchUiState.errorMessage
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     var detailTitle by remember { mutableStateOf<String?>(null) }
     var detailSubtitle by remember { mutableStateOf("") }
@@ -927,7 +928,7 @@ internal fun SearchPage(
             Spacer(Modifier.height(16.dp))
             when {
                 isLoading -> JuicedText("Searching YouTube Music…", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
-                errorMessage != null && songs.isEmpty() && artists.isEmpty() && albums.isEmpty() && playlists.isEmpty() -> JuicedText(errorMessage ?: "Search failed", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
+                errorMessage != null && songs.isEmpty() && artists.isEmpty() && albums.isEmpty() && playlists.isEmpty() -> JuicedText(searchErrorMessage ?: "Search failed", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 query.trim().length < 2 -> JuicedText("Search the catalogue by track, artist, album or playlist.", style = TextStyle(color = colors.secondaryText, fontSize = 13.sp))
                 else -> when (category) {
                     "Songs" -> {
