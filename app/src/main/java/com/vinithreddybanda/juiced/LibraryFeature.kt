@@ -126,7 +126,7 @@ import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
-import org.koin.core.context.GlobalContext
+import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
@@ -135,13 +135,14 @@ internal fun LibraryPage(
     onSearchClick: (String) -> Unit,
     onOpenAlbum: (String, String, String, String?) -> Unit
 ) {
+    val viewModel: LibraryViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
     val scope = rememberCoroutineScope()
-    val player = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
-    val playlistRepository = remember { GlobalContext.get().get<LocalPlaylistRepository>() }
-    val albumRepository = remember { GlobalContext.get().get<AlbumRepository>() }
-    val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
+    val player = viewModel.player
+    val songRepository = viewModel.songRepository
+    val playlistRepository = viewModel.playlistRepository
+    val albumRepository = viewModel.albumRepository
+    val artistRepository = viewModel.artistRepository
 
     val likedSongs by songRepository.getLikedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
     val mostPlayedSongs by songRepository.getMostPlayedSongs().collectAsStateWithLifecycle(initialValue = emptyList())
