@@ -139,7 +139,6 @@ internal fun SearchPage(
 ) {
     val viewModel: SearchViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
-    val searchRepository = viewModel.searchRepository
     val mediaPlayerHandler = viewModel.player
     val songRepository = viewModel.songRepository
     val homeRepository = viewModel.homeRepository
@@ -152,12 +151,13 @@ internal fun SearchPage(
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
 
     var category by rememberSaveable { mutableStateOf("Songs") }
-    var songs by remember { mutableStateOf<List<SongsResult>>(emptyList()) }
-    var artists by remember { mutableStateOf<List<ArtistsResult>>(emptyList()) }
-    var albums by remember { mutableStateOf<List<AlbumsResult>>(emptyList()) }
-    var playlists by remember { mutableStateOf<List<PlaylistsResult>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val searchUiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val songs = searchUiState.songs
+    val artists = searchUiState.artists
+    val albums = searchUiState.albums
+    val playlists = searchUiState.playlists
+    val isLoading = searchUiState.isLoading
+    val errorMessage = searchUiState.errorMessage
 
     var detailTitle by remember { mutableStateOf<String?>(null) }
     var detailSubtitle by remember { mutableStateOf("") }
@@ -187,56 +187,7 @@ internal fun SearchPage(
     }
 
     LaunchedEffect(query, category) {
-        val term = query.trim()
-        songs = emptyList()
-        artists = emptyList()
-        albums = emptyList()
-        playlists = emptyList()
-        errorMessage = null
-        isLoading = term.length >= 2
-        if (term.length < 2) {
-            songs = emptyList()
-            artists = emptyList()
-            albums = emptyList()
-            playlists = emptyList()
-            isLoading = false
-            return@LaunchedEffect
-        }
-        try {
-            delay(180)
-            when (category) {
-            "Songs" -> searchRepository.getSearchDataSong(term).collect { response ->
-                when (response) {
-                    is Resource.Success -> { songs = response.data.orEmpty(); isLoading = false }
-                    is Resource.Error -> { songs = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
-                }
-            }
-            "Artists" -> searchRepository.getSearchDataArtist(term).collect { response ->
-                when (response) {
-                    is Resource.Success -> { artists = response.data.orEmpty(); isLoading = false }
-                    is Resource.Error -> { artists = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
-                }
-            }
-            "Albums" -> searchRepository.getSearchDataAlbum(term).collect { response ->
-                when (response) {
-                    is Resource.Success -> { albums = response.data.orEmpty(); isLoading = false }
-                    is Resource.Error -> { albums = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
-                }
-            }
-            else -> searchRepository.getSearchDataPlaylist(term).collect { response ->
-                when (response) {
-                    is Resource.Success -> { playlists = response.data.orEmpty(); isLoading = false }
-                    is Resource.Error -> { playlists = response.data.orEmpty(); errorMessage = response.message; isLoading = false }
-                }
-            }
-            }
-        } catch (exception: kotlinx.coroutines.CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            errorMessage = exception.message ?: "Search failed. Please try again."
-        } finally {
-            isLoading = false
-        }
+        viewModel.search(query, category)
     }
 
     suspend fun playTrackList(
