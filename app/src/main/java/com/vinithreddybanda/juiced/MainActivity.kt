@@ -34,9 +34,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.maxrave.common.QUALITY
 import com.maxrave.domain.manager.DataStoreManager
-import org.koin.core.context.GlobalContext
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
+    private val dataStoreManager: DataStoreManager by inject()
     private var serviceBindingRequested = false
     private var startupJob: Job? = null
     private val musicServiceConnection = object : ServiceConnection {
@@ -52,7 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         startupJob?.cancel()
         startupJob = lifecycleScope.launch {
-            GlobalContext.get().get<DataStoreManager>()
+            dataStoreManager
                 .setQuality(QUALITY.items[2].toString())
             startMusicService(this@MainActivity, musicServiceConnection)
             serviceBindingRequested = true
