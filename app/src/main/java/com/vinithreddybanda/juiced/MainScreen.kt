@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -40,15 +41,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +64,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -154,8 +161,25 @@ fun MainScreen(
     val backdropModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.layerBackdrop(backdrop)
     } else Modifier
+    val density = LocalDensity.current
+    val dockFoldProgress = remember { mutableFloatStateOf(0f) }
+    val dockScrollConnection = remember(density) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                val delta = consumed.y + available.y
+                val threshold = with(density) { 180.dp.toPx() }
+                dockFoldProgress.floatValue =
+                    (dockFoldProgress.floatValue - delta / threshold).coerceIn(0f, 1f)
+                return Offset.Zero
+            }
+        }
+    }
 
-    Box(Modifier.fillMaxSize().background(colors.background)) {
+    Box(Modifier.fillMaxSize().background(colors.background).nestedScroll(dockScrollConnection)) {
         // Capture the actual scene, including its ambient artwork and page content.
         // Glass controls are composed afterwards so they never sample themselves.
         Box(Modifier.fillMaxSize().then(backdropModifier)) {
@@ -278,25 +302,28 @@ fun MainScreen(
                 val playbackProgress = if (duration > 0L) {
                     (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
                 } else 0f
-                if (nowPlaying.isNotEmpty()) {
-                    MiniPlayer(
-                        title = nowPlaying.mediaItem.metadata.title ?: "Unknown track",
-                        artist = nowPlaying.mediaItem.metadata.artist ?: "Unknown artist",
-                        artwork = nowPlaying.mediaItem.metadata.artworkUri,
-                        isPlaying = controls.isPlaying,
-                        progress = playbackProgress,
-                        onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
-                        onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
-                        colors = colors,
-                        onOpen = { showNowPlaying = true }
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-                GlassDock(
+                FoldingDock(
                     selectedTab = activeTab,
                     onTabSelected = onTabSelected,
                     palette = activePalette,
-                    colors = colors
+                    colors = colors,
+                    foldProgress = if (nowPlaying.isNotEmpty()) dockFoldProgress.floatValue else 0f,
+                    player = if (nowPlaying.isNotEmpty()) {
+                        { playerModifier ->
+                            MiniPlayer(
+                                title = nowPlaying.mediaItem.metadata.title ?: "Unknown track",
+                                artist = nowPlaying.mediaItem.metadata.artist ?: "Unknown artist",
+                                artwork = nowPlaying.mediaItem.metadata.artworkUri,
+                                isPlaying = controls.isPlaying,
+                                progress = playbackProgress,
+                                onPlayPause = { playerScope.launch { player.onPlayerEvent(PlayerEvent.PlayPause) } },
+                                onNext = { playerScope.launch { player.onPlayerEvent(PlayerEvent.Next) } },
+                                colors = colors,
+                                onOpen = { showNowPlaying = true },
+                                modifier = playerModifier
+                            )
+                        }
+                    } else null
                 )
                 Spacer(Modifier.height(6.dp))
             }
@@ -2553,6 +2580,83 @@ private fun SearchPage(
 
 
 @Composable
+private fun FoldingDock(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit,
+    palette: AccentPalette,
+    colors: JuicedColors,
+    foldProgress: Float,
+    player: (@Composable (Modifier) -> Unit)?
+) {
+    val progress = foldProgress.coerceIn(0f, 1f)
+    Layout(
+        modifier = Modifier.fillMaxWidth().clipToBounds(),
+        content = {
+            Box { GlassDock(selectedTab, onTabSelected, palette, colors) }
+            if (player != null) {
+                Box { player(Modifier.fillMaxSize()) }
+                Box {
+                    GlassSurface(
+                        colors = colors,
+                        modifier = Modifier.size(56.dp).clip(CircleShape)
+                            .clickable(onClick = { onTabSelected(selectedTab) }, role = Role.Tab)
+                            .semantics { contentDescription = listOf("Home", "Browse", "Search", "Library")[selectedTab.coerceIn(0, 3)] },
+                        radius = 28.dp
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            IconGlyph(
+                                when (selectedTab) {
+                                    0 -> IconKind.Home
+                                    1 -> IconKind.Browse
+                                    2 -> IconKind.Search
+                                    else -> IconKind.Library
+                                },
+                                colors.text,
+                                Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val dock = measurables[0].measure(Constraints.fixed(width, 64.dp.roundToPx()))
+        if (player == null) {
+            layout(width, 64.dp.roundToPx()) { dock.place(0, 0) }
+        } else {
+            val playerPlaceable = measurables[1].measure(Constraints.fixed(width, 62.dp.roundToPx()))
+            val selected = measurables[2].measure(Constraints.fixed(56.dp.roundToPx(), 56.dp.roundToPx()))
+            val gap = 10.dp.roundToPx()
+            val expandedHeight = 62.dp.roundToPx() + gap + 64.dp.roundToPx()
+            val collapsedHeight = 56.dp.roundToPx()
+            val height = (expandedHeight + (collapsedHeight - expandedHeight) * progress).roundToInt()
+            val playerX = (56.dp.roundToPx() * progress).roundToInt()
+            val playerScaleX = ((width - playerX).toFloat() / width.toFloat()).coerceIn(0.01f, 1f)
+            val playerScaleY = 1f + (56f / 62f - 1f) * progress
+            layout(width, height) {
+                playerPlaceable.placeWithLayer(playerX, 0) {
+                    scaleX = playerScaleX
+                    scaleY = playerScaleY
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
+                val dockY = ((62.dp.roundToPx() + gap) * (1f - progress)).roundToInt()
+                dock.placeWithLayer(0, dockY) {
+                    alpha = 1f - progress
+                    scaleY = 1f - 0.12f * progress
+                    transformOrigin = TransformOrigin(0.5f, 0f)
+                }
+                selected.placeWithLayer(0, 0) {
+                    alpha = progress
+                    scaleX = 0.92f + 0.08f * progress
+                    scaleY = 0.92f + 0.08f * progress
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun GlassDock(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
@@ -2576,12 +2680,7 @@ private fun GlassDock(
                 onClick = { onTabSelected(0) }
             ) {
                 IconGlyph(IconKind.Home, if (selectedTab == 0) colors.text else colors.secondaryText, Modifier.size(19.dp))
-                JuicedText("Home", style = TextStyle(
-                    color = if (selectedTab == 0) colors.text else colors.secondaryText,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.Bold
-                ))
+
             }
             LiquidBottomTab(
                 selected = selectedTab == 1,
@@ -2589,12 +2688,7 @@ private fun GlassDock(
                 onClick = { onTabSelected(1) }
             ) {
                 IconGlyph(IconKind.Browse, if (selectedTab == 1) colors.text else colors.secondaryText, Modifier.size(19.dp))
-                JuicedText("Browse", style = TextStyle(
-                    color = if (selectedTab == 1) colors.text else colors.secondaryText,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.Bold
-                ))
+
             }
             LiquidBottomTab(
                 selected = selectedTab == 2,
@@ -2602,12 +2696,7 @@ private fun GlassDock(
                 onClick = { onTabSelected(2) }
             ) {
                 IconGlyph(IconKind.Search, if (selectedTab == 2) colors.text else colors.secondaryText, Modifier.size(19.dp))
-                JuicedText("Search", style = TextStyle(
-                    color = if (selectedTab == 2) colors.text else colors.secondaryText,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.Bold
-                ))
+
             }
             LiquidBottomTab(
                 selected = selectedTab == 3,
@@ -2615,12 +2704,7 @@ private fun GlassDock(
                 onClick = { onTabSelected(3) }
             ) {
                 IconGlyph(IconKind.Library, if (selectedTab == 3) colors.text else colors.secondaryText, Modifier.size(19.dp))
-                JuicedText("Library", style = TextStyle(
-                    color = if (selectedTab == 3) colors.text else colors.secondaryText,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.Bold
-                ))
+
             }
         }
     } else {
@@ -2650,11 +2734,7 @@ private fun GlassDock(
                     verticalArrangement = Arrangement.Center
                 ) {
                     IconGlyph(icon, if (selectedTab == index) colors.text else colors.secondaryText, Modifier.size(19.dp))
-                    JuicedText(title, style = TextStyle(
-                        color = if (selectedTab == index) colors.text else colors.secondaryText,
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp
-                    ))
+
                 }
             }
         }
@@ -2920,12 +3000,13 @@ private fun MiniPlayer(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     colors: JuicedColors,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val backdrop = LocalJuicedBackdrop.current
     GlassSurface(
         colors = colors,
-        modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(19.dp))
+        modifier = modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(19.dp))
             .clickable(onClick = onOpen, role = Role.Button)
             .semantics { contentDescription = "Open Now Playing" },
         radius = 19.dp,
