@@ -142,9 +142,12 @@ internal fun BrowsePage(
     val player = viewModel.player
     val songRepository = viewModel.songRepository
     val scope = rememberCoroutineScope()
-    var sections by remember { mutableStateOf<List<MoodSection>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val browseUiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val sections = browseUiState.sections
+    val isLoading = browseUiState.isLoading
+    val error = browseUiState.errorMessage
+    val selectedMood = browseUiState.selectedMood
+    val isLoadingMood = browseUiState.isLoadingMood
     var selectedTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedParams by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedMood by remember { mutableStateOf<MoodsMomentObject?>(null) }
@@ -152,42 +155,16 @@ internal fun BrowsePage(
     BackHandler(enabled = selectedTitle != null) {
         selectedTitle = null
         selectedParams = null
-        selectedMood = null
-        isLoadingMood = false
+        viewModel.clearMood()
     }
 
-    LaunchedEffect(homeRepository) {
-        homeRepository.getMoodAndMomentsData().collect { response ->
-            when (response) {
-                is Resource.Success -> {
-                    sections = response.data?.sections.orEmpty()
-                    isLoading = false
-                    error = null
-                }
-                is Resource.Error -> {
-                    isLoading = false
-                    error = response.message
-                }
-            }
-        }
+    LaunchedEffect(viewModel) {
+        viewModel.loadSections()
     }
 
     LaunchedEffect(selectedParams) {
         val params = selectedParams ?: return@LaunchedEffect
-        isLoadingMood = true
-        selectedMood = null
-        homeRepository.getMoodData(params).collect { response ->
-            when (response) {
-                is Resource.Success -> {
-                    selectedMood = response.data
-                    isLoadingMood = false
-                }
-                is Resource.Error -> {
-                    isLoadingMood = false
-                    error = response.message
-                }
-            }
-        }
+        viewModel.loadMood(params)
     }
 
     Column(
@@ -198,7 +175,7 @@ internal fun BrowsePage(
                 GlassIconButton(IconKind.ChevronLeft, "Back to Browse", colors) {
                     selectedTitle = null
                     selectedParams = null
-                    selectedMood = null
+                    viewModel.clearMood()
                 }
                 Spacer(Modifier.width(12.dp))
             }
