@@ -126,7 +126,7 @@ import com.maxrave.domain.data.model.browse.playlist.PlaylistBrowse
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
 import com.maxrave.domain.data.model.searchResult.artists.ArtistsResult
 import com.maxrave.domain.data.model.searchResult.playlists.PlaylistsResult
-import org.koin.core.context.GlobalContext
+import org.koin.androidx.compose.koinViewModel
 
 
 @Composable
@@ -137,15 +137,16 @@ internal fun SearchPage(
     onQueryChanged: (String) -> Unit,
     onDetailConsumed: () -> Unit
 ) {
+    val viewModel: SearchViewModel = koinViewModel()
     val colors = LocalJuicedColors.current
-    val searchRepository = remember { GlobalContext.get().get<SearchRepository>() }
-    val mediaPlayerHandler = remember { GlobalContext.get().get<MediaPlayerHandler>() }
-    val songRepository = remember { GlobalContext.get().get<SongRepository>() }
-    val homeRepository = remember { GlobalContext.get().get<HomeRepository>() }
-    val albumRepository = remember { GlobalContext.get().get<AlbumRepository>() }
-    val artistRepository = remember { GlobalContext.get().get<ArtistRepository>() }
-    val playlistRepository = remember { GlobalContext.get().get<PlaylistRepository>() }
-    val localPlaylistRepository = remember { GlobalContext.get().get<LocalPlaylistRepository>() }
+    val searchRepository = viewModel.searchRepository
+    val mediaPlayerHandler = viewModel.player
+    val songRepository = viewModel.songRepository
+    val homeRepository = viewModel.homeRepository
+    val albumRepository = viewModel.albumRepository
+    val artistRepository = viewModel.artistRepository
+    val playlistRepository = viewModel.playlistRepository
+    val localPlaylistRepository = viewModel.localPlaylistRepository
     val localPlaylists by localPlaylistRepository.getAllLocalPlaylists().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     var songForPlaylist by remember { mutableStateOf<SongsResult?>(null) }
