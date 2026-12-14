@@ -140,10 +140,6 @@ internal fun LibraryPage(
     val colors = LocalJuicedColors.current
     val scope = rememberCoroutineScope()
     val player = viewModel.player
-    val songRepository = viewModel.songRepository
-    val playlistRepository = viewModel.playlistRepository
-    val albumRepository = viewModel.albumRepository
-    val artistRepository = viewModel.artistRepository
 
     val likedSongs by viewModel.likedSongs.collectAsStateWithLifecycle(initialValue = emptyList())
     val mostPlayedSongs by viewModel.mostPlayedSongs.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -420,10 +416,7 @@ internal fun LibraryPage(
                                 val title = playlistName.trim()
                                 if (title.isNotEmpty()) {
                                     scope.launch {
-                                        playlistRepository.insertLocalPlaylist(
-                                            LocalPlaylistEntity(title = title),
-                                            successMessage = "Playlist created"
-                                        ).collect { }
+                                        viewModel.createPlaylist(title) { }
                                         playlistName = ""
                                         showCreatePlaylist = false
                                     }
